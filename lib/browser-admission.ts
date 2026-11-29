@@ -30,6 +30,7 @@ function challenge(siteKey: string, action: BrowserAction): Promise<string> {
     dialog.style.cssText = 'border:1px solid var(--border-default,#d4d4d8);border-radius:16px;padding:24px;background:var(--bg-card,#fff);color:var(--text-primary,#18181b);max-width:calc(100vw - 32px);box-shadow:0 20px 80px #0006;';
     const title = document.createElement('h2'); title.id = 'hatcher-security-title'; title.textContent = 'Security check'; title.style.cssText = 'font-size:18px;font-weight:600;margin:0 0 8px';
     const description = document.createElement('p'); description.textContent = 'Please complete this check to continue.'; description.style.cssText = 'font-size:14px;margin:0 0 16px';
+    description.setAttribute('aria-live', 'polite');
     const widget = document.createElement('div');
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Cancel'; cancel.style.cssText = 'display:block;margin-top:16px;padding:8px 14px;border:1px solid var(--border-default,#d4d4d8);border-radius:8px;cursor:pointer';
     dialog.append(title, description, widget, cancel); document.body.appendChild(dialog); dialog.showModal();
@@ -47,7 +48,10 @@ function challenge(siteKey: string, action: BrowserAction): Promise<string> {
       widgetId = window.turnstile.render(widget, {
         sitekey: siteKey, action, theme: 'auto', size: window.innerWidth < 400 ? 'compact' : 'normal',
         callback: (token: string) => finish(token),
-        'error-callback': () => finish(undefined, 'Security check failed. Please try again.'),
+        retry: 'auto', 'retry-interval': 5000,
+        'error-callback': () => {
+          description.textContent = 'The security check could not finish. Retrying in this window…';
+        },
         'expired-callback': () => finish(undefined, 'Security check expired. Please try again.'),
       });
     } catch { finish(undefined, 'Security check could not start. Please try again.'); }

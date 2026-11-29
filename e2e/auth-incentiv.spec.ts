@@ -8,9 +8,21 @@ const CHALLENGE_ID = 'aa'.repeat(32);
 // Synthetic fixture: this exercises the real SDK popup transport, not a real wallet.
 const MESSAGE = 'localhost wants you to sign in to Hatcher\nNonce: ' + CHALLENGE_ID;
 
-test('Incentiv connect → sign → cookie session; desktop and mobile layout', async ({ page, context }, testInfo) => {
+for (const recover of [false, true]) test(recover ? 'wallet mismatch requires explicit choice and a fresh signature after a security check retry' : 'Incentiv connect → sign → cookie session; desktop and mobile layout', async ({ page, context }, testInfo) => {
   const origin = new URL(String(testInfo.project.use.baseURL)).origin;
   let verified = false;
+  let challenges = 0;
+  const alternate = '0x2222222222222222222222222222222222222222';
+  if (recover) {
+    await context.route('https://challenges.cloudflare.com/turnstile/**', route => route.fulfill({
+      contentType: 'application/javascript',
+      body: `window.turnstile = { remove() {}, render(el, opts) {
+        opts['error-callback']();
+        if (opts.retry === 'auto') setTimeout(() => opts.callback('retry-token'), 50);
+        return 'widget';
+      } };`,
+    }));
+  }
   const pageErrors: string[] = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   await context.route(url => url.pathname.includes('/auth/'), async route => {
@@ -22,13 +34,20 @@ test('Incentiv connect → sign → cookie session; desktop and mobile layout', 
     let data: unknown = {};
     if (path.endsWith('/auth/incentiv/config')) data = { enabled: true, chainId: 24101, portal: 'https://portal.incentiv.io' };
     else if (path.endsWith('/auth/providers')) data = { google: false, apple: false };
-    else if (path.endsWith('/auth/browser-admission')) data = { enabled: false };
+    else if (path.endsWith('/auth/browser-admission')) {
+      if (recover && route.request().method() === 'POST') expect(route.request().postDataJSON().token).toBe('retry-token');
+      data = { enabled: recover, siteKey: 'fixture' };
+    }
     else if (path.endsWith('/auth/session')) data = verified ? { authenticated: true, user: { id: 'test-wallet-user', username: 'wallet_tester', email: null, needsUsername: false } } : { authenticated: false, user: null };
     else if (path.endsWith('/auth/incentiv/challenge')) {
-      expect(route.request().postDataJSON()).toEqual({ address: ADDRESS });
-      data = { challengeId: CHALLENGE_ID, message: MESSAGE, address: ADDRESS, expiresAt: new Date(Date.now() + 300000).toISOString() };
+      const address = challenges++ ? alternate : ADDRESS;
+      expect(route.request().postDataJSON()).toEqual({ address });
+      data = { challengeId: CHALLENGE_ID, message: MESSAGE + address, address, expiresAt: new Date(Date.now() + 300000).toISOString() };
     } else if (path.endsWith('/auth/incentiv/verify')) {
       expect(route.request().postDataJSON()).toEqual({ challengeId: CHALLENGE_ID, owner: OWNER, signature: SIGNATURE });
+      if (recover && challenges === 1) return route.fulfill({ status: 401, headers: {
+        'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true',
+      }, json: { success: false, code: 'INCENTIV_WALLET_MISMATCH', signingAddress: alternate } });
       verified = true; data = { authenticated: true };
     }
     await route.fulfill({ headers: { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' }, json: { success: true, data } });
@@ -38,7 +57,7 @@ test('Incentiv connect → sign → cookie session; desktop and mobile layout', 
     const input = JSON.parse(Buffer.from(encoded, 'base64url').toString());
     const result = input.intent === 'CONNECT' ? { type: 'CONNECT_RESOLVED', address: ADDRESS } :
       { type: 'SIGN_RESOLVED', payload: input.payload, signature: SIGNATURE, owner: OWNER };
-    if (input.intent === 'SIGN') expect(input.payload).toBe(MESSAGE);
+    if (input.intent === 'SIGN') expect(input.payload).toBe(MESSAGE + (challenges === 2 ? alternate : ADDRESS));
     await route.fulfill({ contentType: 'text/html', body: '<script>window.opener.postMessage(' + JSON.stringify(result) + ', ' + JSON.stringify(origin) + ');</script>' });
   });
   await page.goto('/incentiv-preview');
@@ -52,6 +71,15 @@ test('Incentiv connect → sign → cookie session; desktop and mobile layout', 
   await connect.click();
   await expect(page.getByRole('button', { name: 'Sign in with wallet' })).toBeEnabled();
   await page.getByRole('button', { name: 'Sign in with wallet' }).click();
+  if (recover) {
+    const choose = page.getByRole('button', { name: 'Use signing wallet ' + alternate });
+    await expect(choose).toBeVisible();
+    expect(verified).toBe(false);
+    expect(challenges).toBe(1);
+    await choose.click();
+    await page.getByRole('button', { name: 'Sign in with wallet' }).click();
+    expect(challenges).toBe(2);
+  }
   await expect(page.getByRole('heading', { name: 'Your Hatcher session is active' })).toBeVisible();
   expect(verified).toBe(true);
   expect(pageErrors).toEqual([]);
