@@ -13,12 +13,19 @@ type Resolver = InstanceType<typeof import('@incentiv/dapp-sdk')['IncentivResolv
 type Sdk = typeof import('@incentiv/dapp-sdk');
 type Challenge = { challengeId: string; message: string; address: string; expiresAt: string };
 const PORTAL = 'https://portal.incentiv.io';
+class WalletMismatch extends Error {
+  constructor(readonly signingAddress: string) { super('Wallet mismatch'); }
+}
 async function post<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(API_URL + path, {
     method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   const result = await response.json();
+  if (response.status === 401 && result.code === 'INCENTIV_WALLET_MISMATCH' &&
+      typeof result.signingAddress === 'string' && /^0x[0-9a-f]{40}$/i.test(result.signingAddress)) {
+    throw new WalletMismatch(result.signingAddress);
+  }
   if (!response.ok || !result.success) throw new Error(result.error || 'Wallet sign-in failed. Please try again.');
   return result.data as T;
 }
@@ -28,6 +35,7 @@ export function IncentivSignIn({ returnPath = '/dashboard' }: { returnPath?: str
   const [enabled, setEnabled] = useState(false);
   const [sdk, setSdk] = useState<Sdk | null>(null);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [mismatch, setMismatch] = useState<{ connected: string; signing: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const resolver = useRef<Resolver | null>(null);
@@ -47,17 +55,18 @@ export function IncentivSignIn({ returnPath = '/dashboard' }: { returnPath?: str
     return () => controller.abort();
   }, [t]);
 
-  async function connect() {
+  async function connect(signingAddress?: string) {
     if (!sdk || inFlight.current) return;
     inFlight.current = true; setBusy(true); setError('');
     try {
       // Open directly from the click: awaiting network/security checks first
       // would lose browser user activation and block the Portal popup.
-      const address = await sdk.IncentivResolver.getAccountAddress(PORTAL);
+      const address = signingAddress ?? await sdk.IncentivResolver.getAccountAddress(PORTAL);
       if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error(t('connectionFailed'));
       await ensureBrowserAdmission('oauth');
       const next = await post<Challenge>('/auth/incentiv/challenge', { address });
       resolver.current = new sdk.IncentivResolver(PORTAL);
+      setMismatch(null);
       setChallenge(next);
     } catch (cause) {
       setChallenge(null);
@@ -82,7 +91,11 @@ export function IncentivSignIn({ returnPath = '/dashboard' }: { returnPath?: str
       window.location.assign(sanitizeLocalReturnPath(returnPath));
     } catch (cause) {
       setChallenge(null);
-      setError(cause instanceof Error ? cause.message : t('failed'));
+      if (cause instanceof WalletMismatch) {
+        setMismatch({ connected: challenge.address, signing: cause.signingAddress });
+      } else {
+        setError(cause instanceof Error ? cause.message : t('failed'));
+      }
     } finally { inFlight.current = false; setBusy(false); }
   }
   if (!enabled) return null;
@@ -99,6 +112,12 @@ export function IncentivSignIn({ returnPath = '/dashboard' }: { returnPath?: str
       </p>
       {challenge && !busy && <button type="button" onClick={() => { setChallenge(null); setError(''); }}
         className="text-xs text-[var(--text-secondary)] underline">{t('change')}</button>}
+      {mismatch && <div className="space-y-2 break-all text-xs" role="status">
+        <p>{t('mismatch', mismatch)}</p>
+        <p>{t('walletChoice')}</p>
+        <button type="button" disabled={busy} onClick={() => void connect(mismatch.signing)}
+          className="underline">{t('useSigner', mismatch)}</button>
+      </div>}
       {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
     </div>
   );

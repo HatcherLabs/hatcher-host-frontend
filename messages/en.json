@@ -3380,6 +3380,9 @@
     "refreshFailed": "Metrics could not refresh. Storage shown is the last measurement."
   },
   "incentivLogin": {
+    "mismatch": "Portal connected {connected}, but the signature belongs to {signing}.",
+    "walletChoice": "To use the connected wallet, reconnect and select its passkey. To use the signing wallet, choose it below and sign a new request. Each wallet has its own Hatcher account and credits.",
+    "useSigner": "Use signing wallet {signing}",
     "continue": "Continue with Incentiv",
     "sign": "Sign in with wallet",
     "waiting": "Waiting for approval…",

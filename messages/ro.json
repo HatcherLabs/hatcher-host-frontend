@@ -3380,6 +3380,9 @@
     "refreshFailed": "Metricile nu au putut fi actualizate. Stocarea afișată este ultima măsurătoare."
   },
   "incentivLogin": {
+    "mismatch": "Portal a conectat adresa {connected}, dar semnătura aparține adresei {signing}.",
+    "walletChoice": "Pentru wallet-ul conectat, reconectează-te și selectează passkey-ul lui. Dacă dorești wallet-ul cu care ai semnat, alege-l mai jos și semnează o cerere nouă. Fiecare wallet are propriul cont Hatcher și propriile credite.",
+    "useSigner": "Folosește wallet-ul semnatar {signing}",
     "continue": "Continuă cu Incentiv",
     "sign": "Autentifică-te cu wallet-ul",
     "waiting": "Se așteaptă aprobarea…",
