@@ -9,6 +9,7 @@ import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/lib/auth-context';
 import { api, clearToken } from '@/lib/api';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { WalletEmailForm } from '@/components/auth/WalletEmailForm';
 import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -577,7 +578,7 @@ export default function SettingsPage() {
                       {/* Edit fields */}
                       <div className="space-y-4">
                         <Field label={t('profile.usernameLabel')} value={username} onChange={setUsername} placeholder="your_username" hint={t('profile.usernameHint')} />
-                        <div><p className="text-xs text-[var(--text-muted)]">{t('profile.emailLabel')}</p><p className="text-sm text-[var(--text-primary)]">{email || 'Signed in with your wallet — no email required'}</p></div>
+                        <div><p className="text-xs text-[var(--text-muted)]">{t('profile.emailLabel')}</p><p className="text-sm text-[var(--text-primary)]">{email || <button className="underline" onClick={() => setActiveTab('security')}>Add a verified email</button>}</p></div>
                         <button
                           onClick={handleSaveProfile}
                           disabled={savingProfile}
@@ -712,6 +713,7 @@ export default function SettingsPage() {
                     ════════════════════════════════════════ */}
                 {activeTab === 'security' && (
                   <>
+                    {user && user.email === null && <WalletEmailForm onVerified={refreshUser} />}
                     <GoogleSignIn
                       intent="link"
                       returnPath="/dashboard/settings?tab=security"
