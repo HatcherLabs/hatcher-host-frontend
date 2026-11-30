@@ -343,6 +343,11 @@ export const api = {
    *  the base user fields. The local types here have to mirror that
    *  shape so the settings page can read them without `as any`.
    */
+  requestWalletEmail: (email: string) =>
+    req<{ sent: boolean }>("/auth/wallet-email/request", { method: "POST", body: JSON.stringify({ email }) }),
+  confirmWalletEmail: (email: string, code: string) =>
+    req<{ verified: boolean }>("/auth/wallet-email/confirm", { method: "POST", body: JSON.stringify({ email, code }) }),
+
   getProfile: () => req<AuthProfileData>("/auth/me"),
 
   /** Browser-safe session bootstrap; anonymous users return success with authenticated=false. */

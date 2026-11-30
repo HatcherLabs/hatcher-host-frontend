@@ -69,7 +69,7 @@ function ComputeInvitationContent() {
       >
         <p className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
           {token
-            ? 'Sign in with the exact email address that received the invitation. If you do not have a Hatcher account yet, create one with that same address and verify it first.'
+            ? 'Sign in with the exact email address that received the invitation. If you use a wallet account, add and verify the invited address in Settings → Security, then reopen this invitation.'
             : 'If you already activated the beta, signing in will take you to the Compute dashboard.'}
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -87,6 +87,7 @@ function ComputeInvitationContent() {
   }
   return (
     <InvitationCard state={state} error={error}>
+      {state === 'error' && <Link className="mt-4 inline-block underline" href="/dashboard/settings?tab=security">Open account security settings</Link>}
       {state === 'active' ? (
         <div className="mt-6">
           <button type="button" className="btn-primary min-h-11 px-5" onClick={() => router.replace('/dashboard/compute')}>
