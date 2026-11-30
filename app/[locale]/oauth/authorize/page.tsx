@@ -62,6 +62,7 @@ export default function OperatorAuthorizePage() {
     return <main className={styles.page}><div className={styles.loading}><Loader2 size={22} /> Verifying secure connection…</div></main>;
   }
 
+  const canAuthorize = request?.account.canAuthorize ?? request?.account.emailVerified ?? false;
   return (
     <main className={styles.page}>
       <section className={styles.card}>
@@ -80,8 +81,9 @@ export default function OperatorAuthorizePage() {
           <>
             <div className={styles.account}>
               <span>Hatcher account</span>
-              <strong>{request.account.email}</strong>
-              <small>{request.account.emailVerified ? 'Verified account' : 'Email verification required'}</small>
+              <strong>{request.account.email ?? request.account.signInWallet ?? 'Hatcher account'}</strong>
+              <small>{canAuthorize ? (request.account.signInWallet ? 'Verified Incentiv wallet' : 'Verified account')
+                : request.account.email && !request.account.emailVerified ? 'Email verification required' : 'This account cannot authorize integrations.'}</small>
             </div>
 
             <div className={styles.permissions}>
@@ -101,7 +103,7 @@ export default function OperatorAuthorizePage() {
               <button type="button" className={styles.deny} onClick={() => void decide('deny')} disabled={busy !== null}>
                 {busy === 'deny' ? <Loader2 size={15} /> : <ShieldX size={15} />} Deny
               </button>
-              <button type="button" className={styles.approve} onClick={() => void decide('approve')} disabled={busy !== null || !request.account.emailVerified}>
+              <button type="button" className={styles.approve} onClick={() => void decide('approve')} disabled={busy !== null || !canAuthorize}>
                 {busy === 'approve' ? <Loader2 size={15} /> : <ShieldCheck size={15} />} Authorize
               </button>
             </div>

@@ -87,3 +87,37 @@ test('configured Apple sign-in retains the requested MCP consent destination', a
   await expect.poll(() => new URL(page.url()).searchParams.get('return')).toBe(returnPath);
   expect(new URL(page.url()).pathname).toContain('/auth/apple/web/start');
 });
+
+for (const verified of [true, false]) {
+  test(verified ? 'wallet-only account can approve MCP consent' : 'unverified wallet account cannot approve MCP consent', async ({ page }) => {
+    await page.route(/\/auth\/(session|me|providers)(?:\?|$)/, route => {
+      const account = { ...user, email: null, emailVerified: false, needsUsername: false };
+      const path = new URL(route.request().url()).pathname;
+      const data = path.endsWith('/session') ? { authenticated: true, user: account }
+        : path.endsWith('/me') ? account : {};
+      return route.fulfill({ json: { success: true, data } });
+    });
+    const wallet = verified ? '0x1111111111111111111111111111111111111111' : null;
+    await page.route('**/oauth/authorize/request?**', route => route.fulfill({ json: { success: true, data: {
+      client: { id: 'hmc_fixture', name: 'Fixture Assistant' }, scopes: ['hatcher:read'],
+      account: { email: null, emailVerified: false, signInWallet: wallet, canAuthorize: verified },
+      redirectUri: 'https://client.example/callback',
+    } } }));
+    await page.goto('/oauth/authorize?client_id=hmc_fixture&state=wallet-test');
+    const approve = page.getByRole('button', { name: 'Authorize', exact: true });
+    if (!verified) {
+      await expect(approve).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Deny', exact: true })).toBeEnabled();
+      return;
+    }
+    await expect(page.getByText('Verified Incentiv wallet')).toBeVisible();
+    await expect(page.getByText(wallet!, { exact: true })).toBeVisible();
+    await page.route('**/oauth/authorize/decision', route => {
+      expect(route.request().postDataJSON()).toMatchObject({ decision: 'approve', state: 'wallet-test' });
+      return route.fulfill({ json: { success: true, data: { redirectUrl: 'https://client.example/callback?state=wallet-test' } } });
+    });
+    await page.route('https://client.example/**', route => route.fulfill({ body: 'Returned to assistant' }));
+    await approve.click();
+    await expect(page).toHaveURL('https://client.example/callback?state=wallet-test');
+  });
+}

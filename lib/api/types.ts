@@ -1339,7 +1339,7 @@ export interface CommerceAgentSettings {
 export interface OperatorAuthorizationRequest {
   client: { id: string; name: string };
   scopes: Array<"hatcher:read" | "hatcher:chat" | "hatcher:lifecycle">;
-  account: { email: string; emailVerified: boolean };
+  account: { email: string | null; emailVerified: boolean; signInWallet?: string | null; canAuthorize?: boolean };
   redirectUri: string;
 }
 
