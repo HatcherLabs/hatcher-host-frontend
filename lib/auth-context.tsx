@@ -10,6 +10,10 @@ import { UsernameSetup } from '@/components/auth/UsernameSetup';
 interface UserProfile {
   id: string;
   email: string | null;
+  hasPassword?: boolean;
+  googleConnected?: boolean;
+  emailVerified?: boolean;
+  signInWallet?: { address: string; provider: string } | null;
   username: string;
   needsUsername?: boolean;
   walletAddress: string | null;
@@ -52,6 +56,8 @@ function mapProfile(profile: AuthProfileData): UserProfile {
     id: profile.id,
     email: profile.email,
     username: profile.username,
+    hasPassword: profile.hasPassword, googleConnected: profile.googleConnected,
+    emailVerified: profile.emailVerified, signInWallet: profile.signInWallet,
     needsUsername: profile.needsUsername ?? false,
     walletAddress: profile.walletAddress ?? null,
     isAdmin: profile.isAdmin ?? false,
