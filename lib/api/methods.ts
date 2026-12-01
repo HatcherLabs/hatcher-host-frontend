@@ -224,6 +224,10 @@ export type ConfigPatchResult =
 export type AuthProfileData = {
   id: string;
   email: string | null;
+  hasPassword?: boolean;
+  googleConnected?: boolean;
+  emailVerified?: boolean;
+  signInWallet?: { address: string; provider: string } | null;
   username: string;
   needsUsername?: boolean;
   walletAddress: string | null;
@@ -343,6 +347,8 @@ export const api = {
    *  the base user fields. The local types here have to mirror that
    *  shape so the settings page can read them without `as any`.
    */
+  setWalletPassword: (newPassword: string) =>
+    req<{ passwordSet: boolean }>("/auth/wallet-password", { method: "POST", body: JSON.stringify({ newPassword }) }),
   requestWalletEmail: (email: string) =>
     req<{ sent: boolean }>("/auth/wallet-email/request", { method: "POST", body: JSON.stringify({ email }) }),
   confirmWalletEmail: (email: string, code: string) =>

@@ -70,7 +70,7 @@ export function GoogleSignIn({
             d="M12 5.9c1.5 0 2.9.5 3.9 1.5l2.9-2.9A9.7 9.7 0 0 0 12 2a10 10 0 0 0-9 5.4L6.4 10A6 6 0 0 1 12 5.9Z"
           />
         </svg>
-        {intent === 'link' ? 'Connect Google' : 'Continue with Google'}
+        {intent === 'link' ? 'Connect Google (optional)' : 'Continue with Google'}
       </button>}
       {appleAvailable && <button type="button"
         className="mt-3 flex w-full items-center justify-center gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-3 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]"

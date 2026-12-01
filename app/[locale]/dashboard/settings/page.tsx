@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth-context';
 import { api, clearToken } from '@/lib/api';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { WalletEmailForm } from '@/components/auth/WalletEmailForm';
+import { IncentivSignIn } from '@/components/auth/IncentivSignIn';
 import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -215,6 +216,7 @@ export default function SettingsPage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   // ── Password state ────────────────────────────────────────
+  const [needsWalletSignature, setNeedsWalletSignature] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -371,8 +373,9 @@ export default function SettingsPage() {
   }
 
   // ── Save password ─────────────────────────────────────────
+  const firstWalletPassword = Boolean(user?.signInWallet && user.hasPassword === false);
   async function handleChangePassword() {
-    if (!currentPassword) { toast('error', 'Enter your current password'); return; }
+    if (!firstWalletPassword && !currentPassword) { toast('error', 'Enter your current password'); return; }
     if (!isStrongPassword(newPassword)) {
       toast('error', 'New password must include 8+ characters, uppercase, lowercase, number, and special character');
       return;
@@ -380,11 +383,13 @@ export default function SettingsPage() {
     if (newPassword !== confirmPassword) { toast('error', 'Passwords do not match'); return; }
     setSavingPassword(true);
     try {
-      const res = await api.updateProfile({ currentPassword, newPassword });
+      const res = firstWalletPassword ? await api.setWalletPassword(newPassword) : await api.updateProfile({ currentPassword, newPassword });
       if (res.success) {
-        toast('success', 'Password changed');
+        toast('success', firstWalletPassword ? 'Password set. Sign in again to continue.' : 'Password changed');
+        if (firstWalletPassword) { window.location.assign('/login?return=%2Fdashboard%2Fsettings%3Ftab%3Dsecurity'); return; }
         setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
       } else {
+        if (res.code === 'WALLET_SIGNATURE_REQUIRED') setNeedsWalletSignature(true);
         toast('error', res.error || 'Failed to change password');
       }
     } catch { toast('error', 'Failed to change password'); }
@@ -714,26 +719,28 @@ export default function SettingsPage() {
                 {activeTab === 'security' && (
                   <>
                     {user && user.email === null && <WalletEmailForm onVerified={refreshUser} />}
-                    <GoogleSignIn
+                    <p className="text-sm">{user?.emailVerified ? 'Verified email: ' + user.email : user?.email ? 'Email verification pending' : 'No email attached'}</p>
+                    {user?.googleConnected ? <p role="status">Google is connected to this account.</p> : <GoogleSignIn
                       intent="link"
                       returnPath="/dashboard/settings?tab=security"
                       showUnavailable={process.env.NEXT_PUBLIC_SITE_URL?.startsWith('http://localhost')}
-                    />
+                    />}
                     {/* Change Password */}
-                    <Section title={t('security.changePasswordTitle')} icon={<Lock size={16} />}>
+                    <Section title={firstWalletPassword ? 'Set your first password' : t('security.changePasswordTitle')} icon={<Lock size={16} />}>
                       <div className="space-y-4">
-                        <Field label={t('security.currentPassword')} value={currentPassword} onChange={setCurrentPassword} type="password" placeholder={t('security.currentPasswordPlaceholder')} />
+                        {needsWalletSignature && firstWalletPassword && <IncentivSignIn returnPath="/dashboard/settings?tab=security" />}
+                        {!firstWalletPassword && <Field label={t('security.currentPassword')} value={currentPassword} onChange={setCurrentPassword} type="password" placeholder={t('security.currentPasswordPlaceholder')} />}
                         <div className="grid sm:grid-cols-2 gap-4">
                           <Field label={t('security.newPassword')} value={newPassword} onChange={setNewPassword} type="password" placeholder={t('security.newPasswordPlaceholder')} />
                           <Field label={t('security.confirmPassword')} value={confirmPassword} onChange={setConfirmPassword} type="password" placeholder={t('security.confirmPasswordPlaceholder')} />
                         </div>
                         <button
                           onClick={handleChangePassword}
-                          disabled={savingPassword || !currentPassword || !newPassword || !confirmPassword}
+                          disabled={savingPassword || (!firstWalletPassword && !currentPassword) || !newPassword || !confirmPassword}
                           className="clay-btn-primary flex items-center gap-2 px-5 py-2.5 text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {savingPassword ? <Loader2 size={14} className="animate-spin" /> : <Shield size={14} />}
-                          {savingPassword ? t('security.changing') : t('security.changePasswordBtn')}
+                          {savingPassword ? t('security.changing') : firstWalletPassword ? 'Set password' : t('security.changePasswordBtn')}
                         </button>
                       </div>
                     </Section>
