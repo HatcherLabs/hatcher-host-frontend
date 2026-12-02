@@ -311,8 +311,6 @@ export function ConfigTab() {
     saving,
     saveMsg,
     saveConfig,
-    currentProviderMeta,
-    providerModels,
     hasApiKey,
   } = useAgentContext();
 
@@ -475,7 +473,11 @@ export function ConfigTab() {
   );
 
   const byokProvidersWithVenice = useMemo<ByokProviderOption[]>(() => {
-    const providers = [...BYOK_PROVIDERS] as ByokProviderOption[];
+    // A Google key can have project-specific model access. Let the owner
+    // enter an enabled model instead of preselecting a shared-package preset.
+    const providers: ByokProviderOption[] = BYOK_PROVIDERS.map(provider => provider.key === 'google'
+      ? { ...provider, description: 'Enter a Gemini model enabled for your Google API project.', models: [] }
+      : { ...provider, models: [...provider.models] });
     if (!providers.some((provider) => provider.key === 'venice')) {
       providers.push({
         key: 'venice',
@@ -1762,7 +1764,7 @@ export function ConfigTab() {
                   setCustomModelInput(e.target.value);
                 }}
                 className="config-input"
-                placeholder={providerModels[0]?.id || currentProviderMeta?.models?.[0]?.id || 'provider/model'}
+                placeholder={selectedByokProvider?.models[0]?.id ?? 'Provider model ID'}
               />
             </label>
 
