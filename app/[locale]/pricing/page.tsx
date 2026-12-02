@@ -531,7 +531,7 @@ function PricingPageContent() {
                     [
                       { rowKey: 'agents',         free: '1',         starter: '1',         pro: '3',    business: '5' },
                       { rowKey: 'aiCredits', label: 'AI Credits / month', free: '500', starter: '3,000', pro: '15,000', business: '40,000' },
-                      { rowKey: 'models', label: 'Hosted models', free: 'UsePod/OpenRouter + MiMo + AceData', starter: 'UsePod/OpenRouter + MiMo + AceData', pro: 'UsePod/OpenRouter + MiMo + AceData', business: 'UsePod/OpenRouter + MiMo + AceData' },
+                      { rowKey: 'models', label: 'Hosted models', free: 'Venice / UsePod / OpenRouter', starter: 'Venice / UsePod / OpenRouter', pro: 'Venice / UsePod / OpenRouter', business: 'Venice / UsePod / OpenRouter' },
                       { rowKey: 'webSearch', label: 'Web search', free: 'Uses AI Credits', starter: 'Uses AI Credits', pro: 'Uses AI Credits', business: 'Uses AI Credits' },
                       { rowKey: 'byok',            free: 'Provider-paid', starter: 'Provider-paid', pro: 'Provider-paid', business: 'Provider-paid' },
                       { rowKey: 'cpuRam', label: `${t('compareTable.rows.cpuRam')} · ${t('perAgent')}`, free: '1 / 2.5GB', starter: '1.5 / 4GB', pro: '2 / 6GB', business: '4 / 8GB' },
