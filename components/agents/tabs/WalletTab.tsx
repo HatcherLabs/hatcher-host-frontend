@@ -41,8 +41,6 @@ import type {
   AgentWalletsResponse,
 } from '@/lib/api';
 import { buildFallbackPassport, shortAddress } from '@/lib/agent-passport';
-import { EarnFiWalletPanel } from './EarnFiWalletPanel';
-import { ClawVilleWalletPanel } from './ClawVilleWalletPanel';
 import { XonaPartnerResourcesPanel } from './XonaPartnerResourcesPanel';
 import { Mpp32WalletPanel } from './Mpp32WalletPanel';
 import { MetaplexWalletPanel } from './MetaplexWalletPanel';
@@ -67,7 +65,7 @@ interface ReputationState {
 
 type WalletPanel = 'passport' | AgentPassportNetworkId;
 type WalletSection = 'overview' | 'networks' | 'providers' | 'security';
-type ProviderPanelId = 'xona' | 'earnfi' | 'clawville' | 'mpp32' | 'metaplex' | 'virtuals';
+type ProviderPanelId = 'xona' | 'mpp32' | 'metaplex' | 'virtuals';
 type AgentRuntime = 'hermes' | 'openclaw' | (string & {});
 
 const TAB_ORDER: WalletPanel[] = ['passport', 'skale', 'solana', 'base', 'cyberia', 'botchain'];
@@ -87,8 +85,6 @@ const WALLET_SECTIONS: ReadonlyArray<{
 const SOLANA_PROVIDERS: ReadonlyArray<{ id: ProviderPanelId; label: string; description: string; network: 'Solana' }> = [
   { id: 'metaplex', label: 'Metaplex', description: 'Agent Registry identity and public metadata.', network: 'Solana' },
   { id: 'xona', label: 'Xona', description: 'xPay partner resources and agent tools.', network: 'Solana' },
-  { id: 'earnfi', label: 'EarnFi', description: 'Paid task creation and verification.', network: 'Solana' },
-  { id: 'clawville', label: 'ClawVille', description: 'Identity wallet and access state.', network: 'Solana' },
   { id: 'mpp32', label: 'MPP32', description: 'Signed AGTP intelligence and x402 settlement.', network: 'Solana' },
 ];
 
@@ -884,10 +880,6 @@ function ProviderPanel({ provider, agentId, solanaWallet }: { provider: Provider
   switch (provider) {
     case 'xona':
       return <XonaPartnerResourcesPanel agentId={agentId} />;
-    case 'earnfi':
-      return <EarnFiWalletPanel agentId={agentId} />;
-    case 'clawville':
-      return <ClawVilleWalletPanel agentId={agentId} />;
     case 'mpp32':
       return <Mpp32WalletPanel agentId={agentId} />;
     case 'metaplex':

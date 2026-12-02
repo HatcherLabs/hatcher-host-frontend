@@ -1,10 +1,9 @@
-export type RedirectPolicy = 'stripe' | 'cryptnow' | 'github' | 'clawville';
+export type RedirectPolicy = 'stripe' | 'cryptnow' | 'github';
 
 const TRUSTED_HOSTS: Record<RedirectPolicy, readonly string[]> = {
   stripe: ['stripe.com'],
   cryptnow: ['cryptnow.io'],
   github: ['github.com'],
-  clawville: ['clawville.world'],
 };
 
 export function trustedRedirectUrl(value: string, policy: RedirectPolicy): string {

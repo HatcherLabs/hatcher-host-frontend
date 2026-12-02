@@ -88,29 +88,14 @@ describe('hosted model catalog', () => {
       ]),
     );
 
-    for (const provider of ['openserv']) {
-      expect(routesByProvider.get(provider)).toEqual(new Set(['partner']));
-    }
+    expect(routesByProvider.has('openserv')).toBe(false);
     for (const provider of ['openai', 'anthropic', 'google', 'qwen', 'z-ai']) {
       expect(routesByProvider.get(provider)).toEqual(new Set(['hatcher']));
     }
   });
 
   it('shows partner-primary routes and keeps Xiaomi on the Hatcher-hosted route', () => {
-    expect(resolveActiveModelDisplay({
-      provider: 'openrouter',
-      model: 'openserv/deepseek-v4-pro',
-    })).toMatchObject({
-      route: 'OpenServ primary / OpenRouter fallback',
-      privacy: 'OpenServ-hosted',
-    });
-
-    expect(filterHostedModels({ provider: 'openserv' }).map((model) => model.id)).toEqual([
-      'openserv/deepseek-v4-flash',
-      'openserv/deepseek-v4-pro',
-    ]);
-
-
+    expect(filterHostedModels({ provider: 'openserv' })).toEqual([]);
 
     const hatcherHostedXiaomi = filterHostedModels({
       provider: 'xiaomi',

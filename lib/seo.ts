@@ -11,7 +11,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://hatcher.host';
 
 // These routes currently have English editorial content, even with localized navigation.
 // Add languages only when their primary content has actually been translated.
-const ENGLISH_CONTENT_ROUTES = ['/tutorials', '/security', '/features', '/compute', '/whitepaper', '/blog'];
+const ENGLISH_CONTENT_ROUTES = ['/tutorials', '/security', '/features', '/whitepaper', '/blog'];
 
 export function contentLocales(path: string): readonly string[] {
   return ENGLISH_CONTENT_ROUTES.some((route) => path === route || path.startsWith(`${route}/`))

@@ -22,7 +22,6 @@ const LOCALIZED_ROUTES: Array<{
   { path: "/staking", changeFrequency: "weekly", priority: 0.5 },
   { path: "/pricing", changeFrequency: "weekly", priority: 0.9 },
   { path: "/features", changeFrequency: "weekly", priority: 0.85 },
-  { path: "/compute", changeFrequency: "weekly", priority: 0.8 },
   { path: "/frameworks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/create", changeFrequency: "monthly", priority: 0.8 },
   { path: "/token", changeFrequency: "weekly", priority: 0.7 },

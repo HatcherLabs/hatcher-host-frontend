@@ -22,7 +22,7 @@ export function PlatformOverview() {
     { Icon: WandSparkles, title:w("canvas"), description:t("canvasDescription"), href:"/?mode=canvas" },
   ];
   const sections = [
-    { title:t("exploreTitle"), items:[{Icon:Box,label:groups("featuresLabel"),description:groups("featuresSub"),href:"/features"},{Icon:Layers,label:groups("frameworksLabel"),description:groups("frameworksSub"),href:"/frameworks"},{Icon:Cpu,label:groups("computeLabel"),description:groups("computeSub"),href:"/compute"}] },
+    { title:t("exploreTitle"), items:[{Icon:Box,label:groups("featuresLabel"),description:groups("featuresSub"),href:"/features"},{Icon:Layers,label:groups("frameworksLabel"),description:groups("frameworksSub"),href:"/frameworks"}] },
     { title:t("resources"), items:[{Icon:BookOpen,label:nav("docs"),href:"/docs"},{Icon:BookOpen,label:groups("tutorialsLabel"),href:"/tutorials"},{Icon:ShieldCheck,label:footer("itemSecurity"),href:"/security"},{Icon:LifeBuoy,label:nav("support"),href:"/support"}] },
   ];
   return <article className={styles.page} data-platform-overview>

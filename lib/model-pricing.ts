@@ -203,7 +203,7 @@ export function mergeHostedModelsWithLiveCatalog(
   payload: ModelPricingPayload | null,
   framework?: string,
 ): HostedModelOption[] {
-  if (!payload) return fallback.filter(model => model.providerKey === 'compute');
+  if (!payload) return [];
   const known = new Map(fallback.map((model) => [model.id, model]));
   const live = new Map<string, HostedModelOption>();
   for (const entry of payload.models) {
@@ -230,7 +230,6 @@ export function mergeHostedModelsWithLiveCatalog(
     });
   }
   // Compute has a separate live discovery endpoint.
-  for (const model of fallback) if (model.providerKey === 'compute') live.set(model.id, model);
   return mergeHostedModelsWithLivePricing([...live.values()], modelPricingById(payload));
 }
 
