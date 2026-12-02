@@ -518,16 +518,6 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     description: 'Low-latency model for simple assistant and extraction workflows.',
   },
   {
-    id: 'google/gemini-2.5-flash',
-    name: 'Gemini 2.5 Flash',
-    providerKey: 'google',
-    provider: 'Google',
-    category: 'Balanced',
-    cost: 'Medium',
-    context: '1M',
-    description: 'Stable Gemini option with tool support and broad context.',
-  },
-  {
     id: 'google/gemini-3-flash-preview',
     name: 'Gemini 3 Flash Preview',
     providerKey: 'google',

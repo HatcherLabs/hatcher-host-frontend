@@ -443,7 +443,7 @@
         "Selalu aktif (tidak tidur)",
         "25.000 AI Credits/bulan",
         "Pencarian web menggunakan AI Credits",
-        "4 CPU · 6 GB RAM per agen",
+        "4 CPU · 8 GB RAM per agen",
         "Ruang kerja 40 GB",
         "Manajer File + Log Lengkap",
         "Dukungan prioritas",
@@ -646,7 +646,7 @@
         "agents": "1 agen disertakan",
         "messages": "500 AI Credits/bulan",
         "cpu": "1 CPU",
-        "ram": "RAM 1 GB",
+        "ram": "RAM 2,5 GB",
         "storage": "Ruang kerja 2 GB",
         "sleep": "Tidur otomatis setelah 12 jam idle",
         "features": [
@@ -660,8 +660,8 @@
       "starter": {
         "agents": "1 agen disertakan",
         "messages": "3.000 AI Credits/bulan",
-        "cpu": "1 CPU",
-        "ram": "RAM 1,5GB",
+        "cpu": "1,5 CPU",
+        "ram": "RAM 4GB",
         "storage": "Ruang kerja 10 GB",
         "sleep": "Selalu aktif",
         "features": [
@@ -675,8 +675,8 @@
       "pro": {
         "agents": "3 agen disertakan",
         "messages": "15.000 AI Credits/bulan",
-        "cpu": "1,5 CPU",
-        "ram": "RAM 4 GB",
+        "cpu": "2 CPU",
+        "ram": "RAM 6 GB",
         "storage": "Ruang kerja 25 GB",
         "sleep": "Selalu aktif",
         "features": [
@@ -691,7 +691,7 @@
         "agents": "5 agen disertakan",
         "messages": "40.000 AI Credits/bulan",
         "cpu": "4 CPU",
-        "ram": "RAM 6 GB",
+        "ram": "RAM 8 GB",
         "storage": "Ruang kerja 50 GB",
         "sleep": "Selalu aktif",
         "features": [
@@ -708,7 +708,7 @@
         "agents": "10 agen disertakan",
         "messages": "25.000 AI Credits/bulan",
         "cpu": "4 CPU",
-        "ram": "RAM 6 GB",
+        "ram": "RAM 8 GB",
         "storage": "Ruang kerja 40 GB",
         "sleep": "Selalu aktif",
         "features": [
@@ -858,7 +858,7 @@
         },
         {
           "q": "Apa yang dimaksud dengan tingkatan Anggota Pendiri?",
-          "a": "Anggota Pendiri adalah pembayaran satu kali $99 yang memberi Anda akses seumur hidup ke Hatcher: 10 agen, 25.000 AI Credits/bulan, 4 CPU / 6 GB RAM, ruang kerja 40 GB, agen selalu aktif, Manajer File, Log Lengkap, dukungan prioritas, dan tag Telegram Anggota Pendiri. Tidak ada biaya bulanan, selamanya. Terbatas pada 20 tempat — setelah hilang, tingkatan ini hilang."
+          "a": "Anggota Pendiri adalah pembayaran satu kali $99 yang memberi Anda akses seumur hidup ke Hatcher: 10 agen, 25.000 AI Credits/bulan, 4 CPU / 8 GB RAM, ruang kerja 40 GB, agen selalu aktif, Manajer File, Log Lengkap, dukungan prioritas, dan tag Telegram Anggota Pendiri. Tidak ada biaya bulanan, selamanya. Terbatas pada 20 tempat — setelah hilang, tingkatan ini hilang."
         }
       ]
     },

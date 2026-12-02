@@ -443,7 +443,7 @@
         "Toujours actif (pas de veille)",
         "25 000 AI Credits/mois",
         "La recherche web utilise les AI Credits",
-        "4 CPU · 6 GB RAM par agent",
+        "4 CPU · 8 GB RAM par agent",
         "40 GB d'espace de travail",
         "Gestionnaire de fichiers + journaux complets",
         "Support prioritaire",
@@ -646,7 +646,7 @@
         "agents": "1 agent inclus",
         "messages": "500 AI Credits/mois",
         "cpu": "1 CPU",
-        "ram": "1 GB RAM",
+        "ram": "2,5 GB RAM",
         "storage": "2 GB d'espace de travail",
         "sleep": "Veille automatique après 12h d'inactivité",
         "features": [
@@ -660,8 +660,8 @@
       "starter": {
         "agents": "1 agent inclus",
         "messages": "3 000 AI Credits/mois",
-        "cpu": "1 CPU",
-        "ram": "1,5 GB RAM",
+        "cpu": "1,5 CPU",
+        "ram": "4 GB RAM",
         "storage": "10 GB d'espace de travail",
         "sleep": "Toujours actif",
         "features": [
@@ -675,8 +675,8 @@
       "pro": {
         "agents": "3 agents inclus",
         "messages": "15 000 AI Credits/mois",
-        "cpu": "1,5 CPU",
-        "ram": "4 GB RAM",
+        "cpu": "2 CPU",
+        "ram": "6 GB RAM",
         "storage": "25 GB d'espace de travail",
         "sleep": "Toujours actif",
         "features": [
@@ -691,7 +691,7 @@
         "agents": "5 agents inclus",
         "messages": "40 000 AI Credits/mois",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "50 GB d'espace de travail",
         "sleep": "Toujours actif",
         "features": [
@@ -708,7 +708,7 @@
         "agents": "10 agents inclus",
         "messages": "25 000 AI Credits/mois",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "40 GB d'espace de travail",
         "sleep": "Toujours actif",
         "features": [
@@ -858,7 +858,7 @@
         },
         {
           "q": "Qu'est-ce que le forfait Membre fondateur ?",
-          "a": "Membre fondateur est un paiement unique de 99$ qui vous donne un accès à vie à Hatcher : 10 agents, 25 000 AI Credits mensuels, 4 CPU / 6 GB RAM, 40 GB d'espace de travail, agents toujours actifs, gestionnaire de fichiers, journaux complets, support prioritaire et tag Telegram de membre fondateur. Aucun frais mensuel, jamais. Limité à 20 places — une fois parties, ce forfait disparaît."
+          "a": "Membre fondateur est un paiement unique de 99$ qui vous donne un accès à vie à Hatcher : 10 agents, 25 000 AI Credits mensuels, 4 CPU / 8 GB RAM, 40 GB d'espace de travail, agents toujours actifs, gestionnaire de fichiers, journaux complets, support prioritaire et tag Telegram de membre fondateur. Aucun frais mensuel, jamais. Limité à 20 places — une fois parties, ce forfait disparaît."
         }
       ]
     },

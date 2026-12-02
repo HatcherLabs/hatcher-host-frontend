@@ -443,7 +443,7 @@
         "Luôn bật (không ngủ)",
         "25.000 AI Credits/tháng",
         "Tìm kiếm trên web sử dụng AI Credits",
-        "4 CPU · RAM 6 GB cho mỗi tác nhân",
+        "4 CPU · RAM 8 GB cho mỗi tác nhân",
         "Không gian làm việc 40 GB",
         "Trình quản lý tệp + Nhật ký đầy đủ",
         "Hỗ trợ ưu tiên",
@@ -646,7 +646,7 @@
         "agents": "Bao gồm 1 tác nhân",
         "messages": "500 AI Credits/tháng",
         "cpu": "1 CPU",
-        "ram": "RAM 1GB",
+        "ram": "RAM 2,5GB",
         "storage": "Không gian làm việc 2 GB",
         "sleep": "Tự động ngủ sau 12h không hoạt động",
         "features": [
@@ -660,8 +660,8 @@
       "starter": {
         "agents": "Bao gồm 1 tác nhân",
         "messages": "3.000 AI Credits/tháng",
-        "cpu": "1 CPU",
-        "ram": "RAM 1,5 GB",
+        "cpu": "1,5 CPU",
+        "ram": "RAM 4 GB",
         "storage": "Không gian làm việc 10 GB",
         "sleep": "Luôn hoạt động",
         "features": [
@@ -675,8 +675,8 @@
       "pro": {
         "agents": "Bao gồm 3 tác nhân",
         "messages": "15.000 AI Credits/tháng",
-        "cpu": "CPU 1.5",
-        "ram": "RAM 4GB",
+        "cpu": "CPU 2",
+        "ram": "RAM 6GB",
         "storage": "Không gian làm việc 25 GB",
         "sleep": "Luôn hoạt động",
         "features": [
@@ -691,7 +691,7 @@
         "agents": "Bao gồm 5 tác nhân",
         "messages": "40.000 AI Credits/tháng",
         "cpu": "4 CPU",
-        "ram": "RAM 6GB",
+        "ram": "RAM 8GB",
         "storage": "Không gian làm việc 50 GB",
         "sleep": "Luôn hoạt động",
         "features": [
@@ -708,7 +708,7 @@
         "agents": "Bao gồm 10 tác nhân",
         "messages": "25.000 AI Credits/tháng",
         "cpu": "4 CPU",
-        "ram": "RAM 6GB",
+        "ram": "RAM 8GB",
         "storage": "Không gian làm việc 40 GB",
         "sleep": "Luôn hoạt động",
         "features": [
@@ -858,7 +858,7 @@
         },
         {
           "q": "Cấp Thành viên sáng lập là gì?",
-          "a": "Thành viên sáng lập là khoản thanh toán $99 một lần cho phép bạn truy cập trọn đời vào Hatcher: 10 tác nhân, 25.000 AI Credits/tháng, 4 CPU / RAM 6 GB, không gian làm việc 40 GB, tác nhân luôn hoạt động, Trình quản lý tệp, Nhật ký đầy đủ, hỗ trợ ưu tiên và thẻ Telegram dành cho Thành viên sáng lập. Không có phí hàng tháng, bao giờ hết. Giới hạn ở 20 điểm - khi hết chỗ, cấp độ này sẽ biến mất."
+          "a": "Thành viên sáng lập là khoản thanh toán $99 một lần cho phép bạn truy cập trọn đời vào Hatcher: 10 tác nhân, 25.000 AI Credits/tháng, 4 CPU / RAM 8 GB, không gian làm việc 40 GB, tác nhân luôn hoạt động, Trình quản lý tệp, Nhật ký đầy đủ, hỗ trợ ưu tiên và thẻ Telegram dành cho Thành viên sáng lập. Không có phí hàng tháng, bao giờ hết. Giới hạn ở 20 điểm - khi hết chỗ, cấp độ này sẽ biến mất."
         }
       ]
     },

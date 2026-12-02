@@ -443,7 +443,7 @@
         "Siempre activo (sin dormir)",
         "25.000 AI Credits/mes",
         "La búsqueda web utiliza AI Credits",
-        "4 CPU · 6 GB de RAM por agente",
+        "4 CPU · 8 GB de RAM por agente",
         "Espacio de trabajo de 40 GB",
         "Administrador de archivos + Registros completos",
         "Apoyo prioritario",
@@ -646,7 +646,7 @@
         "agents": "1 agente incluido",
         "messages": "500 AI Credits/mes",
         "cpu": "1 CPU",
-        "ram": "1 GB de RAM",
+        "ram": "2,5 GB de RAM",
         "storage": "Espacio de trabajo de 2 GB",
         "sleep": "Reposo automático después de 12 horas de inactividad",
         "features": [
@@ -660,8 +660,8 @@
       "starter": {
         "agents": "1 agente incluido",
         "messages": "3000 AI Credits/mes",
-        "cpu": "1 CPU",
-        "ram": "1,5 GB de RAM",
+        "cpu": "1,5 CPU",
+        "ram": "4 GB de RAM",
         "storage": "Espacio de trabajo de 10 GB",
         "sleep": "Siempre activo",
         "features": [
@@ -675,8 +675,8 @@
       "pro": {
         "agents": "3 agentes incluidos",
         "messages": "15.000 AI Credits/mes",
-        "cpu": "1,5 CPU",
-        "ram": "4 GB de RAM",
+        "cpu": "2 CPU",
+        "ram": "6 GB de RAM",
         "storage": "Espacio de trabajo de 25 GB",
         "sleep": "Siempre activo",
         "features": [
@@ -691,7 +691,7 @@
         "agents": "5 agentes incluidos",
         "messages": "40.000 AI Credits/mes",
         "cpu": "4 procesadores",
-        "ram": "6 GB de RAM",
+        "ram": "8 GB de RAM",
         "storage": "Espacio de trabajo de 50 GB",
         "sleep": "Siempre activo",
         "features": [
@@ -708,7 +708,7 @@
         "agents": "10 agentes incluidos",
         "messages": "25.000 AI Credits/mes",
         "cpu": "4 procesadores",
-        "ram": "6 GB de RAM",
+        "ram": "8 GB de RAM",
         "storage": "Espacio de trabajo de 40 GB",
         "sleep": "Siempre activo",
         "features": [
@@ -858,7 +858,7 @@
         },
         {
           "q": "¿Cuál es el nivel de Miembro Fundador?",
-          "a": "El miembro fundador es un pago único de $99 que le brinda acceso de por vida a Hatcher: 10 agentes, 25 000 AI Credits/mes, 4 CPU/6 GB de RAM, 40 GB de espacio de trabajo, agentes siempre activos, administrador de archivos, registros completos, soporte prioritario y etiqueta de Telegram de miembro fundador. Sin cuotas mensuales, nunca. Limitado a 20 lugares; una vez que se agotan, este nivel desaparece."
+          "a": "El miembro fundador es un pago único de $99 que le brinda acceso de por vida a Hatcher: 10 agentes, 25 000 AI Credits/mes, 4 CPU/8 GB de RAM, 40 GB de espacio de trabajo, agentes siempre activos, administrador de archivos, registros completos, soporte prioritario y etiqueta de Telegram de miembro fundador. Sin cuotas mensuales, nunca. Limitado a 20 lugares; una vez que se agotan, este nivel desaparece."
         }
       ]
     },

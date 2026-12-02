@@ -443,7 +443,7 @@
         "Immer aktiv (kein Ruhezustand)",
         "25.000 AI Credits/Monat",
         "Websuche nutzt AI Credits",
-        "4 CPU · 6 GB RAM pro Agent",
+        "4 CPU · 8 GB RAM pro Agent",
         "40 GB Arbeitsbereich",
         "Dateimanager + Vollständige Logs",
         "Prioritäts-Support",
@@ -646,7 +646,7 @@
         "agents": "1 Agent inklusive",
         "messages": "500 AI Credits/Monat",
         "cpu": "1 CPU",
-        "ram": "1 GB RAM",
+        "ram": "2,5 GB RAM",
         "storage": "2 GB Arbeitsbereich",
         "sleep": "Automatischer Ruhezustand nach 12 Std. Inaktivität",
         "features": [
@@ -660,8 +660,8 @@
       "starter": {
         "agents": "1 Agent inklusive",
         "messages": "3.000 AI Credits/Monat",
-        "cpu": "1 CPU",
-        "ram": "1,5 GB RAM",
+        "cpu": "1,5 CPU",
+        "ram": "4 GB RAM",
         "storage": "10 GB Arbeitsbereich",
         "sleep": "Immer aktiv",
         "features": [
@@ -675,8 +675,8 @@
       "pro": {
         "agents": "3 Agenten inklusive",
         "messages": "15.000 AI Credits/Monat",
-        "cpu": "1,5 CPU",
-        "ram": "4 GB RAM",
+        "cpu": "2 CPU",
+        "ram": "6 GB RAM",
         "storage": "25 GB Arbeitsbereich",
         "sleep": "Immer aktiv",
         "features": [
@@ -691,7 +691,7 @@
         "agents": "5 Agenten inklusive",
         "messages": "40.000 AI Credits/Monat",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "50 GB Arbeitsbereich",
         "sleep": "Immer aktiv",
         "features": [
@@ -708,7 +708,7 @@
         "agents": "10 Agenten inklusive",
         "messages": "25.000 AI Credits/Monat",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "40 GB Arbeitsbereich",
         "sleep": "Immer aktiv",
         "features": [
@@ -858,7 +858,7 @@
         },
         {
           "q": "Was ist der Gründungsmitglied-Tarif?",
-          "a": "Gründungsmitglied ist eine einmalige Zahlung von $99, die Ihnen lebenslangen Zugang zu Hatcher gibt: 10 Agenten, 25.000 AI Credits monatlich, 4 CPU / 6 GB RAM, 40 GB Arbeitsbereich, immer aktive Agenten, Dateimanager, vollständige Logs, Prioritäts-Support und Telegram-Tag für Gründungsmitglieder. Keine monatlichen Gebühren, jemals. Begrenzt auf 20 Plätze — sobald sie weg sind, ist dieser Tarif weg."
+          "a": "Gründungsmitglied ist eine einmalige Zahlung von $99, die Ihnen lebenslangen Zugang zu Hatcher gibt: 10 Agenten, 25.000 AI Credits monatlich, 4 CPU / 8 GB RAM, 40 GB Arbeitsbereich, immer aktive Agenten, Dateimanager, vollständige Logs, Prioritäts-Support und Telegram-Tag für Gründungsmitglieder. Keine monatlichen Gebühren, jemals. Begrenzt auf 20 Plätze — sobald sie weg sind, ist dieser Tarif weg."
         }
       ]
     },
