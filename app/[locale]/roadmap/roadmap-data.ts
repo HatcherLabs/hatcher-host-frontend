@@ -232,15 +232,9 @@ export const phases: readonly RoadmapPhase[] = [
     status: 'later',
     statusLabel: 'Planned',
     timeframe: 'Q4 2026+',
-    title: 'Compute & scale',
+    title: 'Platform expansion',
     blurb: 'Bigger bets, shipped when the evidence is ready.',
     items: [
-      {
-        id: 'compute',
-        title: 'Hatcher Compute',
-        note: 'Open-weight models on our own GPUs, serving Hatcher and external builders.',
-        tags: ['hatcher'],
-      },
       {
         id: 'teams',
         title: 'Agent teams',

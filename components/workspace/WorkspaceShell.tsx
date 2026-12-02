@@ -29,7 +29,7 @@ const NAV: { key: WorkspaceSection; href: string; Icon: LucideIcon }[] = [
   { key: "missions", href: "/dashboard/missions", Icon: ListChecks },
   { key: "website", href: "/platform", Icon: Globe },
 ];
-const AGENT_SECTIONS = new Set<WorkspaceSection>(["agents", "analytics", "compute", "mesh"]);
+const AGENT_SECTIONS = new Set<WorkspaceSection>(["agents", "analytics", "mesh"]);
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -245,14 +245,14 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               {agentsError && <div role="alert" className={styles.empty}>{t("loadError")}<button onClick={() => void refreshAgents()}>{t("retry")}</button></div>}
               {!agentsLoading && !agentsError && !filteredAgents.length && <p className={styles.empty}>{t(search ? "noResults" : "noAgents")}</p>}
               {filteredAgents.map(a => <Link key={a.id} href={`/dashboard/agent/${encodeURIComponent(a.id)}?tab=chat`} className={styles.agentRow} onClick={navigateFromSidebar}><span className={styles.agentGlyph}><Bot size={18} /></span><span className={styles.rowBody}><strong>{a.name}</strong><small><i className={styles.statusDot} data-status={a.status} />{status.has(a.status) ? status(a.status) : a.status}</small></span></Link>)}
-              <details className={styles.group} open><summary>{u("workspaceTools")}<ChevronDown size={15} /></summary>{contextLink({label:u("manageAgents"),href:"/dashboard/agents",Icon:Bot})}{contextLink({label:"Sites & apps",href:"/dashboard/hosting",Icon:Globe})}{contextLink({label:backups("title"),href:"/dashboard/backups",Icon:Archive})}{contextLink({label:t("missions"),href:"/dashboard/missions",Icon:ListChecks})}{contextLink({label:t("approvals"),href:"/dashboard/approvals",Icon:ShieldCheck})}{contextLink({label:t("analytics"),href:"/dashboard/analytics",Icon:BarChart3})}{contextLink({label:u("compute"),href:"/dashboard/compute"})}{contextLink({label:u("mesh"),href:"/dashboard/mesh",Icon:Network})}</details>
+              <details className={styles.group} open><summary>{u("workspaceTools")}<ChevronDown size={15} /></summary>{contextLink({label:u("manageAgents"),href:"/dashboard/agents",Icon:Bot})}{contextLink({label:"Sites & apps",href:"/dashboard/hosting",Icon:Globe})}{contextLink({label:backups("title"),href:"/dashboard/backups",Icon:Archive})}{contextLink({label:t("missions"),href:"/dashboard/missions",Icon:ListChecks})}{contextLink({label:t("approvals"),href:"/dashboard/approvals",Icon:ShieldCheck})}{contextLink({label:t("analytics"),href:"/dashboard/analytics",Icon:BarChart3})}{contextLink({label:u("mesh"),href:"/dashboard/mesh",Icon:Network})}</details>
             </>}
             {!contextual && (contextLinks[sidebarSection === "approvals" ? "missions" : sidebarSection] ?? []).map(contextLink)}
             {sidebarSection === "website" && <>
               {contextLink({label:u("overview"),href:"/platform"})}
               {NAV_GROUPS[1].items.filter(item => !["publicAgents","traders"].includes(item.key)).map(item => contextLink({label:groups(item.labelKey),href:item.href}))}
               {contextLink({label:t("plans"),href:"/pricing"})}
-              <details className={styles.group} open={!["/features", "/frameworks", "/compute"].includes(pathname)}><summary>{u("resources")}<ChevronDown size={15}/></summary>{contextLink({label:nav("docs"),href:"/docs"})}{NAV_GROUPS[2].items.map(item => contextLink({label:groups(item.labelKey),href:item.href}))}</details>
+              <details className={styles.group} open={!["/features", "/frameworks"].includes(pathname)}><summary>{u("resources")}<ChevronDown size={15}/></summary>{contextLink({label:nav("docs"),href:"/docs"})}{NAV_GROUPS[2].items.map(item => contextLink({label:groups(item.labelKey),href:item.href}))}</details>
               {contextLink({label:footer("itemSecurity"),href:"/security"})}{contextLink({label:nav("support"),href:"/support"})}
               <details className={styles.group}><summary>{u("legal")}<ChevronDown size={15}/></summary>{FOOTER_COLUMNS[3].items.map(item => contextLink({label:footer(item.labelKey),href:item.href}))}</details>
             </>}

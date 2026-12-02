@@ -1723,10 +1723,6 @@ export default function AdminPage() {
           </div>
 
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Link href="/admin/compute-beta" className="btn-secondary justify-center text-sm">
-              <Users size={14} />
-              Compute beta
-            </Link>
             <button
               onClick={handleRefresh}
               disabled={loading}

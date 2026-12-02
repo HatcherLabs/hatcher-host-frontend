@@ -63,13 +63,6 @@ export const NAV_GROUPS: ReadonlyArray<NavGroup> = [
         glyph: "✶",
       },
       {
-        key: "compute",
-        labelKey: "computeLabel",
-        subKey: "computeSub",
-        href: "/compute",
-        glyph: "⌁",
-      },
-      {
         key: "frameworks",
         labelKey: "frameworksLabel",
         subKey: "frameworksSub",
@@ -154,7 +147,6 @@ export const FOOTER_COLUMNS = [
     headKey: "colExplore",
     items: [
       { labelKey: "itemFeatures", href: "/features" as Href },
-      { labelKey: "itemCompute", href: "/compute" as Href },
       { labelKey: "itemFrameworks", href: "/frameworks" as Href },
     ],
   },

@@ -64,7 +64,6 @@ export function Nav() {
     { key: 'missions', label: tMission('title'), sub: tMenu('sub_missionControl'), href: '/dashboard/missions', Icon: ListChecks },
     { key: 'approvals', label: 'Action approvals', sub: 'Review effectful agent actions', href: '/dashboard/approvals', Icon: ShieldCheck },
     { key: 'automations', label: 'Automation Center', sub: 'Run recurring and event-triggered work', href: '/dashboard/automations', Icon: CalendarClock },
-    { key: 'compute', label: 'Compute network', sub: 'Builder API and provider nodes', href: '/dashboard/compute', Icon: Cpu },
   ] satisfies ReadonlyArray<{ key: string; label: string; sub: string; href: string; Icon: LucideIcon }>), [tMenu, tMission, tNav]);
 
   const USER_MENU = useMemo(() => ([

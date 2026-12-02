@@ -191,13 +191,6 @@ export function NavDrawer({ open, onClose }: Props) {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/dashboard/compute" className={styles.item} onClick={onClose}>
-                      <span className={styles.glyph}><Cpu size={17} strokeWidth={1.8} aria-hidden /></span>
-                      <span>
-                        <span className={styles.itemLabel}>Compute network</span>
-                        <span className={styles.itemSub}>Builder API and provider nodes</span>
-                      </span>
-                    </Link>
                   </li>
                 </>
               ) : null}

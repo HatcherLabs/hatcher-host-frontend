@@ -12,7 +12,6 @@ export type WorkspaceSection =
   | "discover"
   | "website"
   | "help"
-  | "compute"
   | "mesh";
 
 export function isWorkspacePath(pathname: string): boolean {
@@ -32,7 +31,6 @@ export function workspaceSection(
     return mode === "canvas" || mode === "studio" ? "canvas" : "chats";
   if (/^\/(?:explore|traders|agent)(?:\/|$)/.test(path)) return "discover";
   if (/^\/(?:help|support)(?:\/|$)/.test(path)) return "help";
-  if (path === "/dashboard/compute") return "compute";
   if (path === "/dashboard/mesh") return "mesh";
   if (path.includes("/missions") || path.includes("/automations")) return "missions";
   if (path.includes("/approvals")) return "approvals";

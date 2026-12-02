@@ -21,7 +21,7 @@ describe('Search Console regressions', () => {
   });
 
   it('does not advertise English-only content as translated', () => {
-    for (const path of ['/tutorials', '/tutorials/skills', '/security', '/features', '/compute', '/whitepaper', '/blog/example']) {
+    for (const path of ['/tutorials', '/tutorials/skills', '/security', '/features', '/whitepaper', '/blog/example']) {
       const alternates = buildPageAlternates(path, 'ro');
       expect(alternates.canonical).toBe(`https://hatcher.host${path}`);
       expect(Object.keys(alternates.languages)).toEqual(['en', 'x-default']);

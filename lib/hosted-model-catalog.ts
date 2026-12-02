@@ -56,7 +56,6 @@ export const HOSTED_MODEL_PROVIDERS: HostedModelProvider[] = [
   { key: 'deepseek', name: 'DeepSeek', description: 'Fast, cost-efficient long-context models.' },
   { key: 'openai', name: 'OpenAI', description: 'General, coding, and frontier models.' },
   { key: 'anthropic', name: 'Anthropic', description: 'Claude models for reasoning and writing.' },
-  { key: 'openserv', name: 'OpenServ', description: 'Current SERV reasoning-wrapped models for agent workflows.' },
   { key: 'xiaomi', name: 'Xiaomi MiMo', description: 'MiMo models routed through UsePod with OpenRouter fallback.' },
   { key: 'minimax', name: 'MiniMax', description: 'MiniMax M-series models routed through UsePod and OpenRouter.' },
   { key: 'google', name: 'Google', description: 'Gemini models with large context windows.' },
@@ -235,28 +234,6 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     cost: 'Medium',
     context: '200K',
     description: 'Quick Claude option for structured assistant tasks.',
-  },
-  {
-    id: 'openserv/deepseek-v4-flash',
-    name: 'DeepSeek V4 Flash + SERV',
-    providerKey: 'openserv',
-    provider: 'OpenServ',
-    category: 'Fast',
-    cost: 'Low',
-    context: '128K',
-    description: 'Current low-cost DeepSeek V4 Flash wrapped with SERV reasoning.',
-    priceLabel: '$0.18 input / $0.35 output per 1M tokens',
-  },
-  {
-    id: 'openserv/deepseek-v4-pro',
-    name: 'DeepSeek V4 Pro + SERV',
-    providerKey: 'openserv',
-    provider: 'OpenServ',
-    category: 'Advanced',
-    cost: 'Low',
-    context: '128K',
-    description: 'Current DeepSeek V4 Pro wrapped with SERV reasoning for complex agent tasks.',
-    priceLabel: '$0.55 input / $1.10 output per 1M tokens',
   },
   {
     id: 'minimax/minimax-m3',
@@ -717,21 +694,15 @@ export function getHostedModelOption(
 
 export function hostedModelRoute(model: HostedModelOption): string {
   if (model.routes?.length) return model.routes.map((route) => route === 'usepod' ? 'UsePod' : route === 'openrouter' ? 'OpenRouter' : route).join(' / ');
-  if (model.providerKey === 'compute') return 'Hatcher Compute provider network';
-  if (model.providerKey === 'openserv') return 'OpenServ primary / OpenRouter fallback';
   if (model.providerKey === 'xiaomi') return 'UsePod primary / OpenRouter fallback';
   return 'UsePod primary / OpenRouter fallback';
 }
 
 export function hostedModelPrivacy(model: HostedModelOption): HostedModelPrivacy {
-  return model.providerKey === 'openserv'
-    ? 'partner'
-    : 'hatcher';
+  return 'hatcher';
 }
 
 export function hostedPrivacyLabel(model: HostedModelOption): string {
-  if (model.providerKey === 'compute') return 'Independent provider node';
-  if (model.providerKey === 'openserv') return 'OpenServ-hosted';
   if (model.providerKey === 'xiaomi') return 'UsePod/OpenRouter';
   return 'Hatcher-hosted';
 }

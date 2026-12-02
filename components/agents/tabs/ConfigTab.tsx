@@ -37,7 +37,6 @@ import { api, req } from '@/lib/api';
 import { groupChatModels } from '@/lib/chat-model-groups';
 import { ModelProviderSection } from '@/components/chat/ModelProviderSection';
 import { type ModelPreset, MODEL_PRESETS_STORAGE_KEY, modelPresetId, isModelPreset, sanitizeModelPreset, writeModelPresets } from '@/lib/model-presets';
-import type { ComputeModelAvailability } from '@/lib/api';
 import {
   HOSTED_MODELS,
   createSavedHostedModelOption,
@@ -268,7 +267,7 @@ const HostedModelRow = memo(function HostedModelRow({
       <span
         className="inline-flex h-fit items-center gap-1.5 text-xs text-[var(--text-secondary)]"
         title={partnerHosted
-          ? 'Partner inference route. OpenServ can fall back to OpenRouter.'
+          ? 'Partner inference route.'
           : 'Hatcher-managed provider network with UsePod primary and OpenRouter fallback.'}
       >
         <Info className="h-3 w-3" />
@@ -334,7 +333,6 @@ export function ConfigTab() {
   const [presetDescription, setPresetDescription] = useState('');
   const [presetImportError, setPresetImportError] = useState<string | null>(null);
   const [liveModelPricing, setLiveModelPricing] = useState<ModelPricingPayload | null>(null);
-  const [computeModels, setComputeModels] = useState<ComputeModelAvailability[]>([]);
   const [embedTheme, setEmbedTheme] = useState<AgentEmbedTheme>('auto');
   const [embedAccent, setEmbedAccent] = useState<AgentEmbedAccent>('green');
   const [embedPosition, setEmbedPosition] = useState<AgentEmbedPosition>('right');
@@ -375,38 +373,12 @@ export function ConfigTab() {
   }, [embedSnippet, toast]);
   const normalizedHostedModel = normalizeHostedModelForUi(configModel);
   const availableHostedModels = useMemo(() => {
-    const computeOptions: HostedModelOption[] = computeModels.length === 0
-      ? []
-      : [
-          {
-            id: 'compute/auto',
-            name: 'Hatcher Compute Auto',
-            providerKey: 'compute',
-            provider: 'Hatcher Compute',
-            category: 'Distributed',
-            cost: 'Variable',
-            context: 'Node-defined',
-            description: 'Routes each request to an online owner-contributed node with a compatible local model.',
-            warning: 'Local preview: x402 USDC settlement is disabled.',
-          },
-          ...computeModels.map((model) => ({
-            id: model.id,
-            name: model.id.replace(/^compute\//, ''),
-            providerKey: 'compute',
-            provider: 'Hatcher Compute',
-            category: 'Distributed',
-            cost: 'Variable' as const,
-            context: 'Node-defined',
-            description: `${model.providerCount} online node${model.providerCount === 1 ? '' : 's'} · ${(model.availableVramMb / 1024).toFixed(1)} GB reported VRAM.`,
-            warning: 'Local preview: x402 USDC settlement is disabled.',
-          })),
-        ];
     return mergeHostedModelsWithLiveCatalog(
-      [...HOSTED_MODELS, ...computeOptions],
+      HOSTED_MODELS,
       liveModelPricing,
       agent.framework,
     );
-  }, [computeModels, liveModelPricing, agent.framework]);
+  }, [liveModelPricing, agent.framework]);
   const selectedHostedModel = useMemo(
     () => availableHostedModels.find((m) => m.id === normalizedHostedModel)
       ?? createSavedHostedModelOption(normalizedHostedModel),
@@ -464,9 +436,8 @@ export function ConfigTab() {
   const hasPendingModelChange = savedModelConfig.provider === hostedProvider && configProvider === hostedProvider
     ? savedHostedModel?.id !== selectedHostedModel.id
     : savedModelConfig.provider !== configProvider || savedModelConfig.model !== draftModelValue;
-  const usesComputeNetwork = isHostedMode && selectedHostedModel.providerKey === 'compute';
   const lowAiCreditBalance =
-    isHostedMode && !usesComputeNetwork && aiCreditBalance !== null && aiCreditBalance.balance < 100;
+    isHostedMode && aiCreditBalance !== null && aiCreditBalance.balance < 100;
   const sortedModelPresets = useMemo(
     () => [...modelPresets].sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt - a.updatedAt),
     [modelPresets],
@@ -515,9 +486,7 @@ export function ConfigTab() {
   }, [configModel, customModelInput, isHostedMode, selectedByokProvider?.models, useCustomModel]);
   const modelModeLabel = isHostedMode ? 'Managed by Hatcher' : 'Use your own provider';
   const modelModeDescription = isHostedMode
-    ? usesComputeNetwork
-      ? 'Hatcher coordinates the request with an online provider node. USDC settlement stays disabled in the local preview.'
-      : 'Hatcher hosts the model call, meters usage with AI Credits, and keeps provider keys out of this agent.'
+    ? 'Hatcher hosts the model call, meters usage with AI Credits, and keeps provider keys out of this agent.'
     : 'You provide the model vendor key. Hatcher stores it as a secret and the vendor bills usage directly.';
   const currentModelName = isHostedMode ? selectedHostedModel.name : selectedByokModelName || 'No model selected';
   const currentModelRoute = isHostedMode
@@ -534,11 +503,6 @@ export function ConfigTab() {
     setModelPrivacyFilter(hostedModelPrivacy(model));
   }, [availableHostedModels, setByokKeyInput, setConfigModel, setConfigProvider, setCustomModelInput, setUseCustomModel]);
 
-  const selectModelNetwork = useCallback((network: HostedModelPrivacy) => {
-    setModelPrivacyFilter(network);
-    setSelectedProviderFilters([]);
-    setSelectedTagFilters([]);
-  }, []);
 
 
 
@@ -663,15 +627,12 @@ export function ConfigTab() {
 
   useEffect(() => {
     let cancelled = false;
-    const refresh = () => Promise.allSettled([api.getModelPricing(), api.getComputeModels()])
-      .then(([pricingResult, computeResult]) => {
-        if (cancelled) return;
-        if (pricingResult.status === 'fulfilled' && pricingResult.value.success) {
-          const parsed = parseModelPricingPayload(pricingResult.value.data);
-          if (parsed) setLiveModelPricing(parsed);
-        }
-        if (computeResult.status === 'fulfilled' && computeResult.value.success) setComputeModels(computeResult.value.data);
-      });
+    const refresh = () => api.getModelPricing().then(result => {
+      if (!cancelled && result.success) {
+        const parsed = parseModelPricingPayload(result.data);
+        if (parsed) setLiveModelPricing(parsed);
+      }
+    }).catch(() => {});
     void refresh();
     const timer = window.setInterval(refresh, 5 * 60_000);
     return () => {
@@ -1191,7 +1152,7 @@ export function ConfigTab() {
             <div className="flex items-center justify-between gap-3">
               <span className="text-[var(--text-tertiary)]">Billing</span>
               <span className="min-w-0 truncate text-right text-[var(--text-secondary)]">
-                {isHostedMode ? (usesComputeNetwork ? 'x402 USDC · preview disabled' : 'AI Credits') : 'Provider account'}
+                {isHostedMode ? 'AI Credits' : 'Provider account'}
               </span>
             </div>
           </div>
@@ -1256,9 +1217,7 @@ export function ConfigTab() {
                       className={`rounded border px-2 py-1 ${hostedCostClass(selectedHostedModel.cost)}`}
                       title={selectedHostedModel.priceLabel
                         ? 'Provider catalog metadata; final AI Credit billing uses Hatcher metering and settlement.'
-                        : usesComputeNetwork
-                          ? 'Provider pricing is not active during the local preview.'
-                          : undefined}
+                        : undefined}
                     >
                       {selectedHostedModel.fixedPrice ?? selectedHostedModel.priceLabel ?? hostedCostEstimate(selectedHostedModel.cost)}
                     </span>
@@ -1266,10 +1225,6 @@ export function ConfigTab() {
                       className="inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-1"
                       title={selectedHostedModel.providerKey === 'xiaomi'
                         ? 'Inference routes through UsePod with OpenRouter fallback for Xiaomi MiMo. AI Credit billing applies.'
-                        : selectedHostedModel.providerKey === 'openserv'
-                          ? 'Inference routes through OpenServ first, with OpenRouter fallback when needed. Review partner policy before using sensitive data.'
-                        : selectedHostedModel.providerKey === 'compute'
-                          ? 'Inference is executed by an independent provider node. Do not send secrets or confidential prompts.'
                         : hostedModelPrivacy(selectedHostedModel) === 'partner'
                           ? 'Inference happens through an explicit partner route. Review partner policy before using sensitive data.'
                           : 'Inference is routed through Hatcher managed infrastructure, currently UsePod first with OpenRouter fallback.'}
@@ -1487,35 +1442,7 @@ export function ConfigTab() {
             </div>
 
             <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-3">
-              <div className="grid gap-4 lg:grid-cols-[auto,1fr]">
-                <div>
-                  <span className="mb-2 block text-xs font-medium uppercase tracking-[0.08em] text-[var(--text-tertiary)]">Inference network</span>
-                  <div className="inline-flex overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-sm font-medium">
-                    {([
-                      ['hatcher', 'Hatcher'],
-                      ['partner', 'Partners'],
-                    ] as const).map(([value, label]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => selectModelNetwork(value)}
-                        className={`px-4 py-2 transition-colors ${
-                          modelPrivacyFilter === value
-                            ? 'bg-[var(--accent-primary)]/10 text-[var(--text-primary)]'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                        aria-pressed={modelPrivacyFilter === value}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-2 max-w-xs text-[11px] leading-relaxed text-[var(--text-tertiary)]">
-                    {modelPrivacyFilter === 'hatcher'
-                      ? 'Hatcher routes common models through UsePod with OpenRouter fallback.'
-                      : 'Partner-primary routes from OpenServ.'}
-                  </p>
-                </div>
+              <div className="grid gap-4">
 
                 <div>
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
