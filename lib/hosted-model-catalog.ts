@@ -58,7 +58,6 @@ export const HOSTED_MODEL_PROVIDERS: HostedModelProvider[] = [
   { key: 'anthropic', name: 'Anthropic', description: 'Claude models for reasoning and writing.' },
   { key: 'openserv', name: 'OpenServ', description: 'Current SERV reasoning-wrapped models for agent workflows.' },
   { key: 'xiaomi', name: 'Xiaomi MiMo', description: 'MiMo models routed through UsePod with OpenRouter fallback.' },
-  { key: 'acedata', name: 'AceData', description: 'Partner-hosted frontier models plus data and media intelligence APIs.' },
   { key: 'minimax', name: 'MiniMax', description: 'MiniMax M-series models routed through UsePod and OpenRouter.' },
   { key: 'google', name: 'Google', description: 'Gemini models with large context windows.' },
   { key: 'qwen', name: 'Qwen', description: 'Efficient coding and agentic tool-use models.' },
@@ -298,160 +297,6 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     cost: 'Low',
     context: '1M',
     description: 'Balanced Xiaomi MiMo model routed through UsePod/OpenRouter for multi-step reasoning, writing, and longer conversations.',
-  },
-  {
-    id: 'acedata/claude-opus-4-8',
-    name: 'Claude Opus 4.8 (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Partner',
-    cost: 'Premium',
-    context: '1M',
-    description: 'Partner-hosted Claude Opus through AceData for deeper reasoning and agent workflows.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/claude-opus-4-7',
-    name: 'Claude Opus 4.7 (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Premium',
-    cost: 'Premium',
-    context: '1M',
-    description: 'Partner-hosted Claude Opus option through AceData for high-value reasoning tasks.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/claude-sonnet-4-6',
-    name: 'Claude Sonnet 4.6 (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Balanced',
-    cost: 'High',
-    context: '1M',
-    description: 'Partner-hosted Claude Sonnet through AceData for reliable agent planning, writing, and research.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/claude-haiku-4-5-20251001',
-    name: 'Claude Haiku 4.5 (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Fast',
-    cost: 'Low',
-    context: '200K',
-    description: 'Fast Claude option through AceData for extraction, classification, and lightweight chat.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/gpt-5.4-pro',
-    name: 'GPT-5.4 Pro (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Premium',
-    cost: 'High',
-    context: '1.05M',
-    description: 'AceData-hosted OpenAI-compatible premium model for complex multi-step workflows.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/gpt-5.4',
-    name: 'GPT-5.4 (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Balanced',
-    cost: 'High',
-    context: '1.05M',
-    description: 'AceData-hosted OpenAI-compatible GPT model for advanced agent and research tasks.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/gpt-5.2',
-    name: 'GPT-5.2 (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Balanced',
-    cost: 'High',
-    context: '1.05M',
-    description: 'AceData-hosted OpenAI-compatible model for long-context analysis and general automation.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/gpt-5.1',
-    name: 'GPT-5.1 (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Balanced',
-    cost: 'Medium',
-    context: '400K',
-    description: 'AceData-hosted GPT option for daily agent conversations and structured tool use.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/gpt-5-mini',
-    name: 'GPT-5 Mini (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Fast',
-    cost: 'Low',
-    context: '400K',
-    description: 'Lower-cost AceData-hosted GPT model for quick replies, extraction, and routine tasks.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/gemini-3.1-pro',
-    name: 'Gemini 3.1 Pro (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Premium',
-    cost: 'High',
-    context: '1M',
-    description: 'AceData-hosted Gemini Pro option for broad research and long-context analysis.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/gemini-2.5-pro',
-    name: 'Gemini 2.5 Pro (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Balanced',
-    cost: 'Medium',
-    context: '1M',
-    description: 'AceData-hosted Gemini Pro model for research, summarization, and multimodal-adjacent workflows.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/gemini-2.5-flash',
-    name: 'Gemini 2.5 Flash (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Fast',
-    cost: 'Low',
-    context: '1M',
-    description: 'Fast AceData-hosted Gemini option for high-throughput agent research and summaries.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/deepseek-v3.2-exp',
-    name: 'DeepSeek V3.2 Exp (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Fast',
-    cost: 'Low',
-    context: '128K',
-    description: 'AceData-hosted DeepSeek model for low-cost technical analysis and tool loops.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
-  },
-  {
-    id: 'acedata/deepseek-r1',
-    name: 'DeepSeek R1 (AceData)',
-    providerKey: 'acedata',
-    provider: 'AceData',
-    category: 'Reasoning',
-    cost: 'Medium',
-    context: '128K',
-    description: 'AceData-hosted reasoning model for analysis-heavy prompts.',
-    warning: 'Uses estimated AI Credits because AceData exposes costs in their usage console, not in chat responses.',
   },
   {
     id: 'anthropic/claude-sonnet-4.5',
@@ -875,12 +720,11 @@ export function hostedModelRoute(model: HostedModelOption): string {
   if (model.providerKey === 'compute') return 'Hatcher Compute provider network';
   if (model.providerKey === 'openserv') return 'OpenServ primary / OpenRouter fallback';
   if (model.providerKey === 'xiaomi') return 'UsePod primary / OpenRouter fallback';
-  if (model.providerKey === 'acedata') return 'AceData primary / OpenRouter fallback';
   return 'UsePod primary / OpenRouter fallback';
 }
 
 export function hostedModelPrivacy(model: HostedModelOption): HostedModelPrivacy {
-  return model.providerKey === 'openserv' || model.providerKey === 'acedata'
+  return model.providerKey === 'openserv'
     ? 'partner'
     : 'hatcher';
 }
@@ -889,7 +733,6 @@ export function hostedPrivacyLabel(model: HostedModelOption): string {
   if (model.providerKey === 'compute') return 'Independent provider node';
   if (model.providerKey === 'openserv') return 'OpenServ-hosted';
   if (model.providerKey === 'xiaomi') return 'UsePod/OpenRouter';
-  if (model.providerKey === 'acedata') return 'AceData-hosted';
   return 'Hatcher-hosted';
 }
 

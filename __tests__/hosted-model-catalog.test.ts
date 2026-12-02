@@ -35,29 +35,6 @@ describe('hosted model catalog', () => {
     });
   });
 
-  it('surfaces the expanded AceData hosted model catalog', () => {
-    expect(getHostedModelOption('acedata/claude-sonnet-4-6')).toMatchObject({
-      name: 'Claude Sonnet 4.6 (AceData)',
-      provider: 'AceData',
-      context: '1M',
-    });
-
-    expect(getHostedModelOption('acedata/gemini-2.5-pro')).toMatchObject({
-      name: 'Gemini 2.5 Pro (AceData)',
-      provider: 'AceData',
-    });
-
-    const aceDataModels = filterHostedModels({
-      provider: 'acedata',
-      privacy: 'partner',
-      search: 'deepseek',
-    });
-
-    expect(aceDataModels.map((model) => model.id)).toContain('acedata/deepseek-v3.2-exp');
-    expect(aceDataModels.every((model) => model.providerKey === 'acedata')).toBe(true);
-    expect(HOSTED_MODELS.some((model) => model.id === 'acedata/gpt-5.5')).toBe(false);
-  });
-
   it('keeps the static catalog aligned with current provider catalogs', () => {
     const ids = new Set(HOSTED_MODELS.map((model) => model.id));
 
@@ -111,7 +88,7 @@ describe('hosted model catalog', () => {
       ]),
     );
 
-    for (const provider of ['openserv', 'acedata']) {
+    for (const provider of ['openserv']) {
       expect(routesByProvider.get(provider)).toEqual(new Set(['partner']));
     }
     for (const provider of ['openai', 'anthropic', 'google', 'qwen', 'z-ai']) {
@@ -133,13 +110,7 @@ describe('hosted model catalog', () => {
       'openserv/deepseek-v4-pro',
     ]);
 
-    expect(resolveActiveModelDisplay({
-      provider: 'openrouter',
-      model: 'acedata/gpt-5.4',
-    })).toMatchObject({
-      route: 'AceData primary / OpenRouter fallback',
-      privacy: 'AceData-hosted',
-    });
+
 
     const hatcherHostedXiaomi = filterHostedModels({
       provider: 'xiaomi',

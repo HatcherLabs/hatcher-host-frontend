@@ -268,7 +268,7 @@ const HostedModelRow = memo(function HostedModelRow({
       <span
         className="inline-flex h-fit items-center gap-1.5 text-xs text-[var(--text-secondary)]"
         title={partnerHosted
-          ? 'Partner inference route. AceData and OpenServ can fall back to OpenRouter.'
+          ? 'Partner inference route. OpenServ can fall back to OpenRouter.'
           : 'Hatcher-managed provider network with UsePod primary and OpenRouter fallback.'}
       >
         <Info className="h-3 w-3" />
@@ -1266,8 +1266,6 @@ export function ConfigTab() {
                       className="inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-1"
                       title={selectedHostedModel.providerKey === 'xiaomi'
                         ? 'Inference routes through UsePod with OpenRouter fallback for Xiaomi MiMo. AI Credit billing applies.'
-                        : selectedHostedModel.providerKey === 'acedata'
-                          ? 'Inference routes through AceData first, with OpenRouter fallback when needed. Review partner policy before using sensitive data.'
                         : selectedHostedModel.providerKey === 'openserv'
                           ? 'Inference routes through OpenServ first, with OpenRouter fallback when needed. Review partner policy before using sensitive data.'
                         : selectedHostedModel.providerKey === 'compute'
@@ -1515,7 +1513,7 @@ export function ConfigTab() {
                   <p className="mt-2 max-w-xs text-[11px] leading-relaxed text-[var(--text-tertiary)]">
                     {modelPrivacyFilter === 'hatcher'
                       ? 'Hatcher routes common models through UsePod with OpenRouter fallback.'
-                      : 'Partner-primary routes from OpenServ and AceData.'}
+                      : 'Partner-primary routes from OpenServ.'}
                   </p>
                 </div>
 
