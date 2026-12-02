@@ -666,7 +666,7 @@ export function ConfigTab() {
         if (cancelled) return;
         if (pricingResult.status === 'fulfilled' && pricingResult.value.success) {
           const parsed = parseModelPricingPayload(pricingResult.value.data);
-          if (parsed?.models.length) setLiveModelPricing(parsed);
+          if (parsed) setLiveModelPricing(parsed);
         }
         if (computeResult.status === 'fulfilled' && computeResult.value.success) setComputeModels(computeResult.value.data);
       });

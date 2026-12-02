@@ -534,7 +534,7 @@ function PricingPageContent() {
                       { rowKey: 'models', label: 'Hosted models', free: 'UsePod/OpenRouter + MiMo + AceData', starter: 'UsePod/OpenRouter + MiMo + AceData', pro: 'UsePod/OpenRouter + MiMo + AceData', business: 'UsePod/OpenRouter + MiMo + AceData' },
                       { rowKey: 'webSearch', label: 'Web search', free: 'Uses AI Credits', starter: 'Uses AI Credits', pro: 'Uses AI Credits', business: 'Uses AI Credits' },
                       { rowKey: 'byok',            free: 'Provider-paid', starter: 'Provider-paid', pro: 'Provider-paid', business: 'Provider-paid' },
-                      { rowKey: 'cpuRam', label: `${t('compareTable.rows.cpuRam')} · ${t('perAgent')}`, free: '1 / 1GB', starter: '1 / 1.5GB', pro: '1.5 / 4GB', business: '4 / 6GB' },
+                      { rowKey: 'cpuRam', label: `${t('compareTable.rows.cpuRam')} · ${t('perAgent')}`, free: '1 / 2.5GB', starter: '1.5 / 4GB', pro: '2 / 6GB', business: '4 / 8GB' },
                       { rowKey: 'storage',         free: '2 GB',     starter: '10 GB',    pro: '25 GB', business: '50 GB' },
                       { rowKey: 'autoSleep',       free: '12h',      starter: 'alwaysOn', pro: 'alwaysOn',  business: 'alwaysOn' },
                       { rowKey: 'fileManager',     free: true,       starter: true,       pro: true, business: true },

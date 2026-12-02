@@ -4,7 +4,7 @@ import { mergeHostedModelsWithLiveCatalog, parseModelPricingPayload, providersFo
 
 describe('live model catalog', () => {
   it('keeps small-context models available only for compatible frameworks', () => {
-    const payload = { models: [{ id: 'lab/small', context_length: 32000, pricing: null }], fetchedAt: '', billingNote: '' };
+    const payload = { models: [{ id: 'lab/small', providers: ['usepod'], context_length: 32000, pricing: null }], fetchedAt: '', billingNote: '' };
     expect(mergeHostedModelsWithLiveCatalog([], payload, 'hermes')).toHaveLength(0);
     expect(mergeHostedModelsWithLiveCatalog([], payload, 'openclaw')).toHaveLength(1);
   });
@@ -18,8 +18,8 @@ describe('live model catalog', () => {
     expect(models[0]).toMatchObject({ id: 'newlab/new-model', name: 'New model', providerKey: 'newlab', context: '256K', routes: ['usepod'] });
     expect(providersForHostedModels(models).some((provider) => provider.key === 'newlab')).toBe(true);
   });
-  it('uses the fallback before the first successful fetch', () => {
-    expect(mergeHostedModelsWithLiveCatalog(HOSTED_MODELS, null)).toBe(HOSTED_MODELS);
+  it('withholds unverified models before the first successful fetch', () => {
+    expect(mergeHostedModelsWithLiveCatalog(HOSTED_MODELS, null)).toEqual(HOSTED_MODELS.filter(model => model.providerKey === 'compute'));
   });
   it('does not advertise retired integrations from a stale server response', () => {
     const models = mergeHostedModelsWithLiveCatalog([], { models: [{ id: 'virtuals/old', pricing: null }], fetchedAt: '', billingNote: '' });

@@ -306,7 +306,7 @@ export function ChatToHatch({ example }: { example?: AgentExampleId }) {
       .then((res) => {
         if (cancelled || !res.success) return;
         const parsed = parseModelPricingPayload(res.data);
-        if (parsed?.models.length) setModelPricing(parsed);
+        if (parsed) setModelPricing(parsed);
       })
       .catch(() => {});
     void refresh();

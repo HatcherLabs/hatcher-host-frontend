@@ -443,7 +443,7 @@
         "始终在线（不休眠）",
         "每月 25,000 AI Credits",
         "网页搜索使用 AI Credits",
-        "每智能体 4 CPU · 6 GB RAM",
+        "每智能体 4 CPU · 8 GB RAM",
         "40 GB 工作区",
         "文件管理器 + 完整日志",
         "优先支持",
@@ -646,7 +646,7 @@
         "agents": "包含1个智能体",
         "messages": "包含 AI Credits",
         "cpu": "1 CPU",
-        "ram": "1 GB RAM",
+        "ram": "2.5 GB RAM",
         "storage": "2 GB 工作区",
         "sleep": "闲置12小时后自动休眠",
         "features": [
@@ -660,8 +660,8 @@
       "starter": {
         "agents": "包含1个智能体",
         "messages": "每月 3,000 AI Credits",
-        "cpu": "1 CPU",
-        "ram": "1.5 GB RAM",
+        "cpu": "1.5 CPU",
+        "ram": "4 GB RAM",
         "storage": "10 GB 工作区",
         "sleep": "始终在线",
         "features": [
@@ -675,8 +675,8 @@
       "pro": {
         "agents": "包含3个智能体",
         "messages": "每月 15,000 AI Credits",
-        "cpu": "1.5 CPU",
-        "ram": "4 GB RAM",
+        "cpu": "2 CPU",
+        "ram": "6 GB RAM",
         "storage": "25 GB 工作区",
         "sleep": "始终在线",
         "features": [
@@ -691,7 +691,7 @@
         "agents": "包含5个智能体",
         "messages": "每月 40,000 AI Credits",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "50 GB 工作区",
         "sleep": "始终在线",
         "features": [
@@ -708,7 +708,7 @@
         "agents": "包含10个智能体",
         "messages": "每月 25,000 AI Credits",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "40 GB 工作区",
         "sleep": "始终在线",
         "features": [
@@ -858,7 +858,7 @@
         },
         {
           "q": "什么是创始会员套餐？",
-          "a": "创始会员是一次性$99付款，提供Hatcher终身访问权限：10个智能体、每月25,000 AI Credits、4 CPU / 6 GB RAM、40 GB工作区、智能体始终在线、文件管理器、完整日志、优先支持，以及 创始会员 Telegram 标签。永不收月费。限量20个名额——售完即止。"
+          "a": "创始会员是一次性$99付款，提供Hatcher终身访问权限：10个智能体、每月25,000 AI Credits、4 CPU / 8 GB RAM、40 GB工作区、智能体始终在线、文件管理器、完整日志、优先支持，以及 创始会员 Telegram 标签。永不收月费。限量20个名额——售完即止。"
         }
       ]
     },

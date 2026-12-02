@@ -395,7 +395,7 @@
         "Mereu activ (fără somn)",
         "25.000 AI Credits/lună",
         "Web search consumă AI Credits",
-        "4 CPU · 6 GB RAM per agent",
+        "4 CPU · 8 GB RAM per agent",
         "40 GB spațiu de lucru",
         "File Manager + Jurnale complete",
         "Suport prioritar",
@@ -610,7 +610,7 @@
         "agents": "1 agent inclus",
         "messages": "500 AI Credits/lună",
         "cpu": "1 CPU",
-        "ram": "1 GB RAM",
+        "ram": "2.5 GB RAM",
         "storage": "2 GB spațiu de lucru",
         "sleep": "Adormire automată după 12h inactiv",
         "features": [
@@ -624,8 +624,8 @@
       "starter": {
         "agents": "1 agent inclus",
         "messages": "3.000 AI Credits/lună",
-        "cpu": "1 CPU",
-        "ram": "1.5 GB RAM",
+        "cpu": "1.5 CPU",
+        "ram": "4 GB RAM",
         "storage": "10 GB spațiu de lucru",
         "sleep": "Mereu activ",
         "features": [
@@ -639,8 +639,8 @@
       "pro": {
         "agents": "3 agenți incluși",
         "messages": "15.000 AI Credits/lună",
-        "cpu": "1.5 CPU",
-        "ram": "4 GB RAM",
+        "cpu": "2 CPU",
+        "ram": "6 GB RAM",
         "storage": "25 GB spațiu de lucru",
         "sleep": "Mereu activ",
         "features": [
@@ -655,7 +655,7 @@
         "agents": "5 agenți incluși",
         "messages": "40.000 AI Credits/lună",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "50 GB spațiu de lucru",
         "sleep": "Mereu activ",
         "features": [
@@ -672,7 +672,7 @@
         "agents": "10 agenți incluși",
         "messages": "25.000 AI Credits/lună",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "40 GB spațiu de lucru",
         "sleep": "Mereu activ",
         "features": [
@@ -822,7 +822,7 @@
         },
         {
           "q": "Ce este planul Founding Member?",
-          "a": "Founding Member este o plată o singură dată de $99 care îți oferă acces pe viață la Hatcher: 10 agenți, 25.000 AI Credits lunar, 4 CPU / 6 GB RAM, 40 GB spațiu de lucru, agenți mereu activi, File Manager, Jurnale complete, suport prioritar și tag Telegram pentru Founding Member. Fără taxe lunare, niciodată. Limitat la 20 de locuri — odată ce s-au epuizat, acest plan dispare."
+          "a": "Founding Member este o plată o singură dată de $99 care îți oferă acces pe viață la Hatcher: 10 agenți, 25.000 AI Credits lunar, 4 CPU / 8 GB RAM, 40 GB spațiu de lucru, agenți mereu activi, File Manager, Jurnale complete, suport prioritar și tag Telegram pentru Founding Member. Fără taxe lunare, niciodată. Limitat la 20 de locuri — odată ce s-au epuizat, acest plan dispare."
         }
       ]
     },

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/routing";
 import { api, type Agent } from "@/lib/api";
 import {
@@ -12,6 +12,7 @@ import {
   DEFAULT_HOSTED_MODEL,
   HOSTED_MODELS,
 } from "@/lib/hosted-model-catalog";
+import { mergeHostedModelsWithLiveCatalog, parseModelPricingPayload, type ModelPricingPayload } from "@/lib/model-pricing";
 import styles from "./AgentHome.module.css";
 export function QuickAgentCreate({
   onCreated,
@@ -29,6 +30,16 @@ export function QuickAgentCreate({
   );
   const [framework, setFramework] = useState<AgentRuntime>("openclaw");
   const [model, setModel] = useState(DEFAULT_HOSTED_MODEL);
+  const [catalog, setCatalog] = useState<ModelPricingPayload | null>(null);
+  const models = useMemo(() => mergeHostedModelsWithLiveCatalog(HOSTED_MODELS, catalog, framework), [catalog, framework]);
+  const selectedModel = models.find(item => item.id === model)?.id ?? models[0]?.id;
+  useEffect(() => {
+    let active = true;
+    api.getModelPricing().then(res => {
+      if (active && res.success) setCatalog(parseModelPricingPayload(res.data));
+    }).catch(() => { if (active) setCreateError("Could not load available models. Reopen to retry."); });
+    return () => { active = false; };
+  }, []);
   const saving = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -36,7 +47,7 @@ export function QuickAgentCreate({
   }, []);
   async function create(event: React.FormEvent) {
     event.preventDefault();
-    if (saving.current) return;
+    if (saving.current || !selectedModel) return;
     saving.current = true;
     setCreating(true);
     setCreateError("");
@@ -46,7 +57,7 @@ export function QuickAgentCreate({
         instructions,
         framework,
         starter,
-        model,
+        model: selectedModel,
       });
       const result = await api.createAgent(body);
       if (!result.success) throw new Error(result.error);
@@ -143,12 +154,10 @@ export function QuickAgentCreate({
               <label>
                 AI model
                 <select
-                  value={model}
+                  value={selectedModel ?? ""}
                   onChange={(e) => setModel(e.target.value)}
                 >
-                  {HOSTED_MODELS.filter(
-                    (m) => m.providerKey !== "virtuals",
-                  ).map((m) => (
+                  {models.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
                     </option>
@@ -172,7 +181,7 @@ export function QuickAgentCreate({
               </p>
             )}
             <div className={styles.actions}>
-              <button type="submit" className={styles.primary}>
+              <button type="submit" disabled={!selectedModel || creating} className={styles.primary}>
                 {creating ? "Creating agent…" : "Create agent & open chat"}
               </button>
               <button type="button" onClick={onClose}>

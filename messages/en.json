@@ -395,7 +395,7 @@
         "Always-on (no sleep)",
         "25,000 AI Credits/month",
         "Web search uses AI Credits",
-        "4 CPU · 6 GB RAM per agent",
+        "4 CPU · 8 GB RAM per agent",
         "40 GB workspace",
         "File Manager + Full Logs",
         "Priority support",
@@ -610,7 +610,7 @@
         "agents": "1 agent included",
         "messages": "500 AI Credits/month",
         "cpu": "1 CPU",
-        "ram": "1 GB RAM",
+        "ram": "2.5 GB RAM",
         "storage": "2 GB workspace",
         "sleep": "Auto-sleep after 12h idle",
         "features": [
@@ -624,8 +624,8 @@
       "starter": {
         "agents": "1 agent included",
         "messages": "3,000 AI Credits/month",
-        "cpu": "1 CPU",
-        "ram": "1.5 GB RAM",
+        "cpu": "1.5 CPU",
+        "ram": "4 GB RAM",
         "storage": "10 GB workspace",
         "sleep": "Always active",
         "features": [
@@ -639,8 +639,8 @@
       "pro": {
         "agents": "3 agents included",
         "messages": "15,000 AI Credits/month",
-        "cpu": "1.5 CPU",
-        "ram": "4 GB RAM",
+        "cpu": "2 CPU",
+        "ram": "6 GB RAM",
         "storage": "25 GB workspace",
         "sleep": "Always active",
         "features": [
@@ -655,7 +655,7 @@
         "agents": "5 agents included",
         "messages": "40,000 AI Credits/month",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "50 GB workspace",
         "sleep": "Always active",
         "features": [
@@ -672,7 +672,7 @@
         "agents": "10 agents included",
         "messages": "25,000 AI Credits/month",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "40 GB workspace",
         "sleep": "Always active",
         "features": [
@@ -822,7 +822,7 @@
         },
         {
           "q": "What is the Founding Member tier?",
-          "a": "Founding Member is a one-time $99 payment that gives you lifetime access to Hatcher: 10 agents, 25,000 AI Credits/month, 4 CPU / 6 GB RAM, 40 GB workspace, always active agents, File Manager, Full Logs, priority support, and a Founding Member Telegram tag. No monthly fees, ever. Limited to 20 spots — once they are gone, this tier is gone."
+          "a": "Founding Member is a one-time $99 payment that gives you lifetime access to Hatcher: 10 agents, 25,000 AI Credits/month, 4 CPU / 8 GB RAM, 40 GB workspace, always active agents, File Manager, Full Logs, priority support, and a Founding Member Telegram tag. No monthly fees, ever. Limited to 20 spots — once they are gone, this tier is gone."
         }
       ]
     },

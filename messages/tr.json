@@ -443,7 +443,7 @@
         "Her zaman açık (uykusuz)",
         "25.000 AI Credits/ay",
         "Web arama AI Credits kullanır",
-        "4 CPU · Her ajan için 6 GB RAM",
+        "4 CPU · Her ajan için 8 GB RAM",
         "40 GB çalışma alanı",
         "Dosya Yöneticisi + Tam Loglar",
         "Öncelikli destek",
@@ -646,7 +646,7 @@
         "agents": "1 ajan dahil",
         "messages": "500 AI Credits/ay",
         "cpu": "1 CPU",
-        "ram": "1 GB RAM",
+        "ram": "2.5 GB RAM",
         "storage": "2 GB çalışma alanı",
         "sleep": "12 saat boşta durduktan sonra otomatik uyku",
         "features": [
@@ -660,8 +660,8 @@
       "starter": {
         "agents": "1 ajan dahil",
         "messages": "3.000 AI Credits/ay",
-        "cpu": "1 CPU",
-        "ram": "1.5 GB RAM",
+        "cpu": "1.5 CPU",
+        "ram": "4 GB RAM",
         "storage": "10 GB çalışma alanı",
         "sleep": "Her zaman aktif",
         "features": [
@@ -675,8 +675,8 @@
       "pro": {
         "agents": "3 ajan dahil edildi",
         "messages": "15.000 AI Credits/ay",
-        "cpu": "1.5 CPU",
-        "ram": "4 GB RAM",
+        "cpu": "2 CPU",
+        "ram": "6 GB RAM",
         "storage": "25 GB çalışma alanı",
         "sleep": "Her zaman aktif",
         "features": [
@@ -691,7 +691,7 @@
         "agents": "5 ajan dahil",
         "messages": "40.000 AI Credits/ay",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "50 GB çalışma alanı",
         "sleep": "Her zaman aktif",
         "features": [
@@ -708,7 +708,7 @@
         "agents": "10 ajan dahil",
         "messages": "25.000 AI Credits/ay",
         "cpu": "4 CPU",
-        "ram": "6 GB RAM",
+        "ram": "8 GB RAM",
         "storage": "40 GB çalışma alanı",
         "sleep": "Her zaman aktif",
         "features": [
@@ -858,7 +858,7 @@
         },
         {
           "q": "Kurucu Üye seviyesi nedir?",
-          "a": "Kurucu Üye, ömür boyu erişim sağlayan tek seferlik $99 ödemedir ve size ömür boyu Hatcher erişim sağlar: 10 ajan, ayda 25.000 AI Credits, 4 CPU / 6 GB RAM, 40 GB çalışma alanı, her zaman aktif ajanlar, Dosya Yöneticisi, Tam Loglar, öncelikli destek ve Kurucu Üye Telegram etiketi. Aylık ücret yok, asla. 20 yerle sınırlı — onlar gittikten sonra bu seviye de yok oluyor."
+          "a": "Kurucu Üye, ömür boyu erişim sağlayan tek seferlik $99 ödemedir ve size ömür boyu Hatcher erişim sağlar: 10 ajan, ayda 25.000 AI Credits, 4 CPU / 8 GB RAM, 40 GB çalışma alanı, her zaman aktif ajanlar, Dosya Yöneticisi, Tam Loglar, öncelikli destek ve Kurucu Üye Telegram etiketi. Aylık ücret yok, asla. 20 yerle sınırlı — onlar gittikten sonra bu seviye de yok oluyor."
         }
       ]
     },
