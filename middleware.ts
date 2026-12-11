@@ -319,6 +319,11 @@ function normalizeInternalRedirect(response: NextResponse): void {
   const publicUrl = new URL(PUBLIC_SITE_URL);
   target.protocol = publicUrl.protocol;
   target.host = publicUrl.host;
+  // Assigning `host` preserves any port already on the URL, so Next's
+  // internal listening port (3000) survives and leaks into the public
+  // Location header — browsers then try the unreachable host:3000 origin.
+  // Clear the port explicitly to match the public origin.
+  target.port = publicUrl.port;
   response.headers.set('location', target.toString());
 }
 
