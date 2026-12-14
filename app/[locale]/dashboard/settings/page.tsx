@@ -80,7 +80,7 @@ function TierBadge({ tier }: { tier: string }) {
     business: 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]',
     founding_member: 'bg-[var(--color-accent)]/15 text-[var(--color-accent)] border-[var(--color-accent)]/30',
   };
-  const labels: Record<string, string> = { founding_member: 'Founding' };
+  const labels: Record<string, string> = { founding_member: 'Founding', founders_annual: 'Founders Annual' };
   return (
     <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${styles[tier] ?? styles.free}`}>
       {labels[tier] ?? tier}
@@ -1016,13 +1016,14 @@ export default function SettingsPage() {
                             <TierBadge tier={profile.tier} />
                           </div>
                           <p className="text-2xl font-bold text-[var(--text-primary)] capitalize" style={displayFont}>
-                            {profile.tier === 'founding_member' ? 'Founding Member' : profile.tier}
+                            {profile.tier === 'founding_member' ? 'Founding Member' : profile.tier === 'founders_annual' ? 'Founders Annual' : profile.tier}
                           </p>
                           <p className="text-sm text-[var(--text-muted)] mt-0.5">
                             {profile.tier === 'free' ? 'Free — 500 AI Credits/month' :
                              profile.tier === 'starter' ? '$6.99/mo — 3,000 AI Credits/month' :
                              profile.tier === 'pro' ? '$19.99/mo — 15,000 AI Credits/month, dedicated resources' :
                              profile.tier === 'business' ? '$49.99/mo — 40,000 AI Credits/month, always-on, priority support' :
+                             profile.tier === 'founders_annual' ? '5 agents, 20,000 AI Credits/month, 365 days, no auto-renewal' :
                              profile.tier === 'founding_member' ? '$99 lifetime — 10 agents, 25,000 AI Credits/month, 4 CPU / 6 GB RAM, 40 GB workspace, always active' :
                              profile.tier}
                           </p>

@@ -1,5 +1,6 @@
 'use client';
 
+import { FoundersOffer } from "@/components/billing/FoundersOffer";
 import { useEffect, useState } from 'react';
 import { Link } from '@/i18n/routing';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -350,6 +351,7 @@ function PricingPageContent() {
           })}
         </div>
 
+        <FoundersOffer inline />
         <CostExplainer />
 
         <ChatPlansOverview />

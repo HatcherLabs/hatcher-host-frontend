@@ -19,6 +19,7 @@ const AI_CREDITS_BY_TIER: Record<UserTierKey, number> = {
   starter: 3000,
   pro: 15000,
   business: 40000,
+  founders_annual: 20000,
   founding_member: 25000,
 };
 

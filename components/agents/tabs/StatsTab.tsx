@@ -162,6 +162,7 @@ const TIER_BADGE: Record<string, { label: string; className: string }> = {
   starter: { label: 'Starter', className: 'bg-[var(--color-info-bg)] text-[var(--color-info)] border-[var(--color-info-border)]' },
   pro: { label: 'Pro', className: 'bg-[var(--tech-accent-soft)] text-[var(--accent)] border-[var(--border-hover)]' },
   business: { label: 'Business', className: 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-hover)]' },
+  founders_annual: { label: 'Founders Annual', className: 'text-[var(--color-accent)]' },
   founding_member: { label: 'Founding Member', className: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border-[var(--color-warning-border)]' },
 };
 

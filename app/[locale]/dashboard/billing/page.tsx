@@ -1,5 +1,6 @@
 'use client';
 
+import { FoundersOffer } from "@/components/billing/FoundersOffer";
 import { paymentAmount } from '@/lib/payment-display';
 
 import { CostExplainer } from '@/components/billing/CostExplainer';
@@ -92,6 +93,7 @@ const AI_CREDITS_BY_TIER: Record<UserTierKey, number> = {
   starter: 3000,
   pro: 15000,
   business: 40000,
+  founders_annual: 20000,
   founding_member: 25000,
 };
 
@@ -102,6 +104,7 @@ const TIER_RESOURCE_OVERRIDES: Record<UserTierKey, { includedAgents: number; cpu
   starter: { includedAgents: 1, cpuLimit: 1.5, memoryMb: 4096, storageMb: 10240, autoSleep: false, autoSleepMinutes: 0, fileManager: true, fullLogs: true },
   pro: { includedAgents: 3, cpuLimit: 2, memoryMb: 6144, storageMb: 25600, autoSleep: false, autoSleepMinutes: 0, fileManager: true, fullLogs: true },
   business: { includedAgents: 5, cpuLimit: 4, memoryMb: 8192, storageMb: 51200, autoSleep: false, autoSleepMinutes: 0, fileManager: true, fullLogs: true },
+  founders_annual: TIERS.founders_annual,
   founding_member: { includedAgents: 10, cpuLimit: 4, memoryMb: 8192, storageMb: 40960, autoSleep: false, autoSleepMinutes: 0, fileManager: true, fullLogs: true },
 };
 
@@ -259,6 +262,7 @@ interface PaymentModalProps {
   onClose: () => void;
   title: string;
   price: number;
+  annualPass?: boolean;
   onPayWithSOL: () => void;
   onPayWithHATCHER: () => void;
   onPayWithANSEM: () => void;
@@ -273,7 +277,7 @@ interface PaymentModalProps {
   onSelectAgent?: (agentId: string) => void;
 }
 
-function PaymentMethodModal({ isOpen, onClose, title, price, onPayWithSOL, onPayWithHATCHER, onPayWithANSEM, onPayWithUSDC, onPayWithIncentiv, onPayWithCryptoNow, onPayWithCard, loading, requiresAgent, agents, selectedAgentId, onSelectAgent }: PaymentModalProps) {
+function PaymentMethodModal({ annualPass, isOpen, onClose, title, price, onPayWithSOL, onPayWithHATCHER, onPayWithANSEM, onPayWithUSDC, onPayWithIncentiv, onPayWithCryptoNow, onPayWithCard, loading, requiresAgent, agents, selectedAgentId, onSelectAgent }: PaymentModalProps) {
   const t = useTranslations('dashboard.billing');
   const tc = useTranslations('dashboard.common');
   if (!isOpen) return null;
@@ -312,6 +316,7 @@ function PaymentMethodModal({ isOpen, onClose, title, price, onPayWithSOL, onPay
               {title} — <span className="font-bold text-[var(--text-primary)]">${price}</span>
             </p>
 
+            {annualPass && <p className="text-sm text-[var(--text-secondary)]">365 days from activation · No auto-renewal. Replaces your current agent plan immediately. 12 monthly allocations of 20,000 AI Credits, no rollover. Existing payment authorizations are managed separately.</p>}
             {/* Agent selector for future scoped addons */}
             {requiresAgent && (
               <div className="mb-4">
@@ -352,6 +357,7 @@ function PaymentMethodModal({ isOpen, onClose, title, price, onPayWithSOL, onPay
               {loading && <Loader2 className="w-4 h-4 animate-spin text-[var(--text-muted)] ml-auto" />}
             </button>
 
+            {!annualPass && <>
             {/* Pay with USDC on Incentiv */}
             <button
               onClick={onPayWithIncentiv}
@@ -368,6 +374,7 @@ function PaymentMethodModal({ isOpen, onClose, title, price, onPayWithSOL, onPay
               {loading && <Loader2 className="w-4 h-4 animate-spin text-[var(--text-muted)] ml-auto" />}
             </button>
 
+            </>}
             {/* Pay with $HATCHER */}
             <button
               onClick={onPayWithHATCHER}
@@ -386,6 +393,7 @@ function PaymentMethodModal({ isOpen, onClose, title, price, onPayWithSOL, onPay
               {loading && <Loader2 className="w-4 h-4 animate-spin text-[var(--text-muted)] ml-auto" />}
             </button>
 
+            {!annualPass && <>
             {/* Pay with $ANSEM */}
             <button
               onClick={onPayWithANSEM}
@@ -434,6 +442,7 @@ function PaymentMethodModal({ isOpen, onClose, title, price, onPayWithSOL, onPay
               {loading && <Loader2 className="w-4 h-4 animate-spin text-[var(--text-muted)] ml-auto" />}
             </button>
 
+            </>}
             {/* Pay with Card */}
             <button
               onClick={onPayWithCard}
@@ -960,7 +969,7 @@ export default function BillingPage() {
     const tier = TIERS[tierKey];
     // Lifetime tiers ignore billingPeriod — price is always flat.
     const isLifetime = tierKey === 'founding_member';
-    const price = isLifetime ? tier.usdPrice : computePrice(tier.usdPrice, true);
+    const price = isLifetime || tierKey === 'founders_annual' ? tier.usdPrice : computePrice(tier.usdPrice, true);
     setPaymentModal({
       isOpen: true,
       type: 'subscription',
@@ -996,6 +1005,24 @@ export default function BillingPage() {
     if (loading || !isAuthenticated || !accountData) return;
     const tierKey = searchParams.get('tier') ?? searchParams.get('upgrade');
     const period = searchParams.get('period') === 'annual' && tierKey !== 'founding_member' ? 'annual' : 'monthly';
+    if (tierKey === 'founders_annual') {
+      if (openedPurchase.current === tierKey) return;
+      openedPurchase.current = tierKey;
+      if (!['free', 'starter', 'pro'].includes(accountData.tier)) {
+        setPurchaseNotice('Your current plan already includes this access.');
+        return;
+      }
+      void api.getTiersCatalog().then(res => {
+        if (openedPurchase.current !== tierKey) return;
+        if (!res.success || !res.data.foundersAnnual?.remaining) {
+          setPurchaseNotice('Founders Annual is currently unavailable.');
+          return;
+        }
+        const tier = TIERS.founders_annual;
+        setPaymentModal({ isOpen: true, type: 'subscription', tierKey, title: tier.name, price: tier.usdPrice });
+      });
+      return;
+    }
     const addonKey = searchParams.get('addon');
     const selection = [tierKey, addonKey, period].join(':');
     if (openedPurchase.current === selection) return;
@@ -1024,10 +1051,10 @@ export default function BillingPage() {
   // monthly/annual toggle for them, and also skip sending billingPeriod
   // to the backend so the server can't accidentally charge 12× lifetime.
   const subscribePeriod = (tierKey: UserTierKey): 'monthly' | 'annual' =>
-    tierKey === 'founding_member' ? 'monthly' : billingPeriod;
+    tierKey === 'founders_annual' ? 'annual' : tierKey === 'founding_member' ? 'monthly' : billingPeriod;
   const subscribePrice = (tierKey: UserTierKey): number => {
     const base = TIERS[tierKey].usdPrice;
-    return tierKey === 'founding_member' ? base : computePrice(base, true);
+    return tierKey === 'founders_annual' || tierKey === 'founding_member' ? base : computePrice(base, true);
   };
 
   /* ── Subscribe to a tier (SOL payment) ────────────────── */
@@ -1726,6 +1753,9 @@ export default function BillingPage() {
 
       <CostExplainer showBalanceLink={false} />
       <ChatPlansOverview billing />
+      {['free', 'starter', 'pro'].includes(currentTier) && (
+        <FoundersOffer inline onBuy={() => openSubscribeModal('founders_annual')} />
+      )}
       {purchaseNotice && <p role="status" className="mb-6 rounded-lg border border-[var(--border-default)] p-4 text-sm text-[var(--text-secondary)]">{purchaseNotice}</p>}
       {searchParams.get('addon')?.startsWith('addon.chat.') && <p role="status" className="mb-6 rounded-lg border border-[var(--border-default)] p-4 text-sm text-[var(--text-secondary)]">Web Chat is now part of Hatcher plans. Choose a plan below for Chat, hosted agents and Canvas. Previously purchased Chat allowances remain available until their expiry.</p>}
 
@@ -1861,7 +1891,7 @@ export default function BillingPage() {
                   onChange={(event) => setRecurringTierKey(event.target.value as UserTierKey)}
                   className="h-10 w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--color-accent)]"
                 >
-                  {TIER_ORDER.filter((key) => key !== 'free' && key !== 'founding_member').map((key) => (
+                  {TIER_ORDER.filter((key) => key !== 'founders_annual' && key !== 'free' && key !== 'founding_member').map((key) => (
                     <option key={key} value={key}>{TIERS[key].name}</option>
                   ))}
                 </select>
@@ -2012,7 +2042,7 @@ export default function BillingPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <h2 className="text-2xl font-bold text-[var(--text-primary)]">{tTiers(`${currentTier as 'free' | 'starter' | 'pro' | 'business' | 'founding_member'}.name`)}</h2>
+                  <h2 className="text-2xl font-bold text-[var(--text-primary)]">{currentTier === 'founders_annual' ? tierConfig.name : tTiers(`${currentTier as 'free' | 'starter' | 'pro' | 'business' | 'founding_member'}.name`)}</h2>
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                     currentTier === 'free'
                       ? 'text-[var(--color-success)] bg-[var(--color-success-bg)] border border-[var(--color-success-border)]'
@@ -2022,7 +2052,7 @@ export default function BillingPage() {
                   </span>
                 </div>
 	                <p className="text-sm text-[var(--text-muted)]">
-	                {tierConfig.usdPrice === 0 ? t('noCharge') : currentTier === 'founding_member' ? `$${tierConfig.usdPrice} ${t('lifetimePrice')}` : `$${tierConfig.usdPrice} ${t('monthSuffix')}`}
+	                {currentTier === 'founders_annual' ? '365 days · No auto-renewal' : tierConfig.usdPrice === 0 ? t('noCharge') : currentTier === 'founding_member' ? `$${tierConfig.usdPrice} ${t('lifetimePrice')}` : `$${tierConfig.usdPrice} ${t('monthSuffix')}`}
 	                  {` -- ${(accountData?.aiCredits?.monthlyGrant ?? AI_CREDITS_BY_TIER[currentTier]).toLocaleString()} AI Credits/month`}
 	                </p>
                 {accountData?.subscriptionExpiresAt && (() => {
@@ -2040,7 +2070,7 @@ export default function BillingPage() {
                             ? (daysLeft > 1 ? t('planExpiringPlural', { days: daysLeft }) : t('planExpiring', { days: daysLeft }))
                             : t('planActiveUntil', { date: formatDate(accountData.subscriptionExpiresAt) })}
                       </div>
-                      {(isExpiring || isExpired) && (
+                      {currentTier !== 'founders_annual' && (isExpiring || isExpired) && (
                         <button
                           onClick={() => handleSubscribe(currentTier)}
                           disabled={subscribing !== null}
@@ -2064,7 +2094,7 @@ export default function BillingPage() {
                 Stripe-style "Manage Billing" button was retired —
                 payments are one-shot on-chain, there's no portal to
                 manage. */}
-            {currentTier !== 'free' && currentTier !== 'founding_member' && (() => {
+            {currentTier !== 'free' && currentTier !== 'founders_annual' && currentTier !== 'founding_member' && (() => {
               // Hard-compute the annual price here rather than via
               // `computePrice(…, true)` — that helper returns monthly when
               // the global toggle is on 'monthly', which would make this
@@ -2244,7 +2274,7 @@ export default function BillingPage() {
           </div>
           <div className="p-4 sm:p-6">
             <div className="grid sm:grid-cols-2 gap-4">
-              {TIER_ORDER.filter(k => k !== 'free' && TIER_ORDER.indexOf(k) > TIER_ORDER.indexOf(currentTier)).map((tierKey) => {
+              {TIER_ORDER.filter(k => k !== 'founders_annual' && k !== 'free' && TIER_ORDER.indexOf(k) > TIER_ORDER.indexOf(currentTier)).map((tierKey) => {
                 const tier = TIERS[tierKey];
                 const tierResources = tierCatalog[tierKey] ?? TIER_RESOURCE_OVERRIDES[tierKey];
                 const isSubscribing = subscribing === tierKey;
@@ -2620,6 +2650,7 @@ export default function BillingPage() {
 
       {/* Payment method modal */}
       <PaymentMethodModal
+        annualPass={paymentModal.tierKey === 'founders_annual'}
         isOpen={paymentModal.isOpen}
         onClose={() => setPaymentModal(prev => ({ ...prev, isOpen: false }))}
         title={paymentModal.title}

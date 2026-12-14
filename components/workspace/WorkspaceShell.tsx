@@ -1,5 +1,6 @@
 "use client";
 
+import { FoundersOffer } from "@/components/billing/FoundersOffer";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import NextLink from "next/link";
@@ -279,6 +280,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           <button ref={toggleRef} className={`${styles.iconButton} ${styles.openSidebar}`} onClick={toggleSidebar} aria-label={isMobile ? u("openMenu") : t("toggleSidebar")} aria-controls="workspace-navigation" aria-expanded={isMobile ? mobileOpen : !collapsed}>{isMobile ? <Menu size={22}/> : <PanelLeftOpen size={19}/>}</button>
           {section === "chats" || section === "canvas" || agentId ? <div className={styles.headerSlot}><div ref={setHeaderTarget} className={styles.headerIdentity}/><div ref={setToolsTarget} className={styles.toolsTarget}/></div> : <div className={styles.breadcrumb}><span>Hatcher</span><ChevronRight size={14}/><strong>{label(section)}</strong></div>}
           <div className={styles.headerRight}>
+            {pathname === "/" && section === "chats" && <FoundersOffer />}
             <div ref={setActionsTarget} className={styles.actionsTarget}/>
             {!agentId && isAuthenticated && <NotificationCenter/>}
             {!isAuthenticated && section !== "chats" && <Link href={loginHrefForReturn(pathname)} className={styles.signIn}>{entry("signIn")}</Link>}

@@ -16,7 +16,7 @@ export default async function PlatformPage() {
         name: 'Hatcher', url: 'https://hatcher.host/platform',
         applicationCategory: 'DeveloperApplication', operatingSystem: 'Web',
         description: 'Managed AI agent hosting with workspace controls, models, tools, and integrations.',
-        offers: Object.values(TIERS).map((tier) => ({
+        offers: Object.values(TIERS).filter(tier => tier.key !== "founders_annual").map((tier) => ({
           '@type': 'Offer', name: tier.name, price: tier.usdPrice,
           priceCurrency: 'USD', url: 'https://hatcher.host/pricing',
         })),

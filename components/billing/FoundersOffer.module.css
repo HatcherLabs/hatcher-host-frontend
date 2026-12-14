@@ -1,0 +1,20 @@
+.trigger,.banner,.cta,.kicker,.stock,.body li,.close {display:flex;align-items:center;gap:9px}
+.trigger,.banner {border:1px solid #ed455134;background:#f3415109;border-radius:12px;color:var(--text-primary);cursor:pointer;font-size:13px;font-weight:600;transition:background .15s}
+.trigger {padding:5px 13px 5px 9px;white-space:nowrap}
+.trigger:hover,.banner:hover {background:#f3415119}
+.banner {width:100%;margin:16px auto;padding:16px;flex-wrap:wrap;text-align:left;justify-content:center}
+.banner span {font-weight:400}
+.dialog {margin:auto;padding:0;border:1px solid #344556;border-radius:22px;width:min(416px,94vw);max-height:92dvh;background:#081525;color:#fff;box-shadow:0 24px 80px #0005;text-align:left;white-space:normal}
+.dialog::backdrop {background:#03102299;backdrop-filter:blur(4px)}
+.body {position:relative;padding:28px;background:radial-gradient(ellipse at 100% 0%,#124262,transparent 58%);font-size:13px;line-height:1.55;color:#b8c8d8}
+.close {position:absolute;right:14px;top:14px;justify-content:center;width:36px;height:36px;border-radius:50%;background:#ffffff12;color:white}
+.kicker {font-size:11px;font-weight:700;letter-spacing:1.8px;color:#ffacb0;text-transform:uppercase}
+.body h2 {margin:14px 0 4px;font-size:clamp(25px,7vw,34px);letter-spacing:-1.3px;line-height:1.2;font-weight:700;color:white}
+.price strong {font-size:42px;line-height:1.25;color:white;letter-spacing:-2px}
+.token,.body li svg {color:#66e8f7}
+.token {font-size:16px;font-weight:600}
+.body ul {display:grid;gap:7px;margin:18px 0 12px;color:white;font-size:15px}
+.stock {justify-content:space-between;margin:18px 0 5px;padding-top:16px;border-top:1px solid #ffffff25;font-variant-numeric:tabular-nums;color:#fff;flex-wrap:wrap}
+.cta {margin-top:20px;justify-content:center;width:100%;padding:13px;border-radius:10px;background:#a6f2fa;color:#081525;font-size:15px;font-weight:700}
+.cta:hover {background:white}
+@media(max-width:900px){.trigger span{display:none}.trigger{padding:7px}.body{padding:22px}}
