@@ -2,7 +2,7 @@
 
 import type { DragEvent, KeyboardEvent } from "react";
 import { useCallback, useMemo, useState } from "react";
-import type { ChatSessionSummary } from "@/lib/api";
+import { api, type ChatSessionSummary } from "@/lib/api";
 import {
   Check,
   ChevronDown,
@@ -76,7 +76,10 @@ function ChatSessionRow({
         className="min-w-0 flex-1 px-2.5 py-2 text-left"
       >
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <span className="line-clamp-2 break-words text-xs font-semibold text-[var(--text-primary)]" title={session.title}>
+          <span
+            className="line-clamp-2 break-words text-xs font-semibold text-[var(--text-primary)]"
+            title={session.title}
+          >
             {session.title}
           </span>
           <span className="flex shrink-0 items-center gap-1 text-[10px] text-[var(--text-muted)]">
@@ -96,11 +99,7 @@ function ChatSessionRow({
         aria-label={`Delete chat ${session.title}`}
         title="Delete chat"
       >
-        {deleting ? (
-          <Loader2 size={12} className="animate-spin" />
-        ) : (
-          <Trash2 size={12} />
-        )}
+        {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
       </button>
     </div>
   );
@@ -127,15 +126,30 @@ export function AgentPresenceRail({
     refreshChatSessions,
     viewMode,
   } = useAgentContext();
+  const [ordering, setOrdering] = useState(false);
+  const [orderError, setOrderError] = useState("");
+  async function moveFolder(index: number, delta: number) {
+    const ids = chatFolders.map((f) => f.id);
+    const target = index + delta;
+    if (ordering || target < 0 || target >= ids.length) return;
+    ids.splice(target, 0, ...ids.splice(index, 1));
+    setOrdering(true);
+    setOrderError("");
+    try {
+      const response = await api.reorderChatFolders(agent.id, ids);
+      if (!response.success) setOrderError(response.error || "Could not move folder");
+      await refreshChatSessions();
+    } finally {
+      setOrdering(false);
+    }
+  }
   const [sessionsOpen, setSessionsOpen] = useState(true);
   const [refreshingSessions, setRefreshingSessions] = useState(false);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [editingFolderName, setEditingFolderName] = useState("");
-  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(
-    new Set(),
-  );
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const grouped = useMemo(
     () => groupChatSessionsByFolder(chatSessions, chatFolders),
@@ -210,8 +224,7 @@ export function AgentPresenceRail({
         key={session.id}
         session={session}
         selected={
-          session.id === activeChatSessionId ||
-          (!activeChatSessionId && session.current)
+          session.id === activeChatSessionId || (!activeChatSessionId && session.current)
         }
         deleting={deletingChatSessionId === session.id}
         onSelect={handleSessionSelect}
@@ -232,11 +245,7 @@ export function AgentPresenceRail({
               className="flex min-w-0 items-center gap-2 text-left text-xs font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--color-accent)]"
               aria-expanded={sessionsOpen}
             >
-              {sessionsOpen ? (
-                <ChevronDown size={14} />
-              ) : (
-                <ChevronRight size={14} />
-              )}
+              {sessionsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
               <span className="truncate">Chats</span>
               {chatSessions.length > 0 && (
                 <span className="text-[10px] font-normal text-[var(--text-muted)]">
@@ -261,10 +270,7 @@ export function AgentPresenceRail({
                 aria-label="Refresh chat sessions"
                 title="Refresh"
               >
-                <RefreshCw
-                  size={12}
-                  className={refreshingSessions ? "animate-spin" : ""}
-                />
+                <RefreshCw size={12} className={refreshingSessions ? "animate-spin" : ""} />
               </button>
               <button
                 type="button"
@@ -279,7 +285,13 @@ export function AgentPresenceRail({
           </div>
 
           {sessionsOpen && (
-            <div className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1">
+            <div
+              className={
+                compact
+                  ? "mt-2 space-y-2 pr-1"
+                  : "mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1"
+              }
+            >
               {creatingFolder && (
                 <div className="flex items-center gap-1 rounded-md border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/5 p-1.5">
                   <input
@@ -314,7 +326,8 @@ export function AgentPresenceRail({
                 </div>
               )}
 
-              {chatFolders.map((folder) => {
+              {orderError && <p role="alert">{orderError}</p>}
+              {chatFolders.map((folder, index) => {
                 const folderSessions = grouped.byFolder.get(folder.id) ?? [];
                 const collapsed = collapsedFolders.has(folder.id);
                 return (
@@ -326,9 +339,7 @@ export function AgentPresenceRail({
                       setDropTarget(folder.id);
                     }}
                     onDragLeave={() =>
-                      setDropTarget((value) =>
-                        value === folder.id ? null : value,
-                      )
+                      setDropTarget((value) => (value === folder.id ? null : value))
                     }
                     onDrop={(event) => void handleDrop(event, folder.id)}
                     className={`rounded-md border p-1 transition-colors ${
@@ -343,9 +354,7 @@ export function AgentPresenceRail({
                           <input
                             autoFocus
                             value={editingFolderName}
-                            onChange={(event) =>
-                              setEditingFolderName(event.target.value)
-                            }
+                            onChange={(event) => setEditingFolderName(event.target.value)}
                             onKeyDown={(event) =>
                               handleInputKeyDown(
                                 event,
@@ -361,10 +370,7 @@ export function AgentPresenceRail({
                             onClick={() => void handleRenameFolder()}
                             aria-label="Save folder name"
                           >
-                            <Check
-                              size={12}
-                              className="text-[var(--color-accent)]"
-                            />
+                            <Check size={12} className="text-[var(--color-accent)]" />
                           </button>
                           <button
                             type="button"
@@ -405,11 +411,24 @@ export function AgentPresenceRail({
                               {folderSessions.length}
                             </span>
                           </button>
+                          {chatFolders.length > 1 &&
+                            [-1, 1].map((delta) => (
+                              <button
+                                type="button"
+                                className="p-1 text-xs disabled:opacity-25"
+                                key={delta}
+                                aria-label={
+                                  "Move " + folder.name + (delta < 0 ? " up" : " down")
+                                }
+                                disabled={ordering || !chatFolders[index + delta]}
+                                onClick={() => void moveFolder(index, delta)}
+                              >
+                                {delta < 0 ? "↑" : "↓"}
+                              </button>
+                            ))}
                           <button
                             type="button"
-                            onClick={() =>
-                              void handleStartNewChatSession(folder.id)
-                            }
+                            onClick={() => void handleStartNewChatSession(folder.id)}
                             className="p-1 text-[var(--text-muted)] hover:text-[var(--color-accent)]"
                             aria-label={`New chat in ${folder.name}`}
                           >
@@ -502,14 +521,16 @@ export function AgentPresenceRail({
         </div>
       </div>
 
-      {viewMode === "advanced" && !compact && <div className="shrink-0 border-t border-[var(--border-default)] px-3 py-3 md:px-4">
-        <AgentEyesLiveCard
-          agentId={agent.id}
-          agentName={agent.name}
-          framework={agent.framework}
-          status={agent.status}
-        />
-      </div>}
+      {viewMode === "advanced" && !compact && (
+        <div className="shrink-0 border-t border-[var(--border-default)] px-3 py-3 md:px-4">
+          <AgentEyesLiveCard
+            agentId={agent.id}
+            agentName={agent.name}
+            framework={agent.framework}
+            status={agent.status}
+          />
+        </div>
+      )}
     </aside>
   );
 }

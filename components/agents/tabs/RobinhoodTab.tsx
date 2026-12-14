@@ -494,6 +494,7 @@ export function RobinhoodTab() {
     );
   }
 
+  if(!hub)return <div role="alert" className="space-y-3 p-4"><p>{error||"Robinhood data is unavailable."}</p><button type="button" onClick={()=>void load()}>Retry Robinhood</button></div>;
   const executable = hub?.chain.accountAbstraction.canExecute === true;
   const funded = Number(hub?.chain.balances.eth ?? "0") > 0;
   const launched = hub?.tokenization.status === "launched";
@@ -594,6 +595,7 @@ export function RobinhoodTab() {
         </div>
       </div>
 
+      {(!hub.equifold.venues.length||hub.chain.balances.eth===null)&&<p role="status">Some network data is unavailable. Refresh to retry.</p>}
       {error ? (
         <div className="rounded-xl border border-[var(--color-destructive-border)] bg-[var(--color-destructive-bg)] px-4 py-3 text-sm text-[var(--color-destructive)]">
           {error}
@@ -1639,7 +1641,7 @@ export function RobinhoodTab() {
                   !tokenSymbol.trim() ||
                   !initialBuyValid ||
                   (tokenImageSource === "custom" && !tokenImageUri) ||
-                  (venue === "stock" && !stockAsset)
+                  (!hub.equifold.venues.some(item=>item.id===venue&&item.enabled)||venue === "stock" && !stockAsset)
                 }
                 className={`mt-5 ${primaryButton}`}
               >

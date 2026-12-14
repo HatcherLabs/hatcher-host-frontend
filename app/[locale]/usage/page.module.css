@@ -369,3 +369,12 @@
     align-items: flex-start;
   }
 }
+
+.filters { display:flex;gap:8px;flex-wrap:wrap }
+.filters select { background:var(--bg-surface,#151a22);color:var(--text-primary,#eee);border:1px solid var(--border-default,#566);border-radius:8px;padding:8px 12px }
+.historyPlot { padding:18px 0 0 }
+.historyPlot p { font-size:12px;opacity:.75;margin:4px 0 12px }
+.bars { display:flex;height:150px;align-items:end;background:repeating-linear-gradient(to top,#8397ab25 0 1px,transparent 1px 25%);overflow-x:auto }
+.bars button {border:0;background:transparent;display:flex;align-items:end;justify-content:center;flex:1;min-width:5px;height:100%;padding:0;cursor:pointer}
+.bars span {width:86%;max-width:70px;border-radius:3px 3px 0 0;opacity:.7}
+.bars button[data-active=true] span {opacity:1}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
@@ -84,7 +84,10 @@ export default function StudioWorkspace({
 
   const [sourceAssetId, setSourceAssetId] = useState("");
   const [characterImage, setCharacterImage] = useState("");
-  const [sourceImage, setSourceImage] = useState("");
+  const [styleImage, setStyleImage] = useState("");
+  const [startingImage, setStartingImage] = useState("");
+  const sourceImage = kind === "image" ? styleImage : startingImage;
+  const setSourceImage = kind === "image" ? setStyleImage : setStartingImage;
   const [ratio, setRatio] = useState("");
   const [readingImage, setReadingImage] = useState(false);
   const [prompt, setPrompt] = useState("");
@@ -109,19 +112,108 @@ export default function StudioWorkspace({
     availableModels.find((item) => item.default && item.configured) ??
     availableModels.find((item) => item.configured) ??
     availableModels[0];
-  const imageVideo = availableModels.find(item => item.configured && item.requiresImage &&
-    item.id === (tool?.id + "-image-to-video")) ??
-    availableModels.find(item => item.configured && item.requiresImage && item.id === tool?.id.replace("-text-to-video", "-image-to-video")) ??
-    availableModels.find(item => item.configured && item.requiresImage && item.provider === tool?.provider) ??
-    availableModels.find(item => item.configured && item.requiresImage);
+  const imageVideo =
+    availableModels.find(
+      (item) =>
+        item.configured && item.requiresImage && item.id === tool?.id + "-image-to-video",
+    ) ??
+    availableModels.find(
+      (item) =>
+        item.configured &&
+        item.requiresImage &&
+        item.id === tool?.id.replace("-text-to-video", "-image-to-video"),
+    ) ??
+    availableModels.find(
+      (item) => item.configured && item.requiresImage && item.provider === tool?.provider,
+    ) ??
+    availableModels.find((item) => item.configured && item.requiresImage);
   const aspectRatio = tool?.aspectRatios?.includes(ratio) ? ratio : undefined;
-  const missingImage = Boolean(
-    tool?.requiresImage && !sourceImage && !sourceAssetId,
+  const missingImage = Boolean(tool?.requiresImage && !sourceImage && !sourceAssetId);
+  const maxPromptChars = tool?.maxPromptChars ?? (kind === "audio" ? 2000 : 4000);
+  const [count, setCount] = useState(1);
+  const [style, setStyle] = useState("");
+  type Options = {
+    resolution?: string;
+    seconds?: number;
+    audio?: boolean;
+    instrumental?: boolean;
+  };
+  const [choices, setChoices] = useState<Record<string, Options>>({});
+  const selected = choices[tool?.id] ?? {};
+  function choose(change: Options) {
+    setChoices((previous) => ({
+      ...previous,
+      [tool.id]: { ...previous[tool.id], ...change },
+    }));
+  }
+  const resolution =
+    selected.resolution ?? tool?.parameters?.resolution ?? tool?.resolutions?.[0];
+  const seconds =
+    selected.seconds ??
+    tool?.parameters?.duration_seconds ??
+    (parseInt(tool?.parameters?.duration ?? "") || tool?.durations?.[0]);
+  const audio = tool?.audioConfigurable ? (selected.audio ?? false) : undefined;
+  const instrumental = tool?.instrumental ? (selected.instrumental ?? false) : undefined;
+  const settings = useMemo(
+    () => ({ resolution, seconds, audio, instrumental }),
+    [resolution, seconds, audio, instrumental],
   );
-  const maxPromptChars =
-    tool?.maxPromptChars ?? (kind === "audio" ? 2000 : 4000);
-  const requiredCredits =
-    tool?.requiredAiCredits ?? tool?.estimatedAiCredits ?? Infinity;
+  const custom = tool?.provider === "venice" || !!tool?.audioConfigurable;
+  const quoteBody = useMemo(
+    () =>
+      custom && !missingImage && !guest && tool?.configured
+        ? JSON.stringify({
+            model: tool.id,
+            settings,
+            aspectRatio,
+            sourceImage: tool.requiresImage ? sourceImage || undefined : undefined,
+            sourceAssetId: tool.requiresImage ? sourceAssetId || undefined : undefined,
+          })
+        : "",
+    [custom, missingImage, guest, tool, settings, aspectRatio, sourceImage, sourceAssetId],
+  );
+  const [quote, setQuote] = useState<{
+    key: string;
+    estimated: number;
+    required: number;
+  } | null>(null);
+  const [quoteRetry, setQuoteRetry] = useState(0);
+  const [quoteError, setQuoteError] = useState("");
+  useEffect(() => {
+    if (!quoteBody) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      setQuoteError("");
+      chatRequest<{ estimated: number; required: number }>("/create/quote", {
+        method: "POST",
+        body: quoteBody,
+      })
+        .then((result) => {
+          if (active) setQuote({ ...result, key: quoteBody });
+        })
+        .catch(() => {
+          if (active) {
+            setQuote(null);
+            setQuoteError("Could not confirm the price for these settings.");
+          }
+        });
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [quoteBody, quoteRetry]);
+  const price = quote?.key === quoteBody ? quote : null;
+  const hold = custom
+    ? price?.required
+    : (tool?.requiredAiCredits ?? tool?.estimatedAiCredits);
+  const requiredCredits = (hold ?? Infinity) * count;
+  const estimated = custom ? price?.estimated : tool?.estimatedAiCredits;
+  const finalPrompt =
+    prompt.trim() + (kind === "image" && style ? "\nVisual style: " + style : "");
+  const referenceModel = availableModels.find(
+    (item) => item.configured && item.supportsReference,
+  );
   const mode = MODES.find((item) => item.id === kind)!;
 
   const reloadLibrary = useCallback(async () => {
@@ -173,11 +265,13 @@ export default function StudioWorkspace({
   async function generate() {
     if (
       locked.current ||
+      balance < requiredCredits ||
       missingImage ||
       readingImage ||
       !tool?.configured ||
       !prompt.trim() ||
-      prompt.trim().length > maxPromptChars ||
+      finalPrompt.length > maxPromptChars ||
+      finalPrompt.length < (tool.minPromptChars ?? 1) ||
       !model ||
       guest
     )
@@ -192,9 +286,8 @@ export default function StudioWorkspace({
         method: "POST",
         body: JSON.stringify({ model }),
       });
-      const result = await chatRequest<{ turn: StudioAsset; done: boolean }>(
-        "/create",
-        {
+      for (let index = 0; index < count; index++) {
+        const result = await chatRequest<{ turn: StudioAsset; done: boolean }>("/create", {
           method: "POST",
           body: JSON.stringify({
             requestId: crypto.randomUUID(),
@@ -203,27 +296,34 @@ export default function StudioWorkspace({
             // Historical image capability IDs are omitted for older API compatibility.
             ...(tool.id === "seedream_image" ? {} : { model: tool.id }),
             aspectRatio,
+            ...(custom ? { settings, maxCredits: hold } : {}),
             sourceImage:
-              tool.requiresImage && sourceImage ? sourceImage : undefined,
-            sourceAssetId:
-              tool.requiresImage && sourceAssetId ? sourceAssetId : undefined,
-            characterImage:
-              tool.characterReference && characterImage
-                ? characterImage
+              (tool.requiresImage || tool.supportsReference) && sourceImage
+                ? sourceImage
                 : undefined,
-            prompt: prompt.trim(),
+            sourceAssetId: tool.requiresImage && sourceAssetId ? sourceAssetId : undefined,
+            characterImage:
+              tool.characterReference && characterImage ? characterImage : undefined,
+            prompt: finalPrompt,
           }),
-        },
-      );
-      setAssets((previous) => [
-        result.turn,
-        ...previous.filter((asset) => asset.id !== result.turn.id),
-      ]);
-      setNotice(
-        result.done
-          ? "Saved to your library."
-          : "Generation started. You can leave Canvas and check its status later.",
-      );
+        });
+        setAssets((previous) => [
+          result.turn,
+          ...previous.filter((asset) => asset.id !== result.turn.id),
+        ]);
+        if (
+          result.turn.status === "failed" ||
+          result.turn.status === "submission_unconfirmed"
+        )
+          throw new Error(result.turn.response || "Generation failed.");
+        setNotice(
+          count > 1
+            ? "Submitted " + (index + 1) + " of " + count + " creations."
+            : result.done
+              ? "Saved to your library."
+              : "Generation started. You can leave Canvas and check its status later.",
+        );
+      }
       await reloadBalance();
     } catch (e) {
       setError(
@@ -279,9 +379,7 @@ export default function StudioWorkspace({
       );
       setAssets((previous) => [
         ...previous,
-        ...result.assets.filter(
-          (item) => !previous.some((asset) => asset.id === item.id),
-        ),
+        ...result.assets.filter((item) => !previous.some((asset) => asset.id === item.id)),
       ]);
       setCursor(result.nextCursor);
     } catch (e) {
@@ -291,17 +389,11 @@ export default function StudioWorkspace({
     }
   }
   const shown =
-    tab === "library"
-      ? assets
-      : assets.filter((asset) => studioKind(asset.model) === kind);
+    tab === "library" ? assets : assets.filter((asset) => studioKind(asset.model) === kind);
   return (
     <section className={styles.studio} aria-label="Hatcher Canvas">
       <header className={styles.header}>
-        <button
-          className={styles.mobile}
-          onClick={onMenu}
-          aria-label="Open navigation"
-        >
+        <button className={styles.mobile} onClick={onMenu} aria-label="Open navigation">
           <Menu size={20} />
         </button>
         <div className={styles.identity}>
@@ -320,16 +412,10 @@ export default function StudioWorkspace({
           <p>Make an image. Set a scene in motion. Find its sound.</p>
         </div>
         <div className={styles.tabs} aria-label="Canvas views">
-          <button
-            aria-pressed={tab === "create"}
-            onClick={() => setTab("create")}
-          >
+          <button aria-pressed={tab === "create"} onClick={() => setTab("create")}>
             Create
           </button>
-          <button
-            aria-pressed={tab === "library"}
-            onClick={() => setTab("library")}
-          >
+          <button aria-pressed={tab === "library"} onClick={() => setTab("library")}>
             Your library
           </button>
         </div>
@@ -384,8 +470,7 @@ export default function StudioWorkspace({
                   Try an example
                 </button>
                 <span>
-                  {prompt.length.toLocaleString()} /{" "}
-                  {maxPromptChars.toLocaleString()}
+                  {finalPrompt.length.toLocaleString()} / {maxPromptChars.toLocaleString()}
                 </span>
               </div>
               <div className={styles.settings}>
@@ -397,10 +482,7 @@ export default function StudioWorkspace({
                     id="generation-model"
                     value={tool?.id ?? ""}
                     disabled={
-                      loading ||
-                      busy ||
-                      Boolean(checking) ||
-                      !availableModels.length
+                      loading || busy || Boolean(checking) || !availableModels.length
                     }
                     onChange={(event) =>
                       setSelectedModels((previous) => ({
@@ -413,12 +495,17 @@ export default function StudioWorkspace({
                       <option value="">No models available</option>
                     )}
                     {availableModels.map((item) => (
-                      <option
-                        key={item.id}
-                        value={item.id}
-                        disabled={!item.configured}
-                      >
-                        {item.label}{item.provider ? " · " + (item.provider === "venice" ? "Venice" : item.provider === "openrouter" ? "OpenRouter" : item.provider) : ""} · ~{item.estimatedAiCredits} credits
+                      <option key={item.id} value={item.id} disabled={!item.configured}>
+                        {item.label}
+                        {item.provider
+                          ? " · " +
+                            (item.provider === "venice"
+                              ? "Venice"
+                              : item.provider === "openrouter"
+                                ? "OpenRouter"
+                                : item.provider)
+                          : ""}{" "}
+                        · ~{item.estimatedAiCredits} credits
                         {!item.configured ? " (unavailable)" : ""}
                       </option>
                     ))}
@@ -438,101 +525,231 @@ export default function StudioWorkspace({
                   >
                     <option value="">Model default</option>
                     {tool?.aspectRatios?.map((value) => (
-                      <option key={value} value={value}>{kind === "video" && value === "9:16" ? "9:16 · Portrait" : kind === "video" && value === "16:9" ? "16:9 · Landscape" : value}</option>
+                      <option key={value} value={value}>
+                        {kind === "video" && value === "9:16"
+                          ? "9:16 · Portrait"
+                          : kind === "video" && value === "16:9"
+                            ? "16:9 · Landscape"
+                            : value}
+                      </option>
                     ))}
                   </select>
                 </label>
               )}
-              {(tool?.requiresImage || (kind === "video" && imageVideo)) &&
-                (tool?.characterReference
-                  ? ["start", "character"]
-                  : ["start"]
-                ).map((role) => (
-                  <label key={role}>
-                    {role === "start"
-                      ? sourceAssetId
-                        ? "Starting image selected from library"
-                        : tool?.requiresImage ? "Starting image" : `Upload a starting image with ${imageVideo?.label}`
-                      : "Character sheet (optional)"}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg"
-                      disabled={busy || readingImage}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (role === "start") setSourceAssetId("");
-                        const setImage =
-                          role === "start" ? setSourceImage : setCharacterImage;
-                        setImage("");
-                        if (!file) return;
-                        if (
-                          file.size > 2097152 ||
-                          !["image/jpeg", "image/png"].includes(file.type)
-                        ) {
-                          setError("Choose a JPEG or PNG up to 2 MiB.");
-                          return;
-                        }
-                        setError("");
-                        setReadingImage(true);
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          if (role === "start" && !tool?.requiresImage && imageVideo) {
-                            setSelectedModels(previous => ({ ...previous, video: imageVideo.id }));
-                          }
-                          setImage(String(reader.result));
-                        };
-                        reader.onerror = () =>
-                          setError("Could not read the image.");
-                        reader.onloadend = () => setReadingImage(false);
-                        reader.readAsDataURL(file);
-                      }}
-                    />
-                    {role === "character" && characterImage && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setCharacterImage("")}
-                      >
-                        Remove character sheet
-                      </button>
-                    )}
+              {tool && (
+                <fieldset className={[styles.settings,styles.options].join(" ")} disabled={busy || readingImage}>
+                  <legend>Generation settings</legend>
+                  <label>
+                    Outputs
+                    <select
+                      value={count}
+                      onChange={(e) => setCount(Number(e.target.value))}
+                    >
+                      {[1, 2, 3, 4].map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
                   </label>
-                ))}
+                  {kind === "image" && (
+                    <label>
+                      Style
+                      <select value={style} onChange={(e) => setStyle(e.target.value)}>
+                        <option value="">From prompt</option>
+                        {[
+                          "Photographic",
+                          "Cinematic",
+                          "Illustration",
+                          "Anime",
+                          "Watercolor",
+                          "Oil painting",
+                          "3D render",
+                          "Pixel art",
+                          "Minimalist",
+                        ].map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {!!tool.resolutions?.length && (
+                    <label>
+                      Resolution
+                      <select
+                        value={resolution}
+                        onChange={(e) => choose({ resolution: e.target.value })}
+                      >
+                        {tool.resolutions.map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {!!tool.durations?.length && (
+                    <label>
+                      Duration
+                      <select
+                        value={seconds}
+                        onChange={(e) => choose({ seconds: Number(e.target.value) })}
+                      >
+                        {tool.durations.map((v) => (
+                          <option key={v} value={v}>
+                            {v} seconds
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {tool.audioConfigurable && (
+                    <label>
+                      Video sound
+                      <select
+                        value={String(audio)}
+                        onChange={(e) => choose({ audio: e.target.value === "true" })}
+                      >
+                        <option value="false">Off</option>
+                        <option value="true">On</option>
+                      </select>
+                    </label>
+                  )}
+                  {tool.instrumental && (
+                    <label>
+                      Music
+                      <select
+                        value={String(instrumental)}
+                        onChange={(e) =>
+                          choose({ instrumental: e.target.value === "true" })
+                        }
+                      >
+                        <option value="false">From prompt</option>
+                        <option value="true">Instrumental</option>
+                      </select>
+                    </label>
+                  )}
+                </fieldset>
+              )}
+              {kind === "image" && !tool?.supportsReference && referenceModel && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    setSelectedModels((prev) => ({ ...prev, image: referenceModel.id }))
+                  }
+                >
+                  Use a style reference with {referenceModel.label}
+                </button>
+              )}
+              {(tool?.supportsReference ||
+                tool?.requiresImage ||
+                (kind === "video" && imageVideo)) &&
+                (tool?.characterReference ? ["start", "character"] : ["start"]).map(
+                  (role) => (
+                    <label key={role}>
+                      {tool?.supportsReference
+                        ? "Style reference · optional PNG or JPEG"
+                        : role === "start"
+                          ? sourceAssetId
+                            ? "Starting image selected from library"
+                            : tool?.requiresImage
+                              ? "Starting image"
+                              : `Upload a starting image with ${imageVideo?.label}`
+                          : "Character sheet (optional)"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        disabled={busy || readingImage}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (role === "start" && kind === "video") setSourceAssetId("");
+                          const setImage =
+                            role === "start" ? setSourceImage : setCharacterImage;
+                          setImage("");
+                          if (!file) return;
+                          if (
+                            file.size > 2097152 ||
+                            !["image/jpeg", "image/png"].includes(file.type)
+                          ) {
+                            setError("Choose a JPEG or PNG up to 2 MiB.");
+                            return;
+                          }
+                          setError("");
+                          setReadingImage(true);
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (role === "start" && !tool?.requiresImage && imageVideo) {
+                              setSelectedModels((previous) => ({
+                                ...previous,
+                                video: imageVideo.id,
+                              }));
+                            }
+                            setImage(String(reader.result));
+                          };
+                          reader.onerror = () => setError("Could not read the image.");
+                          reader.onloadend = () => setReadingImage(false);
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                      {role === "start" && sourceImage && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setSourceImage("")}
+                        >
+                          Remove selected image
+                        </button>
+                      )}
+                      {role === "character" && characterImage && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setCharacterImage("")}
+                        >
+                          Remove character sheet
+                        </button>
+                      )}
+                    </label>
+                  ),
+                )}
               {kind === "audio" && (
                 <p className={styles.hint}>
-                  Choose Clip for 30 seconds or Pro for a full song. Include
-                  musical style and original lyrics. Failed requests are not
-                  retried automatically.
+                  Choose a model and describe the musical style
+                  and mood. You can include original lyrics where supported.
                 </p>
               )}
-              {prompt.length > maxPromptChars && (
+              {finalPrompt.length > maxPromptChars && (
                 <p role="alert">
                   Shorten the prompt or choose a model with a larger limit.
                 </p>
               )}
-              {tool?.description && (
-                <p className={styles.hint}>{tool.description}</p>
-              )}
+              {tool?.description && <p className={styles.hint}>{tool.description}</p>}
               {!guest &&
                 !loading &&
-                availableModels.filter((item) => item.configured).length ===
-                  1 && (
+                availableModels.filter((item) => item.configured).length === 1 && (
                   <p className={styles.hint}>
                     One model is available for this format right now.
                   </p>
                 )}
+              {quoteBody && quoteError && (
+                <button type="button" onClick={() => setQuoteRetry((v) => v + 1)}>
+                  {quoteError} Retry
+                </button>
+              )}
+              {tool?.minPromptChars && tool.minPromptChars > 1 && (
+                <p className={styles.hint}>Minimum {tool.minPromptChars} characters</p>
+              )}
               <div className={styles.cost}>
-                <span>Estimated generation cost</span>
+                <span>
+                  Estimated total · {count} {count === 1 ? "output" : "outputs"}
+                </span>
                 <strong>
-                  {tool
-                    ? `~${tool.estimatedAiCredits.toLocaleString()} AI Credits`
+                  {estimated != null
+                    ? `~${(estimated * count).toLocaleString()} AI Credits`
                     : "—"}
                 </strong>
               </div>
               {tool && (
                 <p className={styles.hint}>
                   Final usage may vary.
-                  {requiredCredits > tool.estimatedAiCredits
+                  {estimated != null && requiredCredits > estimated * count
                     ? ` At least ${requiredCredits} credits are needed for the temporary hold; unused credits are released.`
                     : ""}
                 </p>
@@ -545,10 +762,7 @@ export default function StudioWorkspace({
                 </p>
               )}
               {guest ? (
-                <Link
-                  className={styles.primary}
-                  href="/login?return=%2F%3Fmode%3Dcanvas"
-                >
+                <Link className={styles.primary} href="/login?return=%2F%3Fmode%3Dcanvas">
                   Sign in to create <ArrowUpRight size={16} />
                 </Link>
               ) : (
@@ -561,7 +775,8 @@ export default function StudioWorkspace({
                     Boolean(checking) ||
                     !tool?.configured ||
                     !prompt.trim() ||
-                    prompt.trim().length > maxPromptChars ||
+                    finalPrompt.length > maxPromptChars ||
+                    finalPrompt.length < (tool.minPromptChars ?? 1) ||
                     !model ||
                     missingImage ||
                     readingImage ||
@@ -586,14 +801,14 @@ export default function StudioWorkspace({
                   This generation service is temporarily unavailable.
                 </p>
               )}
-              {!guest && tool && balance < requiredCredits && (
+              {!guest && tool && hold != null && balance < requiredCredits && (
                 <button className={styles.creditLink} onClick={onPlans}>
                   Add AI Credits to generate
                 </button>
               )}
               <p className={styles.hint}>
-                Canvas uses the same account AI Credits as Chat and your agents.
-                No separate Canvas subscription.
+                Canvas uses the same account AI Credits as Chat and your agents. No separate
+                Canvas subscription.
               </p>
             </section>
             <div className={styles.direction}>
@@ -643,9 +858,7 @@ export default function StudioWorkspace({
             {!guest && (
               <button
                 disabled={loading || busy || Boolean(checking)}
-                onClick={() =>
-                  void reloadLibrary().catch((e) => setError(e.message))
-                }
+                onClick={() => void reloadLibrary().catch((e) => setError(e.message))}
               >
                 <RefreshCw size={15} />
                 Refresh library
@@ -673,9 +886,8 @@ export default function StudioWorkspace({
               const assetKind = studioKind(asset.model);
               const urls = studioMediaUrls(asset.response);
               const statusTool =
-                tools.find(
-                  (item) => item.id === savedGenerationModel(asset.model),
-                ) ?? tools.find((item) => asset.model === `media/${item.id}`);
+                tools.find((item) => item.id === savedGenerationModel(asset.model)) ??
+                tools.find((item) => asset.model === `media/${item.id}`);
               return (
                 <article key={asset.id} className={styles.asset}>
                   {urls.length ? (
@@ -752,6 +964,34 @@ export default function StudioWorkspace({
                         : `${asset.creditsCharged} credits used`}
                     </span>
                     <p>{asset.prompt}</p>
+                    {["completed", "failed"].includes(asset.status) && (
+                      <button
+                        disabled={busy || !!checking}
+                        onClick={async () => {
+                          if (
+                            !window.confirm(
+                              "Remove this creation from your library? Usage records will be kept.",
+                            )
+                          )
+                            return;
+                          try {
+                            await chatRequest(
+                              "/studio/library/" + encodeURIComponent(asset.id),
+                              { method: "DELETE" },
+                            );
+                            setAssets((prev) =>
+                              prev.filter((item) => item.id !== asset.id),
+                            );
+                            if (sourceAssetId === asset.id) setSourceAssetId("");
+                            await reloadLibrary();
+                          } catch (e) {
+                            setError((e as Error).message);
+                          }
+                        }}
+                      >
+                        Remove from library
+                      </button>
+                    )}
                     {asset.status === "generating" && asset.generationId && (
                       <button
                         disabled={busy || Boolean(checking)}
@@ -773,14 +1013,9 @@ export default function StudioWorkspace({
                             const video =
                               tools.find(
                                 (t) =>
-                                  t.requiresImage &&
-                                  t.configured &&
-                                  t.characterReference,
-                              ) ??
-                              tools.find(
-                                (t) => t.requiresImage && t.configured,
-                              )!;
-                            setSourceImage("");
+                                  t.requiresImage && t.configured && t.characterReference,
+                              ) ?? tools.find((t) => t.requiresImage && t.configured)!;
+                            setStartingImage("");
                             setSourceAssetId(asset.id);
                             setKind("video");
                             setRatio("9:16");

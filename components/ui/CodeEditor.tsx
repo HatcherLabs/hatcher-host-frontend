@@ -129,6 +129,7 @@ export interface CodeEditorProps {
   onChange: (value: string) => void;
   /** Drives syntax-highlighting language selection (extension / filename match). */
   filename?: string;
+  startAtContent?:boolean;
   readOnly?: boolean;
   /** CSS lengths. When both are set to the same value the editor is fixed-height
    *  and scrolls internally. */
@@ -148,6 +149,7 @@ export function CodeEditor({
   value,
   onChange,
   filename,
+  startAtContent=false,
   readOnly = false,
   minHeight,
   maxHeight,
@@ -178,10 +180,13 @@ export function CodeEditor({
     const language = new Compartment();
     let cancelled = false;
 
+    // CodeMirror injects its base stylesheet at mount. Reuse the page's CSP nonce.
+    const nonce=parent.ownerDocument.querySelector<HTMLScriptElement>('script[nonce]')?.nonce;
     const view = new EditorView({
       state: EditorState.create({
         doc: valueRef.current,
         extensions: [
+          ...(nonce?[EditorView.cspNonce.of(nonce)]:[]),
           basicSetup,
           keymap.of([
             {
@@ -214,6 +219,11 @@ export function CodeEditor({
       parent,
     });
     viewRef.current = view;
+    if(startAtContent){
+      const offset=view.state.doc.toString().search(/\S/);
+      if(offset>0 && view.state.doc.lineAt(offset).number>3)
+        view.dispatch({selection:{anchor:offset},effects:EditorView.scrollIntoView(offset,{y:'start',yMargin:12})});
+    }
 
     // Language support is loaded lazily (dynamic import per language).
     const description = filename ? findLanguage(filename) : null;
@@ -235,7 +245,7 @@ export function CodeEditor({
       view.destroy();
       viewRef.current = null;
     };
-  }, [filename, readOnly, minHeight, maxHeight, placeholder]);
+  }, [startAtContent,filename, readOnly, minHeight, maxHeight, placeholder]);
 
   // Push external value changes into the view (e.g. parent resets content).
   useEffect(() => {
