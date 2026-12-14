@@ -1,0 +1,1 @@
+Local Hatcher shared prerelease built from the matching feat/founders-dec26 branch with npm run build and npm pack --ignore-scripts. This keeps local builds reproducible until the registry release. Switch back to the published package and regenerate the lockfile together.
