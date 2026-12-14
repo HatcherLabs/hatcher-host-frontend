@@ -294,7 +294,7 @@ export default function WhitepaperPage() {
               </p>
               <p>
                 The platform supports OpenClaw and Hermes agent frameworks, hosted model routing through providers such
-                as UsePod and OpenRouter, Bring Your Own Key configurations, AI Credits for metered hosted usage,
+                as Venice, Bring Your Own Key configurations, AI Credits for metered hosted usage,
                 and integrations such as Telegram, Discord, WhatsApp, Slack, and X/Twitter.
               </p>
               <p>

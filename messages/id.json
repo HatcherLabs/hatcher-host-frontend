@@ -222,7 +222,7 @@
         "Perencana Perjalanan",
         "Asisten Pribadi"
       ],
-      "body": "Pilih OpenClaw atau Hermes. Konfigurasikan. Luncurkan dalam 60 detik. Tidak diperlukan kode, tidak perlu mengelola infrastruktur. 20+ platform, model UsePod/OpenRouter yang dihosting, dan BYOK.",
+      "body": "Pilih OpenClaw atau Hermes. Konfigurasikan. Luncurkan dalam 60 detik. Tidak diperlukan kode, tidak perlu mengelola infrastruktur. 20+ platform, model Venice yang dihosting, dan BYOK.",
       "ctaPrimary": "Memulai secara gratis",
       "ctaSecondary": "Baca dokumen",
       "agentPreviewOnline": "CryptoHelper — Daring"
@@ -650,7 +650,7 @@
         "storage": "Ruang kerja 2 GB",
         "sleep": "Tidur otomatis setelah 12 jam idle",
         "features": [
-          "Model yang dihosting melalui UsePod/OpenRouter",
+          "Model yang dihosting melalui Venice",
           "Pencarian web menggunakan AI Credits",
           "Manajer File + Log Lengkap disertakan",
           "Semua integrasi (Telegram, Discord, Twitter, dll)"
@@ -665,7 +665,7 @@
         "storage": "Ruang kerja 10 GB",
         "sleep": "Selalu aktif",
         "features": [
-          "Model yang dihosting melalui UsePod/OpenRouter",
+          "Model yang dihosting melalui Venice",
           "Pencarian web menggunakan AI Credits",
           "Manajer File + Log Lengkap disertakan",
           "Semua integrasi"
@@ -680,7 +680,7 @@
         "storage": "Ruang kerja 25 GB",
         "sleep": "Selalu aktif",
         "features": [
-          "Model yang dihosting melalui UsePod/OpenRouter",
+          "Model yang dihosting melalui Venice",
           "Pencarian web menggunakan AI Credits",
           "Manajer File + Log Lengkap disertakan",
           "Semua integrasi"
@@ -695,7 +695,7 @@
         "storage": "Ruang kerja 50 GB",
         "sleep": "Selalu aktif",
         "features": [
-          "Model yang dihosting melalui UsePod/OpenRouter",
+          "Model yang dihosting melalui Venice",
           "Pencarian web menggunakan AI Credits",
           "Manajer File disertakan",
           "Log lengkap disertakan",
@@ -713,7 +713,7 @@
         "sleep": "Selalu aktif",
         "features": [
           "$99 satu kali — akses seumur hidup",
-          "Model yang dihosting melalui UsePod/OpenRouter",
+          "Model yang dihosting melalui Venice",
           "Pencarian web menggunakan AI Credits",
           "Manajer File + Log Lengkap disertakan",
           "Dukungan prioritas",

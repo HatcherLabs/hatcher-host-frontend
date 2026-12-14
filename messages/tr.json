@@ -222,7 +222,7 @@
         "Seyahat Planlayıcısı",
         "Kişisel Asistan"
       ],
-      "body": "Seç OpenClaw ya da Hermes. Yapılandır. 60 saniye içinde fırlatma. Kod gerekmiyor, yönetilecek altyapı yok. 20+ platform, barındırılan UsePod/OpenRouter modelleri ve BYOK.",
+      "body": "Seç OpenClaw ya da Hermes. Yapılandır. 60 saniye içinde fırlatma. Kod gerekmiyor, yönetilecek altyapı yok. 20+ platform, barındırılan Venice modelleri ve BYOK.",
       "ctaPrimary": "Ücretsiz başlayın",
       "ctaSecondary": "Belgeleri okuyun",
       "agentPreviewOnline": "CryptoHelper — Çevrimiçi"
@@ -650,7 +650,7 @@
         "storage": "2 GB çalışma alanı",
         "sleep": "12 saat boşta durduktan sonra otomatik uyku",
         "features": [
-          "UsePod/OpenRouter üzerinden sunulan modeller",
+          "Venice üzerinden sunulan modeller",
           "Web arama AI Credits kullanır",
           "Dosya Yöneticisi + Tam Loglar dahil",
           "Tüm entegrasyonlar (Telegram, Discord, Twitter vb.)"
@@ -665,7 +665,7 @@
         "storage": "10 GB çalışma alanı",
         "sleep": "Her zaman aktif",
         "features": [
-          "UsePod/OpenRouter üzerinden sunulan modeller",
+          "Venice üzerinden sunulan modeller",
           "Web arama AI Credits kullanır",
           "Dosya Yöneticisi + Tam Loglar dahil",
           "Tüm entegrasyonlar"
@@ -680,7 +680,7 @@
         "storage": "25 GB çalışma alanı",
         "sleep": "Her zaman aktif",
         "features": [
-          "UsePod/OpenRouter üzerinden sunulan modeller",
+          "Venice üzerinden sunulan modeller",
           "Web arama AI Credits kullanır",
           "Dosya Yöneticisi + Tam Loglar dahil",
           "Tüm entegrasyonlar"
@@ -695,7 +695,7 @@
         "storage": "50 GB çalışma alanı",
         "sleep": "Her zaman aktif",
         "features": [
-          "UsePod/OpenRouter üzerinden sunulan modeller",
+          "Venice üzerinden sunulan modeller",
           "Web arama AI Credits kullanır",
           "Dosya Yöneticisi dahil",
           "Tam kayıtlar dahil",
@@ -713,7 +713,7 @@
         "sleep": "Her zaman aktif",
         "features": [
           "$99 tek seferlik — ömür boyu erişim",
-          "UsePod/OpenRouter üzerinden sunulan modeller",
+          "Venice üzerinden sunulan modeller",
           "Web arama AI Credits kullanır",
           "Dosya Yöneticisi + Tam Loglar dahil",
           "Öncelikli destek",
