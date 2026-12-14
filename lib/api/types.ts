@@ -2744,5 +2744,6 @@ export interface IronClawLlmResponse {
 }
 
 export type AdminOverviewExtras = import('@hatcher/shared').AdminOverviewExtras & {
+  foundersAnnual?: { claimed: number; reserved: number; maxSlots: number; remaining: number };
   revenueByCurrency?: Array<{ currency: string; amount: number; payments: number }>;
 };

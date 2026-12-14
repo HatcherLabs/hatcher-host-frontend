@@ -2190,6 +2190,7 @@ export const api = {
   /** Admin: payments list — optionally filtered by status and/or limited in count */
   adminGetPayments: (
     params: {
+      featureKey?: "tier.founders_annual";
       status?: "all" | "confirmed" | "failed" | "pending" | "refunded";
       limit?: number;
     } = {},
@@ -2197,6 +2198,7 @@ export const api = {
     const qs = new URLSearchParams();
     if (params.status && params.status !== "all")
       qs.set("status", params.status);
+    if (params.featureKey) qs.set("featureKey", params.featureKey);
     if (params.limit !== undefined) qs.set("limit", String(params.limit));
     const query = qs.toString() ? `?${qs.toString()}` : "";
     return req<{ payments: AdminPayment[] }>(`/admin/payments${query}`);
