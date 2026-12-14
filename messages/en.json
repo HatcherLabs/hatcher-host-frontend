@@ -174,7 +174,7 @@
         "Travel Planner",
         "Personal Assistant"
       ],
-      "body": "Pick OpenClaw or Hermes. Configure. Launch in 60 seconds. No code required, no infrastructure to manage. 20+ platforms, hosted UsePod/OpenRouter models, and BYOK.",
+      "body": "Pick OpenClaw or Hermes. Configure. Launch in 60 seconds. No code required, no infrastructure to manage. 20+ platforms, hosted Venice models, and BYOK.",
       "ctaPrimary": "Get started free",
       "ctaSecondary": "Read docs",
       "agentPreviewOnline": "CryptoHelper — Online"
@@ -614,7 +614,7 @@
         "storage": "2 GB workspace",
         "sleep": "Auto-sleep after 12h idle",
         "features": [
-          "Hosted models via UsePod/OpenRouter",
+          "Hosted models via Venice",
           "Web search uses AI Credits",
           "File Manager + Full Logs included",
           "All integrations (Telegram, Discord, Twitter, etc)"
@@ -629,7 +629,7 @@
         "storage": "10 GB workspace",
         "sleep": "Always active",
         "features": [
-          "Hosted models via UsePod/OpenRouter",
+          "Hosted models via Venice",
           "Web search uses AI Credits",
           "File Manager + Full Logs included",
           "All integrations"
@@ -644,7 +644,7 @@
         "storage": "25 GB workspace",
         "sleep": "Always active",
         "features": [
-          "Hosted models via UsePod/OpenRouter",
+          "Hosted models via Venice",
           "Web search uses AI Credits",
           "File Manager + Full Logs included",
           "All integrations"
@@ -659,7 +659,7 @@
         "storage": "50 GB workspace",
         "sleep": "Always active",
         "features": [
-          "Hosted models via UsePod/OpenRouter",
+          "Hosted models via Venice",
           "Web search uses AI Credits",
           "File Manager included",
           "Full logs included",
@@ -677,7 +677,7 @@
         "sleep": "Always active",
         "features": [
           "$99 one-time — lifetime access",
-          "Hosted models via UsePod/OpenRouter",
+          "Hosted models via Venice",
           "Web search uses AI Credits",
           "File Manager + Full Logs included",
           "Priority support",

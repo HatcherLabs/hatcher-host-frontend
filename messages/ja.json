@@ -222,7 +222,7 @@
         "トラベルプランナー",
         "パーソナルアシスタント"
       ],
-      "body": "OpenClawかHermesを選んでください。設定。発射まで60秒。コードも管理も不要です。20+プラットフォーム、ホストされたUsePod/OpenRouterモデル、そしてBYOK。",
+      "body": "OpenClawかHermesを選んでください。設定。発射まで60秒。コードも管理も不要です。20+プラットフォーム、ホストされたVeniceモデル、そしてBYOK。",
       "ctaPrimary": "無料で始めましょう",
       "ctaSecondary": "ドキュメントを読んでください",
       "agentPreviewOnline": "CryptoHelper — オンライン"
@@ -650,7 +650,7 @@
         "storage": "2 GBワークスペース",
         "sleep": "12時間のアイドル後のオートスリープ",
         "features": [
-          "UsePod/OpenRouterでホストモデル",
+          "Veniceでホストモデル",
           "ウェブ検索はAI Credits",
           "ファイルマネージャー+完全なログが含まれています",
           "すべての統合(Telegram、Discord、Twitterなど)"
@@ -665,7 +665,7 @@
         "storage": "10 GBワークスペース",
         "sleep": "常に活発に",
         "features": [
-          "UsePod/OpenRouterでホストモデル",
+          "Veniceでホストモデル",
           "ウェブ検索はAI Credits",
           "ファイルマネージャー+完全なログが含まれています",
           "すべての統合"
@@ -680,7 +680,7 @@
         "storage": "25 GB ワークスペース",
         "sleep": "常に活発に",
         "features": [
-          "UsePod/OpenRouterでホストモデル",
+          "Veniceでホストモデル",
           "ウェブ検索はAI Credits",
           "ファイルマネージャー+完全なログが含まれています",
           "すべての統合"
@@ -695,7 +695,7 @@
         "storage": "50 GBワークスペース",
         "sleep": "常に活発に",
         "features": [
-          "UsePod/OpenRouterでホストモデル",
+          "Veniceでホストモデル",
           "ウェブ検索はAI Credits",
           "ファイルマネージャーが含まれています",
           "完全なログも含まれています",
@@ -713,7 +713,7 @@
         "sleep": "常に活発に",
         "features": [
           "$99 一度限りのアクセス — 生涯アクセス",
-          "UsePod/OpenRouterでホストモデル",
+          "Veniceでホストモデル",
           "ウェブ検索はAI Credits",
           "ファイルマネージャー+完全なログが含まれています",
           "優先支援",

@@ -222,7 +222,7 @@
         "Planificador de viajes",
         "asistente personal"
       ],
-      "body": "Elija OpenClaw o Hermes. Configurar. Lanzamiento en 60 segundos. No se requiere código ni infraestructura que administrar. Más de 20 plataformas, modelos alojados UsePod/OpenRouter y BYOK.",
+      "body": "Elija OpenClaw o Hermes. Configurar. Lanzamiento en 60 segundos. No se requiere código ni infraestructura que administrar. Más de 20 plataformas, modelos alojados Venice y BYOK.",
       "ctaPrimary": "Empiece gratis",
       "ctaSecondary": "Leer documentos",
       "agentPreviewOnline": "CryptoHelper - En línea"
@@ -650,7 +650,7 @@
         "storage": "Espacio de trabajo de 2 GB",
         "sleep": "Reposo automático después de 12 horas de inactividad",
         "features": [
-          "Modelos alojados a través de UsePod/OpenRouter",
+          "Modelos alojados a través de Venice",
           "La búsqueda web utiliza AI Credits",
           "Administrador de archivos + Registros completos incluidos",
           "Todas las integraciones (Telegram, Discord, Twitter, etc.)"
@@ -665,7 +665,7 @@
         "storage": "Espacio de trabajo de 10 GB",
         "sleep": "Siempre activo",
         "features": [
-          "Modelos alojados a través de UsePod/OpenRouter",
+          "Modelos alojados a través de Venice",
           "La búsqueda web utiliza AI Credits",
           "Administrador de archivos + Registros completos incluidos",
           "Todas las integraciones"
@@ -680,7 +680,7 @@
         "storage": "Espacio de trabajo de 25 GB",
         "sleep": "Siempre activo",
         "features": [
-          "Modelos alojados a través de UsePod/OpenRouter",
+          "Modelos alojados a través de Venice",
           "La búsqueda web utiliza AI Credits",
           "Administrador de archivos + Registros completos incluidos",
           "Todas las integraciones"
@@ -695,7 +695,7 @@
         "storage": "Espacio de trabajo de 50 GB",
         "sleep": "Siempre activo",
         "features": [
-          "Modelos alojados a través de UsePod/OpenRouter",
+          "Modelos alojados a través de Venice",
           "La búsqueda web utiliza AI Credits",
           "Administrador de archivos incluido",
           "Registros completos incluidos",
@@ -713,7 +713,7 @@
         "sleep": "Siempre activo",
         "features": [
           "$99 una sola vez: acceso de por vida",
-          "Modelos alojados a través de UsePod/OpenRouter",
+          "Modelos alojados a través de Venice",
           "La búsqueda web utiliza AI Credits",
           "Administrador de archivos + Registros completos incluidos",
           "Apoyo prioritario",
