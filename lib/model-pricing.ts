@@ -207,7 +207,7 @@ export function mergeHostedModelsWithLiveCatalog(
   const known = new Map(fallback.map((model) => [model.id, model]));
   const live = new Map<string, HostedModelOption>();
   for (const entry of payload.models) {
-    if (!entry.providers?.length || entry.id.startsWith('virtuals/')) continue;
+    if (!entry.providers?.includes('venice') || entry.id.startsWith('virtuals/')) continue;
     // Hermes 0.21 requires at least 64K context for its agent loop.
     if (framework === 'hermes' && entry.context_length && entry.context_length < 64_000) continue;
     const base = known.get(entry.id) ?? createSavedHostedModelOption(entry.id);
@@ -226,7 +226,7 @@ export function mergeHostedModelsWithLiveCatalog(
       providerKey,
       provider,
       context,
-      ...(entry.providers?.length ? { routes: entry.providers } : {}),
+      routes: ['venice'],
     });
   }
   // Compute has a separate live discovery endpoint.
@@ -238,5 +238,5 @@ export function providersForHostedModels(models: HostedModelOption[]) {
   for (const model of models) if (!providers.has(model.providerKey)) {
     providers.set(model.providerKey, { key: model.providerKey, name: model.provider, description: 'Available from the live provider catalog.' });
   }
-  return [...providers.values()];
+  return [...providers.values()].filter(p => models.some(model => model.providerKey === p.key));
 }

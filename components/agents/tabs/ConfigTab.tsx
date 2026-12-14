@@ -268,7 +268,7 @@ const HostedModelRow = memo(function HostedModelRow({
         className="inline-flex h-fit items-center gap-1.5 text-xs text-[var(--text-secondary)]"
         title={partnerHosted
           ? 'Partner inference route.'
-          : 'Hatcher-managed provider network with UsePod primary and OpenRouter fallback.'}
+          : 'Hatcher routes hosted inference through Venice.'}
       >
         <Info className="h-3 w-3" />
         {partnerHosted ? 'Partner route' : 'Hatcher network'}
@@ -1223,11 +1223,7 @@ export function ConfigTab() {
                     </span>
                     <span
                       className="inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-1"
-                      title={selectedHostedModel.providerKey === 'xiaomi'
-                        ? 'Inference routes through UsePod with OpenRouter fallback for Xiaomi MiMo. AI Credit billing applies.'
-                        : hostedModelPrivacy(selectedHostedModel) === 'partner'
-                          ? 'Inference happens through an explicit partner route. Review partner policy before using sensitive data.'
-                          : 'Inference is routed through Hatcher managed infrastructure, currently UsePod first with OpenRouter fallback.'}
+                      title="Hatcher routes hosted inference through Venice. AI Credit billing applies."
                     >
                       <Info className="h-3 w-3" />
                       {hostedPrivacyLabel(selectedHostedModel)}

@@ -107,7 +107,7 @@ describe('hosted model catalog', () => {
     ]);
   });
 
-  it('surfaces MiniMax models as platform-hosted models through UsePod and OpenRouter', () => {
+  it('surfaces MiniMax models as platform-hosted models', () => {
     expect(getHostedModelOption('minimax/minimax-m3')).toMatchObject({
       name: 'MiniMax M3',
       provider: 'MiniMax',
@@ -122,7 +122,7 @@ describe('hosted model catalog', () => {
       }),
     ).toMatchObject({
       provider: 'MiniMax',
-      route: 'UsePod primary / OpenRouter fallback',
+      route: 'Hatcher-hosted',
       privacy: 'Hatcher-hosted',
     });
 

@@ -497,14 +497,7 @@ export default function StudioWorkspace({
                     {availableModels.map((item) => (
                       <option key={item.id} value={item.id} disabled={!item.configured}>
                         {item.label}
-                        {item.provider
-                          ? " · " +
-                            (item.provider === "venice"
-                              ? "Venice"
-                              : item.provider === "openrouter"
-                                ? "OpenRouter"
-                                : item.provider)
-                          : ""}{" "}
+                        {" · Venice "}
                         · ~{item.estimatedAiCredits} credits
                         {!item.configured ? " (unavailable)" : ""}
                       </option>

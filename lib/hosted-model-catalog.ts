@@ -56,8 +56,8 @@ export const HOSTED_MODEL_PROVIDERS: HostedModelProvider[] = [
   { key: 'deepseek', name: 'DeepSeek', description: 'Fast, cost-efficient long-context models.' },
   { key: 'openai', name: 'OpenAI', description: 'General, coding, and frontier models.' },
   { key: 'anthropic', name: 'Anthropic', description: 'Claude models for reasoning and writing.' },
-  { key: 'xiaomi', name: 'Xiaomi MiMo', description: 'MiMo models routed through UsePod with OpenRouter fallback.' },
-  { key: 'minimax', name: 'MiniMax', description: 'MiniMax M-series models routed through UsePod and OpenRouter.' },
+  { key: 'xiaomi', name: 'Xiaomi MiMo', description: 'MiMo models routed through Venice.' },
+  { key: 'minimax', name: 'MiniMax', description: 'MiniMax M-series models routed through Venice.' },
   { key: 'google', name: 'Google', description: 'Gemini models with large context windows.' },
   { key: 'qwen', name: 'Qwen', description: 'Efficient coding and agentic tool-use models.' },
   { key: 'x-ai', name: 'xAI', description: 'Grok models for fast reasoning and code.' },
@@ -65,7 +65,6 @@ export const HOSTED_MODEL_PROVIDERS: HostedModelProvider[] = [
   { key: 'moonshotai', name: 'Moonshot AI', description: 'Kimi models for analysis-heavy workflows.' },
   { key: 'z-ai', name: 'Z.ai', description: 'GLM models with strong price-performance.' },
   { key: 'nvidia', name: 'NVIDIA', description: 'Nemotron models for low-cost tool loops.' },
-  { key: 'openrouter', name: 'OpenRouter', description: 'Router-managed fallback selection through Hatcher.' },
 ];
 
 export const HOSTED_MODELS: HostedModelOption[] = [
@@ -243,7 +242,7 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     category: 'Coding',
     cost: 'Medium',
     context: '1M',
-    description: 'Frontier MiniMax model for coding, tool use, and agent workflows via UsePod/OpenRouter.',
+    description: 'Frontier MiniMax model for coding, tool use, and agent workflows via Venice.',
   },
   {
     id: 'minimax/minimax-m2.7',
@@ -253,7 +252,7 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     category: 'Balanced',
     cost: 'Medium',
     context: '200K',
-    description: 'Balanced MiniMax model for agent chat, writing, and tool workflows via UsePod/OpenRouter.',
+    description: 'Balanced MiniMax model for agent chat, writing, and tool workflows via Venice.',
   },
   {
     id: 'xiaomi/mimo-v2.5-pro',
@@ -263,7 +262,7 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     category: 'Partner',
     cost: 'Low',
     context: '1M',
-    description: 'Xiaomi MiMo model routed through UsePod/OpenRouter for long-context reasoning, coding, and agent workflows.',
+    description: 'Xiaomi MiMo model routed through Venice for long-context reasoning, coding, and agent workflows.',
   },
   {
     id: 'xiaomi/mimo-v2.5',
@@ -273,7 +272,7 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     category: 'Balanced',
     cost: 'Low',
     context: '1M',
-    description: 'Balanced Xiaomi MiMo model routed through UsePod/OpenRouter for multi-step reasoning, writing, and longer conversations.',
+    description: 'Balanced Xiaomi MiMo model routed through Venice for multi-step reasoning, writing, and longer conversations.',
   },
   {
     id: 'anthropic/claude-sonnet-4.5',
@@ -511,7 +510,6 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     cost: 'High',
     context: '500K',
     description: 'Current Grok model for coding, knowledge work, and STEM-heavy agent tasks.',
-    warning: 'The current UsePod marketplace route can report additional provider-side tokens. Monitor AI Credit usage.',
   },
   {
     id: 'mistralai/mistral-small-2603',
@@ -604,16 +602,6 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     context: '256K',
     description: 'Low-cost NVIDIA model for lightweight workflows.',
   },
-  {
-    id: 'openrouter/auto',
-    name: 'OpenRouter Auto',
-    providerKey: 'openrouter',
-    provider: 'OpenRouter',
-    category: 'Advanced',
-    cost: 'Variable',
-    context: '2M',
-    description: 'Lets the fallback router select an available model. Useful as a fallback, not a default.',
-  },
 ];
 
 export const DEFAULT_HOSTED_MODEL = 'deepseek/deepseek-v4-flash';
@@ -693,9 +681,7 @@ export function getHostedModelOption(
 }
 
 export function hostedModelRoute(model: HostedModelOption): string {
-  if (model.routes?.length) return model.routes.map((route) => route === 'usepod' ? 'UsePod' : route === 'openrouter' ? 'OpenRouter' : route).join(' / ');
-  if (model.providerKey === 'xiaomi') return 'UsePod primary / OpenRouter fallback';
-  return 'UsePod primary / OpenRouter fallback';
+  return model.routes?.includes('venice') ? 'Venice' : 'Hatcher-hosted';
 }
 
 export function hostedModelPrivacy(model: HostedModelOption): HostedModelPrivacy {
@@ -703,7 +689,6 @@ export function hostedModelPrivacy(model: HostedModelOption): HostedModelPrivacy
 }
 
 export function hostedPrivacyLabel(model: HostedModelOption): string {
-  if (model.providerKey === 'xiaomi') return 'UsePod/OpenRouter';
   return 'Hatcher-hosted';
 }
 

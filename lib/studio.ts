@@ -62,13 +62,7 @@ export function generationModels(config: {
   models?: GenerationModel[];
   tools: ChatCreateTool[];
 }): GenerationModel[] {
-  if (config.models) return config.models;
-  return config.tools.flatMap((tool) => {
-    const kind = (Object.keys(STUDIO_TOOLS) as ChatCreateKind[]).find(
-      (key) => STUDIO_TOOLS[key] === tool.id,
-    );
-    return kind ? [{ ...tool, kind, default: true }] : [];
-  });
+  return (config.models ?? []).filter((model) => model.id.startsWith("venice/"));
 }
 
 export function savedGenerationModel(model: string): string {
