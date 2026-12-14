@@ -101,6 +101,8 @@ export function FileEditor({
           style={{ borderColor: modifiedBorderColor }}
         >
           <CodeEditor
+            key={file.path}
+            startAtContent
             value={value}
             onChange={onChange}
             filename={file.name}
@@ -112,6 +114,9 @@ export function FileEditor({
         </div>
       ) : (
         <textarea
+          key={file.path}
+          readOnly={saving}
+          onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();if(isModified&&!saving)onSave()}}}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className={`w-full px-4 py-3 rounded-xl text-xs font-mono text-[var(--text-primary)] bg-[var(--bg-base)]/90 border border-[var(--border-default)] focus:outline-none resize-none leading-relaxed ${fill ? 'flex-1 min-h-0' : 'h-[500px]'}`}

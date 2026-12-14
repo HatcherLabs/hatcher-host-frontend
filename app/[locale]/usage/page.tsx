@@ -1,3 +1,4 @@
+import {UsageHistory,type UsageDay} from "./UsageHistory";
 import { localizedMetadata } from '@/lib/seo';
 import type { Metadata } from "next";
 import { Activity, ArrowUpRight, LockKeyhole } from "lucide-react";
@@ -24,6 +25,7 @@ interface PlatformUsage {
   lifetime: UsageMetric;
   month: UsageMetric;
   today: UsageMetric;
+  history?: UsageDay[];
   daily: Array<UsageMetric & { date: string }>;
   activity?: {
     monthStart: string;
@@ -280,6 +282,7 @@ export default async function UsagePage() {
               className={styles.chartCard}
               aria-labelledby="daily-volume-title"
             >
+              {usage.history?.length?<UsageHistory history={usage.history}/>:<>
               <div className={styles.chartHeader}>
                 <div>
                   <p>Last 30 days</p>
@@ -294,7 +297,7 @@ export default async function UsagePage() {
                   </span>
                 </div>
               </div>
-              <UsageChart daily={usage.daily} />
+              <UsageChart daily={usage.daily} /></>}
               <footer className={styles.chartFooter}>
                 <span>All periods use UTC.</span>
                 <span>

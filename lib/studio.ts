@@ -48,6 +48,13 @@ export interface GenerationModel extends ChatCreateTool {
   aspectRatios?: string[];
   characterReference?: boolean;
   requiresImage?: boolean;
+  supportsReference?: boolean;
+  durations?: number[];
+  resolutions?: string[];
+  audioConfigurable?: boolean;
+  instrumental?: boolean;
+  minPromptChars?:number;
+  parameters?: {resolution?:string; duration?:string; duration_seconds?:number};
 }
 
 /** Allow the UI to roll out alongside older APIs without pretending new models exist. */

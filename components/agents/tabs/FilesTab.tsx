@@ -107,6 +107,7 @@ export function FilesTab() {
     if (!editingFile) return;
     setSaving(true);
     setSaveMsg(null);
+    setEditorError(null);
     const res = await api.writeContainerFile(agentId, editingFile.path, editContent);
     if (res.success) {
       setSaveMsg('Saved');

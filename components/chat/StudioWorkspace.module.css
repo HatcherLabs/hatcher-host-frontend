@@ -517,3 +517,8 @@
     width: 100%;
   }
 }
+
+.settings.options { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:12px;border:1px solid var(--border-default);border-radius:12px;padding:12px;min-width:0;margin:0 }
+.options legend { font-size:12px;font-weight:600;padding:0 6px }
+.options label { min-width:0;display:grid;gap:6px }
+.options select { max-width:100%;width:100% }

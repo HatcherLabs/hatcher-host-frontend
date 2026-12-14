@@ -40,8 +40,7 @@ it("animates a library image in portrait with a separately uploaded character sh
   };
   request.mockImplementation(async (path) => {
     if (path.startsWith("/create/config")) return config;
-    if (path === "/studio/library")
-      return { assets: [source], nextCursor: null };
+    if (path === "/studio/library") return { assets: [source], nextCursor: null };
     if (path === "/account") return { walletBalance: 150 };
     if (path === "/models") return { models: [{ id: "chat" }] };
     if (path === "/conversations") return { id: "conversation" };
@@ -73,12 +72,13 @@ it("animates a library image in portrait with a separately uploaded character sh
     expect(inputs).toHaveLength(2);
     const loaded = new Promise<void>((resolve) => {
       const real = FileReader.prototype.readAsDataURL;
-      vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(
-        function (this: FileReader, blob) {
-          this.addEventListener("loadend", () => resolve(), { once: true });
-          real.call(this, blob);
-        },
-      );
+      vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (
+        this: FileReader,
+        blob,
+      ) {
+        this.addEventListener("loadend", () => resolve(), { once: true });
+        real.call(this, blob);
+      });
     });
     Object.defineProperty(inputs[1], "files", {
       value: [new File(["sheet"], "character.png", { type: "image/png" })],
@@ -99,5 +99,99 @@ it("animates a library image in portrait with a separately uploaded character sh
     await act(async () => root.unmount());
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  }
+});
+
+it("requires a current quote and submits distinct priced video variations", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const node = document.createElement("div"),
+    root = createRoot(node);
+  params.set("kind", "video");
+  params.delete("view");
+  request.mockReset();
+  request.mockImplementation(async (path) => {
+    if (path.startsWith("/create/config"))
+      return {
+        models: [
+          {
+            id: "venice/clip",
+            kind: "video",
+            label: "Clip",
+            configured: true,
+            provider: "venice",
+            estimatedAiCredits: 100,
+            durations: [4, 8],
+            resolutions: ["720p", "1080p"],
+            audioConfigurable: true,
+          },
+        ],
+      };
+    if (path === "/studio/library") return { assets: [], nextCursor: null };
+    if (path === "/account") return { walletBalance: 1000 };
+    if (path === "/models") return { models: [{ id: "chat" }] };
+    if (path === "/conversations") return { id: "c" };
+    if (path === "/create/quote") return { estimated: 300, required: 300 };
+    if (path === "/create")
+      return {
+        done: false,
+        turn: {
+          id: crypto.randomUUID(),
+          status: "generating",
+          model: "media/video/venice/clip",
+          response: "",
+        },
+      };
+    throw Error(path);
+  });
+  try {
+    await act(async () =>
+      root.render(
+        <StudioWorkspace
+          guest={false}
+          onMenu={vi.fn()}
+          onPlans={vi.fn()}
+          onBusyChange={vi.fn()}
+          onAccountChange={vi.fn()}
+        />,
+      ),
+    );
+    const button = (name: string) =>
+      Array.from(node.querySelectorAll("button")).find(
+        (b) => b.textContent?.trim() === name,
+      )!;
+    await act(async () => button("Try an example").click());
+    for (const [name, value] of Object.entries({
+      Duration: "8",
+      Resolution: "1080p",
+      Outputs: "2",
+      "Video sound": "true",
+    })) {
+      const select = Array.from(node.querySelectorAll("label"))
+        .find((l) => l.textContent?.startsWith(name))!
+        .querySelector("select")!;
+      await act(async () => {
+        select.value = value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+    expect(button("Generate video").disabled).toBe(true);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 420));
+    });
+    await act(async () => button("Generate video").click());
+    const calls = request.mock.calls
+      .filter(([path]) => path === "/create")
+      .map(([, options]) => JSON.parse(options.body));
+    expect(calls).toHaveLength(2);
+    expect(calls[0].requestId).not.toBe(calls[1].requestId);
+    expect(calls[0]).toMatchObject({
+      maxCredits: 300,
+      settings: { seconds: 8, resolution: "1080p", audio: true },
+    });
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+    params.delete("kind");
+    params.set("view", "library");
   }
 });

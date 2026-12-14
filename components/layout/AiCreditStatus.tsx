@@ -75,6 +75,7 @@ function normalizeKind(kind: string): string {
 export function AiCreditStatus({ variant = 'nav', onNavigate }: Props) {
   const [balance, setBalance] = useState<AiCreditBalance | null>(null);
   const [overview, setOverview] = useState<AiCreditOverview | null>(null);
+  const [cycle,setCycle]=useState<{start:string;used:number}|null>(null);
   const [usage, setUsage] = useState<AiCreditUsage[]>([]);
   const [open, setOpen] = useState(false);
   const [loadingBalance, setLoadingBalance] = useState(false);
@@ -117,6 +118,7 @@ export function AiCreditStatus({ variant = 'nav', onNavigate }: Props) {
         });
       }
       if (historyRes.success) {
+        setCycle(historyRes.data.cycle??null);
         setUsage(historyRes.data.usage);
       }
       if (!analyticsRes.success || !historyRes.success) {
@@ -229,6 +231,7 @@ export function AiCreditStatus({ variant = 'nav', onNavigate }: Props) {
               </div>
             </div>
 
+            {cycle&&<div className={styles.panel}><span className={styles.metricLabel}>AI Credits used this plan cycle</span><strong>{cycle.used.toLocaleString()}</strong><span>Since {formatDate(cycle.start)}</span></div>}
             {overview && (
               <div className={styles.overviewGrid}>
                 <div className={styles.panel}>

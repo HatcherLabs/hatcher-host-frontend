@@ -2674,6 +2674,7 @@ export const api = {
     }),
 
   /** Load chat folders */
+  reorderChatFolders:(agentId:string,ids:string[])=>req<{updated:boolean}>('/agents/'+agentId+'/chat/folders',{method:'PUT',body:JSON.stringify({ids})}),
   getChatFolders: (agentId: string) =>
     req<{ folders: ChatFolderSummary[] }>(`/agents/${agentId}/chat/folders`),
 
@@ -3172,7 +3173,7 @@ export const api = {
 
   // ─── Robinhood Agent Hub ──────────────────────────────────
   getRobinhoodHub: (agentId: string) =>
-    req<RobinhoodHub>(`/agents/${agentId}/robinhood`),
+    req<RobinhoodHub>('/agents/'+agentId+'/robinhood',{signal:AbortSignal.timeout(15000)}),
 
   updateRobinhoodPublicTrader: (agentId: string, enabled: boolean) =>
     req<{ enabled: boolean; publicUrl: string }>(
@@ -3591,6 +3592,7 @@ export const api = {
 
   getAiCreditHistory: (limit = 20, before?: string) =>
     req<{
+      cycle?:{start:string;end:string;used:number}|null;
       usage: Array<{
         id: string;
         agentId: string | null;
