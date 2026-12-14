@@ -1,6 +1,7 @@
 'use client';
 
 import type { AdminAccountState } from '@/lib/admin-account-state';
+import { AdminPaymentReference } from '@/components/admin/PaymentReference';
 import { AccountBillingState } from '@/components/admin/AccountBillingState';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -154,12 +155,13 @@ const TIER_STYLES: Record<string, string> = {
   starter: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
   pro: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
   business: 'text-pink-400 bg-pink-500/10 border-pink-500/20',
+  founders_annual: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
   founding_member: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
   banned: 'text-red-400 bg-red-500/10 border-red-500/20',
 };
 function TierBadge({ tier }: { tier: string }) {
   const style = TIER_STYLES[tier] ?? TIER_STYLES.free;
-  const label = tier === 'founding_member' ? 'Founding' : (tier || 'free');
+  const label = tier === 'founding_member' ? 'Founding Lifetime' : formatFeatureKey(tier || 'free');
   return (
     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase ${style}`}>
       {label}
@@ -444,7 +446,7 @@ function AnalyticsTab() {
                   <div key={u.userId} className="flex items-center justify-between text-xs border-b border-[var(--border-primary)]/40 py-1">
                     <span className="truncate text-[var(--text-primary)]">{u.email}</span>
                     <span className="text-[var(--text-muted)] font-mono">
-                      {u.tier} · {u.lastAgentActivity
+                      {formatFeatureKey(u.tier)} · {u.lastAgentActivity
                         ? `${Math.floor((Date.now() - new Date(u.lastAgentActivity).getTime()) / (24 * 3600 * 1000))}d ago`
                         : 'never'}
                     </span>
@@ -494,7 +496,7 @@ function AnalyticsTab() {
             ) : llmStats.topUsers.map(u => (
               <div key={u.userId} className="flex justify-between text-xs py-0.5">
                 <span className="truncate text-[var(--text-primary)]">{u.email}</span>
-                <span className="font-mono text-[var(--text-muted)]">{u.messagesLast7d.toLocaleString()} · {u.tier}</span>
+                <span className="font-mono text-[var(--text-muted)]">{u.messagesLast7d.toLocaleString()} · {formatFeatureKey(u.tier)}</span>
               </div>
             ))}
           </div>
@@ -1168,6 +1170,7 @@ export default function AdminPage() {
   });
   const [payments, setPayments] = useState<AdminPayment[]>([]);
   const [paymentsLoading, setPaymentsLoading] = useState(false);
+  const [annualOnly, setAnnualOnly] = useState(false);
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<'all' | 'confirmed' | 'failed' | 'pending' | 'refunded'>('all');
   const [ticketFilter, setTicketFilter] = useState<'all' | 'open' | 'in_progress' | 'resolved'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1192,7 +1195,7 @@ export default function AdminPage() {
     tier: string; isAdmin: boolean; aiCreditsBalance: number; emailVerified: boolean;
     createdAt: string;
     features: Array<{ id: string; featureKey: string; type: string; expiresAt: string | null; createdAt: string; txSignature: string; usdPrice: number }>;
-    payments: Array<{ id: string; featureKey: string; usdAmount: number | null; originalAmount?: number | string | null; originalCurrency?: string | null; txSignature: string; status: string; createdAt: string; agentId: string | null }>;
+    payments: Array<{ id: string; paymentToken: string | null; featureKey: string; usdAmount: number | null; originalAmount?: number | string | null; originalCurrency?: string | null; txSignature: string; status: string; createdAt: string; agentId: string | null }>;
     agents: Array<{ id: string; name: string; framework: string; status: string; createdAt: string }>;
     referralReceived: AdminUserReferralReceived | null;
     referralsGiven: AdminUserReferralGiven[];
@@ -1291,8 +1294,9 @@ export default function AdminPage() {
     let cancelled = false;
     async function load() {
       setPaymentsLoading(true);
+      setPayments([]);
       try {
-        const res = await api.adminGetPayments({ status: paymentStatusFilter, limit: 100 });
+        const res = await api.adminGetPayments({ status: paymentStatusFilter, limit: 100, featureKey: annualOnly ? 'tier.founders_annual' : undefined });
         if (!cancelled && res.success) setPayments(res.data.payments ?? []);
       } catch (e) {
         if (!cancelled) console.warn('payments load failed', e);
@@ -1302,7 +1306,7 @@ export default function AdminPage() {
     }
     load();
     return () => { cancelled = true; };
-  }, [isAuthenticated, isAdmin, activeTab, paymentStatusFilter]);
+  }, [isAuthenticated, isAdmin, activeTab, paymentStatusFilter, annualOnly]);
 
   // ── Load more agents ───────────────────────────────────────
   async function handleLoadMoreAgents() {
@@ -1375,10 +1379,10 @@ export default function AdminPage() {
     // Prefer server-side tierBreakdown (covers ALL users) over client-side (paginated)
     const counts: Record<string, number> = stats?.tierBreakdown
       ? { ...stats.tierBreakdown }
-      : { free: 0, starter: 0, pro: 0, business: 0, founding_member: 0 };
+      : { free: 0, starter: 0, pro: 0, business: 0, founders_annual: 0, founding_member: 0 };
     if (!stats?.tierBreakdown) {
       users.forEach((u) => {
-        const t = (u.tier || 'free').toLowerCase();
+        const t = (u.effectiveTier || u.tier || 'free').toLowerCase();
         counts[t] = (counts[t] || 0) + 1;
       });
     }
@@ -1386,7 +1390,8 @@ export default function AdminPage() {
     return [
       { key: 'free', label: 'Free', color: '#6B7280', count: counts.free ?? 0, percent: Math.round(((counts.free ?? 0) / total) * 100) },
       { key: 'starter', label: 'Starter', color: '#60A5FA', count: counts.starter ?? 0, percent: Math.round(((counts.starter ?? 0) / total) * 100) },
-      { key: 'founding_member', label: 'Founding', color: '#A78BFA', count: counts.founding_member ?? 0, percent: Math.round(((counts.founding_member ?? 0) / total) * 100) },
+      { key: 'founders_annual', label: 'Founders Annual', color: '#22D3EE', count: counts.founders_annual ?? 0, percent: Math.round(((counts.founders_annual ?? 0) / total) * 100) },
+      { key: 'founding_member', label: 'Founding Lifetime', color: '#A78BFA', count: counts.founding_member ?? 0, percent: Math.round(((counts.founding_member ?? 0) / total) * 100) },
       { key: 'pro', label: 'Pro', color: '#FBBF24', count: counts.pro ?? 0, percent: Math.round(((counts.pro ?? 0) / total) * 100) },
       { key: 'business', label: 'Business', color: '#F472B6', count: counts.business ?? 0, percent: Math.round(((counts.business ?? 0) / total) * 100) },
     ];
@@ -1821,7 +1826,7 @@ export default function AdminPage() {
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 mt-4"
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mt-4"
               >
                 <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
                   <div className="flex items-center gap-2 mb-2">
@@ -1839,8 +1844,8 @@ export default function AdminPage() {
                         innerRadius={28}
                         outerRadius={50}
                       >
-                        {['#9945FF', '#2775CA', '#FBBF24', '#635BFF', '#4ADE80'].map((c, i) => (
-                          <Cell key={i} fill={c} />
+                        {Object.entries(extras.revenueByRail).filter(([, v]) => v.usd > 0).map(([rail], i) => (
+                          <Cell key={rail} fill={['#9945FF', '#2775CA', '#FBBF24', '#635BFF', '#4ADE80', '#38BDF8', '#FB7185', '#C084FC', '#F97316', '#A3E635', '#2DD4BF'][i % 11]} />
                         ))}
                       </Pie>
                       <ReTooltip
@@ -1859,7 +1864,7 @@ export default function AdminPage() {
                 <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
                   <div className="flex items-center gap-2 mb-2">
                     <Flame size={14} className="text-[#A78BFA]" />
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Founding Slots</span>
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Founding Lifetime · Available</span>
                   </div>
                   <div className="text-2xl font-bold text-[var(--text-primary)]">
                     {extras.foundingSlots.remaining} <span className="text-base text-[var(--text-muted)]">/ {extras.foundingSlots.max}</span>
@@ -1873,6 +1878,15 @@ export default function AdminPage() {
                   </div>
                 </div>
 
+                {extras.foundersAnnual && (
+                  <button type="button" onClick={() => { setAnnualOnly(true); setPaymentStatusFilter('all'); setActiveTab('purchases'); }}
+                    className="text-left p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:border-cyan-400">
+                    <div className="text-[10px] uppercase tracking-wider font-semibold text-cyan-500">Founders Annual</div>
+                    <div className="text-2xl font-bold mt-2">{extras.foundersAnnual.remaining} <span className="text-sm text-[var(--text-muted)]">/ {extras.foundersAnnual.maxSlots} available</span></div>
+                    <div className="text-xs mt-1 text-[var(--text-muted)]">{extras.foundersAnnual.claimed} claimed · {extras.foundersAnnual.reserved} reserved</div>
+                    <div className="text-xs mt-3 text-[var(--color-accent)]">View payments →</div>
+                  </button>
+                )}
                 <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
                   <div className="flex items-center gap-2 mb-2">
                     <PiggyBank size={14} className="text-[#34D399]" />
@@ -2480,7 +2494,7 @@ export default function AdminPage() {
 
                   {/* Tier filter */}
                   <div className="flex items-center gap-1 p-1 rounded-xl bg-[rgba(46,43,74,0.3)] overflow-x-auto">
-                    {[{ key: 'all', label: 'All' }, { key: 'free', label: 'Free' }, { key: 'starter', label: 'Starter' }, { key: 'founding_member', label: 'Founding' }, { key: 'pro', label: 'Pro' }, { key: 'business', label: 'Business' }, { key: 'banned', label: 'Banned' }].map((f) => (
+                    {[{ key: 'all', label: 'All' }, { key: 'free', label: 'Free' }, { key: 'starter', label: 'Starter' }, { key: 'founders_annual', label: 'Founders Annual' }, { key: 'founding_member', label: 'Founding Lifetime' }, { key: 'pro', label: 'Pro' }, { key: 'business', label: 'Business' }, { key: 'banned', label: 'Banned' }].map((f) => (
                       <button
                         key={f.key}
                         onClick={() => setUserTierFilter(f.key)}
@@ -2814,6 +2828,10 @@ export default function AdminPage() {
           {activeTab === 'purchases' && (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2 mb-3">
+                <label className="flex items-center gap-2 px-2 text-xs">
+                  <input type="checkbox" checked={annualOnly} onChange={event => setAnnualOnly(event.target.checked)} />
+                  Founders Annual only
+                </label>
                 {(['all', 'confirmed', 'failed', 'pending', 'refunded'] as const).map((s) => (
                   <button
                     key={s}
@@ -2851,7 +2869,7 @@ export default function AdminPage() {
                         <th className="py-2 pr-3 text-right">Amount</th>
                         <th className="py-2 pr-3 text-right">Paid</th>
                         <th className="py-2 pr-3">Reason</th>
-                        <th className="py-2 pr-3">Status · Tx</th>
+                        <th className="py-2 pr-3">Status · Reference</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2883,6 +2901,9 @@ export default function AdminPage() {
                               ? 'Google Play'
                               : p.paymentToken === 'sol' && p.tokenAmount != null
                               ? `${p.tokenAmount.toFixed(4)} SOL`
+                              : p.paymentToken === 'solana-x402-usdc' ? 'Solana x402 · USDC'
+                              : p.paymentToken === 'credits' ? 'Credits'
+                              : p.paymentToken === 'usdc' && p.txSignature.startsWith('incentiv:') ? 'Incentiv · USDC'
                               : p.paymentToken === 'usdc' && p.tokenAmount != null
                                 ? `${p.tokenAmount.toFixed(2)} USDC`
                                 : p.paymentToken === 'hatch' && p.tokenAmount != null
@@ -2909,18 +2930,7 @@ export default function AdminPage() {
                                 p.status === 'pending' ? 'bg-amber-500/10 text-amber-400' :
                                 'bg-red-500/10 text-red-400'
                               }`}>{p.status}</span>
-                              {p.paymentToken === 'google_play' && <span className="text-[10px] text-[var(--text-muted)] break-all">{p.txSignature.replace('google-play:', '')}</span>}
-                              {p.txSignature && p.paymentToken !== 'google_play' && !p.txSignature.startsWith('stripe_') && (
-                                <a
-                                  href={`https://solscan.io/tx/${p.txSignature}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-[10px] text-[var(--color-accent)] hover:text-[var(--text-primary)] transition-colors truncate"
-                                  title={p.txSignature}
-                                >
-                                  {p.txSignature.slice(0, 8)}…
-                                </a>
-                              )}
+                              <AdminPaymentReference payment={p} />
                             </div>
                           </td>
                         </tr>
@@ -3356,7 +3366,7 @@ export default function AdminPage() {
                                       {r.referred.username || r.referred.email}
                                     </div>
                                     <div className="text-[var(--text-muted)] truncate">
-                                      {r.referred.email} · {r.referred.tier} · {r.referred.emailVerified ? 'verified' : 'unverified'}
+                                      {r.referred.email} · {formatFeatureKey(r.referred.tier)} · {r.referred.emailVerified ? 'verified' : 'unverified'}
                                     </div>
                                     <div className="text-[10px] text-[var(--text-muted)]">
                                       {timeAgo(r.createdAt)}{r.signupIp ? ` · ${r.signupIp}` : ''}
@@ -3458,6 +3468,7 @@ export default function AdminPage() {
                               <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${p.status === 'confirmed' ? 'bg-emerald-500/10 text-emerald-400' : p.status === 'pending' ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400'}`}>{p.status}</span>
                             </div>
                             <div className="text-[var(--text-muted)]">{paymentAmount(p)} · {new Date(p.createdAt).toLocaleDateString()}</div>
+                            <AdminPaymentReference payment={p} />
                           </div>
                         ))}
                       </div>

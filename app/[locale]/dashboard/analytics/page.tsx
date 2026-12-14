@@ -5,6 +5,7 @@ import { useTranslations, useFormatter } from 'next-intl';
 import { motion } from 'framer-motion';
 import { Link } from '@/i18n/routing';
 import { useAuth } from '@/lib/auth-context';
+import { formatFeatureKey } from '@/lib/feature-labels';
 import { api } from '@/lib/api';
 import {
   BarChart3,
@@ -334,7 +335,7 @@ export default function AnalyticsPage() {
             </div>
             {!loading && aiCredits && (
               <span className="inline-flex items-center rounded-full border border-[var(--border-default)] px-2.5 py-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                {aiCredits.tier.replace('_', ' ')}
+                {formatFeatureKey(aiCredits.tier)}
               </span>
             )}
           </div>
