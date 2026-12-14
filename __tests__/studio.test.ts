@@ -35,16 +35,14 @@ describe("Studio saved media", () => {
     ).toBe("x-ai/grok-imagine-image-quality");
     expect(savedGenerationModel("media/suno_audio")).toBe("suno_audio");
   });
-  it("uses the server catalog and preserves compatibility with older APIs", () => {
+  it("uses the server catalog and blocks retired fallback tools", () => {
     const tool = {
       id: "seedance_video",
       label: "Seedance",
       configured: true,
       estimatedAiCredits: 300,
     };
-    expect(generationModels({ tools: [tool] })).toEqual([
-      { ...tool, kind: "video", default: true },
-    ]);
+    expect(generationModels({ tools: [tool] })).toEqual([]);
     expect(generationModels({ tools: [tool], models: [] })).toEqual([]);
     expect(
       generationModels({ tools: [{ ...tool, id: "google_search" }] }),
