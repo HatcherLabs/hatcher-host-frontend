@@ -1,6 +1,6 @@
 'use client';
 
-import { FoundersOffer } from "@/components/billing/FoundersOffer";
+import { FoundersOffer, hasFoundersOffer } from "@/components/billing/FoundersOffer";
 import { paymentAmount } from '@/lib/payment-display';
 
 import { CostExplainer } from '@/components/billing/CostExplainer';
@@ -1014,7 +1014,7 @@ export default function BillingPage() {
       }
       void api.getTiersCatalog().then(res => {
         if (openedPurchase.current !== tierKey) return;
-        if (!res.success || !res.data.foundersAnnual?.remaining) {
+        if (!res.success || !hasFoundersOffer(res.data.foundersAnnual)) {
           setPurchaseNotice('Founders Annual is currently unavailable.');
           return;
         }

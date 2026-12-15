@@ -1304,7 +1304,7 @@ export const api = {
         usdPrice: number;
         description?: string;
       }>;
-      foundersAnnual?: { maxSlots: number; remaining: number; endsAt: string } | null;
+      foundersAnnual?: { availability: "limited" | "almost_sold_out"; endsAt: string } | null;
       founding: { maxSlots: number; taken: number; remaining: number };
     }>("/features"),
 
