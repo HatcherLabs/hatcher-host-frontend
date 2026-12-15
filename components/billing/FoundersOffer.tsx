@@ -15,7 +15,11 @@ const credits = plan.aiCreditsMonthly.toLocaleString("en-US");
 const price = plan.usdPrice;
 const discounted = price * 0.9;
 
-type Offer = { remaining: number; maxSlots: number; endsAt: string };
+// Accept the previous catalog during rolling deploys.
+type Offer = { endsAt: string } & ({ availability: "limited" | "almost_sold_out" } | { remaining: number });
+export function hasFoundersOffer(offer?: Offer | null): offer is Offer {
+  return !!offer && ("remaining" in offer ? offer.remaining > 0 : offer.availability === "limited" || offer.availability === "almost_sold_out");
+}
 export function useFoundersOffer() {
   const [offer, setOffer] = useState<Offer | null>(null);
   useEffect(() => {
@@ -59,7 +63,7 @@ export function FoundersOffer({ inline = false, onBuy }: { inline?: boolean; onB
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [offer]);
-  if (!offer || !offer.remaining || ["business", "founding_member", "founders_annual", "banned"].includes(user?.tier ?? "")) return null;
+  if (!hasFoundersOffer(offer) || ["business", "founding_member", "founders_annual", "banned"].includes(user?.tier ?? "")) return null;
   const seconds = Math.floor((Date.parse(offer.endsAt) - (now || Date.now())) / 1000);
   if (seconds <= 0) return null;
   const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
@@ -82,7 +86,7 @@ export function FoundersOffer({ inline = false, onBuy }: { inline?: boolean; onB
         <ul>{[`${plan.includedAgents} AI agents with 24/7 hosting`, `${credits} AI Credits per month`, "Priority support"].map(item =>
           <li key={item}><Check size={16}/> {item}</li>)}</ul>
         <p>12 allocations. Unused monthly credits expire. One pass per account. No automatic renewal.</p>
-        <div className={styles.stock}><strong>{offer.remaining} of {offer.maxSlots} available</strong><span>{Math.floor(seconds / 86400)}d {clock}</span></div>
+        <div className={styles.stock}><strong>{"availability" in offer && offer.availability === "almost_sold_out" ? "Almost sold out" : "Limited spots"}</strong><span>{Math.floor(seconds / 86400)}d {clock}</span></div>
         <p>Ends Dec 31, 2026 at 23:59 UTC or when sold out.</p>
         {onBuy ? <button className={styles.cta} onClick={() => { dialog.current?.close(); onBuy(); }}>Choose payment <ArrowRight size={17}/></button>
           : <Link className={styles.cta} href={isAuthenticated ? purchase : loginHrefForReturn(purchase)}>{isAuthenticated ? "Get Founders Annual" : "Sign in to get the pass"} <ArrowRight size={17}/></Link>}
