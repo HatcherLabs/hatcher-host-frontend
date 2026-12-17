@@ -13,13 +13,6 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-function upstreamRpc(usePaidRpc: boolean): string {
-  if (usePaidRpc) {
-    return paidSolanaRpcUrl() || publicSolanaRpcUrl();
-  }
-  return publicSolanaRpcUrl();
-}
-
 const MAX_BODY_BYTES = 512 * 1024;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const READ_RATE_LIMIT_MAX = 120;
@@ -118,11 +111,14 @@ const basicReads = new Set([
   'getLatestBlockhash', 'getMinimumBalanceForRentExemption', 'getSignatureStatuses',
   'getTokenAccountBalance', 'getTokenAccountsByOwner',
 ]);
+let heliusRetryAt = 0;
+const mainnet = 'https://api.mainnet-beta.solana.com/';
+const alternate = 'https://solana-rpc.publicnode.com/';
 let day = -1;
 let used = 0;
 function browserReadBudget(method: string, ip: string) {
   if (process.env.HATCHER_RPC_BOUNDED_READS !== '1' || !process.env.HELIUS_API_KEY
-    || publicSolanaRpcUrl() !== 'https://api.mainnet-beta.solana.com/'
+    || Date.now() < heliusRetryAt || publicSolanaRpcUrl() !== mainnet
     || !basicReads.has(method)) return false;
   const today = Math.floor(Date.now() / 86_400_000);
   if (today !== day) { day = today; used = 0; }
@@ -133,13 +129,18 @@ function browserReadBudget(method: string, ip: string) {
 }
 
 async function forward(body: string, method: string, paid: boolean, read: boolean, id: unknown): Promise<RpcReply> {
-  const sources = paid && read ? [true, false] : [paid];
-  for (const usePaid of sources) {
-    const provider = usePaid ? 'paid' : 'public';
-    const fallback = usePaid && read;
-    const signal = AbortSignal.timeout(fallback ? 4_000 : 12_000);
+  const primary = paid ? paidSolanaRpcUrl() : null;
+  const publicUrl = publicSolanaRpcUrl();
+  // Never send a signed transaction, simulation, batch or non-mainnet call to another RPC.
+  const failover = read && publicUrl === mainnet && process.env.HATCHER_RPC_BOUNDED_READS === '1';
+  const sources = [{ url: primary || publicUrl, provider: primary ? 'paid' : 'public' }];
+  if (failover && primary && primary !== publicUrl) sources.push({ url: publicUrl, provider: 'public' });
+  if (failover && primary !== alternate) sources.push({ url: alternate, provider: 'publicnode' });
+  for (const [index, { url, provider }] of sources.entries()) {
+    const fallback = index + 1 < sources.length;
+    const signal = AbortSignal.timeout(failover ? 4_000 : 12_000);
     try {
-      const response = await fetch(upstreamRpc(usePaid), {
+      const response = await fetch(url, {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body, cache: 'no-store', signal, redirect: 'error',
       });
@@ -150,24 +151,31 @@ async function forward(body: string, method: string, paid: boolean, read: boolea
         if (value && typeof value === 'object' && !Array.isArray(value)) json = value;
       } catch { /* Handled below without exposing upstream details. */ }
       const code = (json?.error as { code?: number } | undefined)?.code;
-      const transient = response.status === 429 || response.status >= 500
+      const message = (json?.error as { message?: unknown } | undefined)?.message;
+      const quota = response.status === 429 || code === -32429 || code === 429
+        || (typeof message === 'string' && /rate limit|quota|max usage|credits? exhausted/i.test(message));
+      const transient = quota || response.status >= 500
         || response.status === 401 || response.status === 403 || response.status === 408
-        || code === -32005 || code === -32429 || code === 429;
+        || code === -32005;
       const invalid = read && (!json || json.id !== id || !('result' in json || 'error' in json));
       if (!response.ok || transient || invalid) {
         console.warn('[solana-rpc]', provider, method, response.status, typeof code === 'number' ? code : '-');
-        if (fallback && (transient || invalid)) continue;
+        if (fallback && (transient || invalid)) {
+          if (provider === 'paid') heliusRetryAt = Date.now() + (quota ? 300_000 : 30_000);
+          continue;
+        }
       }
       if (!response.ok || invalid || !text) {
         const status = response.ok ? 502 : response.status;
         return rpcFailure(id, status);
       }
-      if (read && usePaid && !json?.error && method === 'getSignatureStatuses') {
-        console.info('[solana-rpc] paid signature status read completed');
+      if (read && !json?.error && (index > 0 || method === 'getSignatureStatuses')) {
+        console.info('[solana-rpc]', provider, method, index > 0 ? 'recovered' : 'ok');
       }
       return { status: response.status, text, json };
     } catch {
       console.warn('[solana-rpc]', provider, method, signal.aborted ? 'timeout' : 'transport');
+      if (fallback && provider === 'paid') heliusRetryAt = Date.now() + 30_000;
       if (!fallback) return rpcFailure(id, signal.aborted ? 504 : 502);
     }
   }

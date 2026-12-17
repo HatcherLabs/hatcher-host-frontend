@@ -33,6 +33,11 @@ describe('Solana RPC proxy', () => {
       .mockResolvedValueOnce(Response.json({ jsonrpc: '2.0', id: 3, result: 11 }));
     expect((await (await invoke('getBlockHeight', 3)).json()).result).toBe(11);
     expect(upstream.mock.calls[1][0]).toBe('https://api.mainnet-beta.solana.com/');
+    upstream.mockResolvedValueOnce(new Response('busy', { status: 429 }))
+      .mockResolvedValueOnce(Response.json({ jsonrpc: '2.0', id: 5, result: 12 }));
+    expect((await (await invoke('getBlockHeight', 5)).json()).result).toBe(12);
+    expect(upstream.mock.calls[2][0]).toBe('https://api.mainnet-beta.solana.com/');
+    expect(upstream.mock.calls[3][0]).toBe('https://solana-rpc.publicnode.com/');
   });
   it('does not repeat ambiguous writes or forward provider secrets', async () => {
     vi.stubEnv('SOLANA_RPC_PROXY_TOKEN', 'fixture');
