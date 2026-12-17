@@ -25,6 +25,7 @@ import {
   Bot,
   BrainCircuit,
   Landmark,
+  Layers,
 } from 'lucide-react';
 import type { Tab } from './AgentContext';
 import { STATUS_STYLES, useAgentContext } from './AgentContext';
@@ -76,7 +77,7 @@ function iconForTab(tab: Tab): React.ReactNode {
     sessions: <MessageSquare size={16} />,
     knowledge: <BookOpen size={16} />,
     wallet: <Wallet size={16} />,
-    robinhood: <Landmark size={16} />,
+    providers: <Layers size={16} />,
     agentpit: <Landmark size={16} />,
     files: <FolderOpen size={16} />,
     schedules: <Clock size={16} />,
@@ -283,7 +284,7 @@ export const AgentSidebar = memo(function AgentSidebar({ agent, agents, agentsLo
   const simpleEntry = usePathname().startsWith('/agents/');
   const tSidebar = useTranslations('dashboard.agentDetail.sidebar');
   const easyLabels: Partial<Record<Tab, string>> = {
-    overview: ts('overview'), mail: ts('mail'), robinhood: ts('robinhood'), integrations: ts('connections'),
+    overview: ts('overview'), mail: ts('mail'), integrations: ts('connections'),
   };
   const allTabs = getTabs(agent.framework, tTabs).map((item) => viewMode === 'easy'
     ? { ...item, label: easyLabels[item.id] ?? item.label }

@@ -120,3 +120,34 @@ test('the agent list keeps search usable and extra filters closed initially', as
   await filters.locator('summary').click();
   await expect(page.getByLabel('Framework filter')).toBeVisible();
 });
+
+test('wallet and providers are separate and legacy links open the correct surface', async ({ page }) => {
+  const agent = `/dashboard/agent/${previewAgent.id}`;
+  const requests: string[] = [];
+  page.on('request', req => requests.push(new URL(req.url()).pathname));
+  await page.route('**/agents/*/wallets', route => route.fulfill({ json: {
+    success: true, data: {
+      networks: [{
+        id: 'robinhood', label: 'Robinhood Chain', address: '0x0000000000000000000000000000000000000001',
+        status: 'wallet-ready', chainType: 'evm', chainId: '4663', tokenBalances: [],
+        nativeBalance: { symbol: 'ETH', formatted: '1.23', raw: '1230000000000000000', decimals: 18 },
+      }],
+      runtime: { transactionNetworks: [], notes: [] },
+    },
+  } }));
+  await page.goto(agent + '?tab=robinhood');
+  await expect(page.getByRole('heading', { name: 'Robinhood Chain wallet' })).toBeVisible();
+  await expect(page.getByText(/1\.23/).first()).toBeVisible();
+  await expect(page.getByText(/BOT Chain|Equifold|Launch token/i)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Providers', exact: true }).first().click();
+  await expect(page.getByText('Provider integrations')).toBeVisible();
+  await expect(page.locator('select option[value="virtuals"]')).toHaveCount(0);
+  for (const id of ['metaplex', 'xona', 'mpp32']) {
+    await expect(page.locator(`select option[value="${id}"]`)).toHaveCount(1);
+  }
+  await page.goto(agent + '?tab=wallet&walletSection=providers&walletProvider=mpp32');
+  await expect(page.locator('select:has(option[value="mpp32"])')).toHaveValue('mpp32');
+  await page.getByRole('button', { name: 'Wallet', exact: true }).first().click();
+  await expect(page.getByText('Managed wallets')).toBeVisible();
+  expect(requests.filter(path => /\/(robinhood|virtuals)(\/|$)/.test(path))).toEqual([]);
+});

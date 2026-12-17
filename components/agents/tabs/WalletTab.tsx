@@ -44,7 +44,6 @@ import { buildFallbackPassport, shortAddress } from '@/lib/agent-passport';
 import { XonaPartnerResourcesPanel } from './XonaPartnerResourcesPanel';
 import { Mpp32WalletPanel } from './Mpp32WalletPanel';
 import { MetaplexWalletPanel } from './MetaplexWalletPanel';
-import { VirtualsWalletPanel } from './VirtualsWalletPanel';
 import { SolanaHoldings } from './SolanaHoldings';
 
 interface ReputationState {
@@ -64,12 +63,12 @@ interface ReputationState {
 }
 
 type WalletPanel = 'passport' | AgentPassportNetworkId;
-type WalletSection = 'overview' | 'networks' | 'providers' | 'security';
-type ProviderPanelId = 'xona' | 'mpp32' | 'metaplex' | 'virtuals';
+type WalletSection = 'overview' | 'networks' | 'security';
+type ProviderPanelId = 'xona' | 'mpp32' | 'metaplex';
 type AgentRuntime = 'hermes' | 'openclaw' | (string & {});
 
-const TAB_ORDER: WalletPanel[] = ['passport', 'skale', 'solana', 'base', 'cyberia', 'botchain'];
-const NETWORK_ORDER: AgentPassportNetworkId[] = ['skale', 'solana', 'base', 'cyberia', 'botchain'];
+const TAB_ORDER: WalletPanel[] = ['passport', 'skale', 'solana', 'base', 'cyberia', 'robinhood'];
+const NETWORK_ORDER: AgentPassportNetworkId[] = ['skale', 'solana', 'base', 'cyberia', 'robinhood'];
 const WALLET_SECTIONS: ReadonlyArray<{
   id: WalletSection;
   label: string;
@@ -77,8 +76,7 @@ const WALLET_SECTIONS: ReadonlyArray<{
   icon: ReactNode;
 }> = [
   { id: 'overview', label: 'Overview', description: 'Identity, balances, and readiness.', icon: <Fingerprint size={14} /> },
-  { id: 'networks', label: 'Networks', description: 'SKALE, Solana, Base, Cyberia, and BOT Chain wallets.', icon: <Layers3 size={14} /> },
-  { id: 'providers', label: 'Providers', description: 'Partner rails and runtime tools.', icon: <Zap size={14} /> },
+  { id: 'networks', label: 'Networks', description: 'SKALE, Solana, Base, Cyberia, and Robinhood Chain wallets.', icon: <Layers3 size={14} /> },
   { id: 'security', label: 'Security', description: 'Runtime access and key export.', icon: <Key size={14} /> },
 ];
 
@@ -88,12 +86,8 @@ const SOLANA_PROVIDERS: ReadonlyArray<{ id: ProviderPanelId; label: string; desc
   { id: 'mpp32', label: 'MPP32', description: 'Signed AGTP intelligence and x402 settlement.', network: 'Solana' },
 ];
 
-const BASE_PROVIDERS: ReadonlyArray<{ id: ProviderPanelId; label: string; description: string; network: 'Base' }> = [
-  { id: 'virtuals', label: 'Virtuals', description: 'Hire Virtuals agents and publish Hatcher services.', network: 'Base' },
-];
-
 export function getProviderSelectorOptions() {
-  return [...SOLANA_PROVIDERS, ...BASE_PROVIDERS];
+  return [...SOLANA_PROVIDERS];
 }
 
 function labelForPanel(panel: WalletPanel): string {
@@ -101,7 +95,6 @@ function labelForPanel(panel: WalletPanel): string {
   if (panel === 'skale') return 'SKALE';
   if (panel === 'solana') return 'Solana';
   if (panel === 'cyberia') return 'Cyberia';
-  if (panel === 'botchain') return 'BOT Chain';
   if (panel === 'robinhood') return 'Robinhood Chain';
   return 'Base';
 }
@@ -111,12 +104,11 @@ function iconForPanel(panel: WalletPanel) {
   if (panel === 'skale') return <ShieldCheck size={14} />;
   if (panel === 'solana') return <Zap size={14} />;
   if (panel === 'cyberia') return <CircleDot size={14} />;
-  if (panel === 'botchain') return <CircleDot size={14} />;
   return <Layers3 size={14} />;
 }
 
 function providersForRuntime(_runtime: AgentRuntime | null | undefined) {
-  return [...SOLANA_PROVIDERS, ...BASE_PROVIDERS];
+  return [...SOLANA_PROVIDERS];
 }
 
 export function getProviderPanelIdsForWallet(
@@ -124,7 +116,6 @@ export function getProviderPanelIdsForWallet(
   _runtime: AgentRuntime | null | undefined = 'hermes',
 ): ProviderPanelId[] {
   if (networkId === 'solana') return SOLANA_PROVIDERS.map((provider) => provider.id);
-  if (networkId === 'base') return BASE_PROVIDERS.map((provider) => provider.id);
   return [];
 }
 
@@ -133,6 +124,7 @@ function providerIds(runtime: AgentRuntime | null | undefined = 'hermes'): Provi
 }
 
 export function getInitialWalletSectionFromSearch(search: string): WalletSection {
+  if (new URLSearchParams(search).get('tab') === 'robinhood') return 'networks';
   const requested = new URLSearchParams(search).get('walletSection');
   return WALLET_SECTIONS.some((section) => section.id === requested) ? requested as WalletSection : 'overview';
 }
@@ -148,6 +140,7 @@ export function getInitialWalletProviderFromSearch(
 
 function readInitialWalletPanel(): WalletPanel {
   if (typeof window === 'undefined') return 'passport';
+  if (new URLSearchParams(window.location.search).get('tab') === 'robinhood') return 'robinhood';
   const requested = new URLSearchParams(window.location.search).get('wallet');
   return TAB_ORDER.includes(requested as WalletPanel) ? (requested as WalletPanel) : 'passport';
 }
@@ -198,8 +191,7 @@ function walletEnvFor(id: AgentPassportNetworkId): { walletEnvVar: string; priva
   if (id === 'skale') return { walletEnvVar: 'SKALE_WALLET_ADDRESS', privateKeyEnvVar: 'SKALE_PRIVATE_KEY' };
   if (id === 'base') return { walletEnvVar: 'BASE_WALLET_ADDRESS', privateKeyEnvVar: 'BASE_PRIVATE_KEY' };
   if (id === 'cyberia') return { walletEnvVar: 'CYBERIA_WALLET_ADDRESS', privateKeyEnvVar: 'CYBERIA_PRIVATE_KEY' };
-  if (id === 'botchain') return { walletEnvVar: 'BOTCHAIN_WALLET_ADDRESS', privateKeyEnvVar: 'BOTCHAIN_PRIVATE_KEY' };
-  if (id === 'robinhood') return { walletEnvVar: 'ROBINHOOD_WALLET_ADDRESS', privateKeyEnvVar: 'ROBINHOOD_PRIVATE_KEY' };
+  if (id === 'robinhood') return { walletEnvVar: 'ROBINHOOD_WALLET_ADDRESS', privateKeyEnvVar: '' };
   return { walletEnvVar: 'SOLANA_WALLET_ADDRESS', privateKeyEnvVar: 'SOLANA_PRIVATE_KEY' };
 }
 
@@ -217,7 +209,7 @@ function fallbackWalletNetwork(network: AgentPassportNetwork): AgentWalletNetwor
     sharedWalletWith: network.sharedWalletWith,
     walletEnvVar: env.walletEnvVar,
     privateKeyEnvVar: env.privateKeyEnvVar,
-    canSign: !!network.walletAddress,
+    canSign: network.id !== 'robinhood' && !!network.walletAddress,
     nativeBalance: null,
     tokenBalances: [],
     balanceError: null,
@@ -244,9 +236,6 @@ export function WalletTab() {
     typeof window === 'undefined' ? 'overview' : getInitialWalletSectionFromSearch(window.location.search)
   ));
   const [activePanel, setActivePanelRaw] = useState<WalletPanel>(() => readInitialWalletPanel());
-  const [activeProvider, setActiveProvider] = useState<ProviderPanelId>(() => (
-    typeof window === 'undefined' ? 'xona' : getInitialWalletProviderFromSearch(window.location.search, agent.framework)
-  ));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
@@ -280,6 +269,8 @@ export function WalletTab() {
     setActivePanelRaw(panel);
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
+    url.searchParams.set('tab', 'wallet');
+    url.searchParams.set('walletSection', 'networks');
     url.searchParams.set('wallet', panel);
     window.history.replaceState({}, '', `${url.pathname}${url.search}`);
   }, []);
@@ -491,7 +482,7 @@ export function WalletTab() {
             <div className="min-w-0">
               <div className="text-[11px] font-semibold text-[var(--text-muted)]">Managed wallets</div>
               <h2 className="mt-1 text-xl font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-                Runtime credentials and provider access
+                Networks and wallet access
               </h2>
               <button
                 type="button"
@@ -512,7 +503,7 @@ export function WalletTab() {
           </button>
         </div>
 
-        <div className="mt-5 grid gap-2 md:grid-cols-4">
+        <div className="mt-5 grid gap-2 md:grid-cols-3">
           {WALLET_SECTIONS.map((section) => (
             <button
               key={section.id}
@@ -579,14 +570,6 @@ export function WalletTab() {
             <WalletSurface className="p-6 text-sm text-[var(--text-muted)]">Wallet not provisioned yet.</WalletSurface>
           )}
         </div>
-      ) : activeSection === 'providers' ? (
-        <ProviderIntegrationsPanel
-          agentId={agent.id}
-          runtime={agent.framework}
-          solanaWallet={networkById.get('solana')?.address}
-          activeProvider={activeProvider}
-          onProviderChange={setActiveProvider}
-        />
       ) : activeSection === 'security' ? (
         <RuntimeAccessPanel
           networks={networks}
@@ -651,7 +634,7 @@ function PassportPanel({
   onOpenNetwork: (panel: WalletPanel) => void;
 }) {
   const transactionNetworks =
-    wallets?.runtime.transactionNetworks ?? networks.filter((network) => network.canSign).map((network) => network.id);
+    wallets?.runtime.transactionNetworks.filter(id => NETWORK_ORDER.includes(id) && id !== 'robinhood') ?? networks.filter((network) => network.canSign).map((network) => network.id);
   const readyNetworks = networks.filter((network) => !!network.address).length;
 
   return (
@@ -664,7 +647,7 @@ function PassportPanel({
             </div>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">{passport.agent.name}</h3>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--text-muted)]">
-              SKALE anchors identity and reputation. Solana, Base, Cyberia, and BOT Chain credentials are available to the runtime for
+              SKALE anchors identity and reputation. Solana, Base, and Cyberia credentials are available to the runtime for
               approved provider workflows and scoped signing.
             </p>
           </div>
@@ -744,7 +727,7 @@ function PassportPanel({
         </div>
         <div className="grid gap-3">
           <ReadinessRow label="Identity anchor" value={networkByLabel(networks, 'skale')?.address ? 'Configured' : 'Pending'} />
-          <ReadinessRow label="Provider networks" value={transactionNetworks.length > 0 ? transactionNetworks.join(', ') : 'None'} />
+          <ReadinessRow label="Signing networks" value={transactionNetworks.length > 0 ? transactionNetworks.join(', ') : 'None'} />
           <ReadinessRow label="Passport file" value={passport.links.passport ? 'Available' : 'Generated on demand'} />
         </div>
         <div className="mt-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
@@ -820,6 +803,23 @@ function NetworkSelector({
   );
 }
 
+export function ProvidersTab() {
+  const { agent } = useAgentContext();
+  const [activeProvider, setActiveProvider] = useState<ProviderPanelId>(() => (
+    typeof window === 'undefined' ? 'xona' : getInitialWalletProviderFromSearch(window.location.search, agent.framework)
+  ));
+  return (
+    <div className="space-y-5 p-4 sm:p-6">
+      <ProviderIntegrationsPanel
+        agentId={agent.id}
+        runtime={agent.framework}
+        activeProvider={activeProvider}
+        onProviderChange={setActiveProvider}
+      />
+    </div>
+  );
+}
+
 function ProviderIntegrationsPanel({
   agentId,
   runtime,
@@ -884,8 +884,6 @@ function ProviderPanel({ provider, agentId, solanaWallet }: { provider: Provider
       return <Mpp32WalletPanel agentId={agentId} />;
     case 'metaplex':
       return <MetaplexWalletPanel agentId={agentId} solanaWallet={solanaWallet} />;
-    case 'virtuals':
-      return <VirtualsWalletPanel agentId={agentId} />;
     default:
       return null;
   }
@@ -903,7 +901,7 @@ function RuntimeAccessPanel({
   onViewPrivateKey: (network: AgentWalletNetworkBalance) => void;
 }) {
   const transactionNetworks =
-    wallets?.runtime.transactionNetworks ?? networks.filter((network) => network.canSign).map((network) => network.id);
+    wallets?.runtime.transactionNetworks.filter(id => NETWORK_ORDER.includes(id) && id !== 'robinhood') ?? networks.filter((network) => network.canSign).map((network) => network.id);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_0.9fr]">
@@ -956,7 +954,7 @@ function RuntimeAccessPanel({
           prompts, and third-party tools.
         </p>
         <div className="mt-5 grid gap-2">
-          {networks.map((network) => (
+          {networks.filter(network => network.id !== 'robinhood').map((network) => (
             <button
               key={network.id}
               type="button"
@@ -1015,6 +1013,8 @@ function ChainWalletPanel({
             <p className="mt-1 text-xs text-[var(--text-muted)]">
               {isSkale
                 ? 'SKALE stores the Hatcher agent identity and reputation anchor.'
+                : network.id === 'robinhood'
+                ? 'Receive ETH and check your smart wallet balance on Robinhood Chain.'
                 : 'Available to the agent runtime for approved provider workflows and scoped signing.'}
             </p>
           </div>

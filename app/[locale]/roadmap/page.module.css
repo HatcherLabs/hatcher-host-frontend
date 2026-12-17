@@ -994,11 +994,6 @@
   border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-.tag_equifold {
-  color: var(--text-secondary);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-}
 
 .phaseSection {
   padding: 0;

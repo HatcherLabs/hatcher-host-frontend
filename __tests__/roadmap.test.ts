@@ -23,7 +23,6 @@ describe('roadmap content', () => {
   it('surfaces the latest releases', () => {
     expect(latestReleases.map((release) => release.id)).toEqual([
       'automation-center',
-      'bot-chain',
       'neural-mesh',
       'embeddable-agents',
     ]);
@@ -63,16 +62,16 @@ describe('roadmap content', () => {
     expect(roadmapCopy).toContain('Mission Control');
     expect(roadmapCopy).toContain('HATCHER staking');
     expect(roadmapCopy).toContain('App Store');
-    expect(roadmapCopy).toContain('EquiFold');
+    expect(roadmapCopy).not.toContain('EquiFold');
     expect(roadmapCopy).toContain('Inference');
-    expect(roadmapCopy).toContain('BOT Chain');
+    expect(roadmapCopy).not.toContain('BOT Chain');
     expect(roadmapCopy).toContain('Neural Mesh');
   });
 
-  it('keeps token utility on both rails visible', () => {
+  it('keeps only Hatcher utility visible', () => {
     const tagged = phases.flatMap((phase) => phase.items).flatMap((item) => item.tags ?? []);
     expect(tagged).toContain('hatcher');
-    expect(tagged).toContain('equifold');
+    expect(tagged).not.toContain('equifold');
   });
 
   it('removes stale launch-era promises and uses semantic page landmarks', () => {

@@ -16,7 +16,6 @@ export const LANDING_CHAINS = [
   { key: 'base', label: 'Base', color: '#4169e1', href: 'https://base.org' },
   { key: 'cyberia', label: 'Cyberia', color: '#b6ff3b', href: 'https://cyberia.church' },
   { key: 'robinhood', label: 'Robinhood Chain', color: '#00c805', href: 'https://docs.robinhood.com/chain/' },
-  { key: 'botchain', label: 'BOT Chain', color: '#ff7a1a', href: 'https://www.botchain.ai/en' },
 ];
 
 export function SectionEcosystem() {

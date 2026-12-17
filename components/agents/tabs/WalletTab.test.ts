@@ -36,7 +36,7 @@ describe('Wallet tab integration placement', () => {
   it('deep-links to the Metaplex provider panel', () => {
     const search = '?tab=wallet&walletSection=providers&walletProvider=metaplex';
 
-    expect(getInitialWalletSectionFromSearch(search)).toBe('providers');
+    expect(getInitialWalletSectionFromSearch(search)).toBe('overview');
     expect(getInitialWalletProviderFromSearch(search)).toBe('metaplex');
   });
 
@@ -89,11 +89,7 @@ describe('Wallet tab integration placement', () => {
   });
 
   it('builds compact provider selector options for the top picker', () => {
-    expect(getProviderSelectorOptions()).toContainEqual({
-      id: 'virtuals',
-      label: 'Virtuals',
-      network: 'Base',
-      description: 'Hire Virtuals agents and publish Hatcher services.',
-    });
+    expect(getProviderSelectorOptions().map(p => p.id)).toEqual(['metaplex', 'xona', 'mpp32']);
+    expect(getInitialWalletSectionFromSearch('?tab=robinhood')).toBe('networks');
   });
 });

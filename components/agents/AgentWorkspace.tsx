@@ -205,8 +205,8 @@ const WalletTab = dynamic(
   { loading: () => <TabSkeleton /> },
 );
 
-const RobinhoodTab = dynamic(
-  () => import('@/components/agents/tabs/RobinhoodTab').then(mod => ({ default: mod.RobinhoodTab })),
+const ProvidersTab = dynamic(
+  () => import('@/components/agents/tabs/WalletTab').then(mod => ({ default: mod.ProvidersTab })),
   { loading: () => <TabSkeleton /> },
 );
 
@@ -243,12 +243,14 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const statusPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const validTabs: Tab[] = ['backups','overview','config','integrations','connectors','skills','plugins','files','logs','terminal','dev','memory','sessions','knowledge','schedules','chat','mail','stats','wallet','robinhood','agentpit'];
+  const validTabs: Tab[] = ['backups','overview','config','integrations','connectors','skills','plugins','files','logs','terminal','dev','memory','sessions','knowledge','schedules','chat','mail','stats','wallet','providers','agentpit'];
   // 'skills' kept in validTabs for backwards compat (deep links), but redirects to plugins tab
   const searchParams = useSearchParams();
   const rawTab = searchParams.get('tab');
   const normalizeTab = (t: string | null): Tab => {
     if (!t) return 'overview';
+    if (t === 'robinhood') return 'wallet';
+    if (t === 'wallet' && searchParams.get('walletSection') === 'providers') return 'providers';
     if (t === 'workspace') return 'files';
     return validTabs.includes(t as Tab) ? (t as Tab) : 'overview';
   };
@@ -264,6 +266,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
     setTabRaw(t);
     const url = new URL(window.location.href);
     url.searchParams.set('tab', t);
+    if (url.searchParams.get('walletSection') === 'providers') url.searchParams.delete('walletSection');
     window.history.replaceState({}, '', url.pathname + url.search);
   }, [embedded, id, router]);
   const setViewMode = useCallback((mode: 'easy' | 'advanced') => {
@@ -1986,7 +1989,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
               {tab === 'dev' && <DevTab />}
               {tab === 'knowledge' && <KnowledgeTab />}
               {tab === 'wallet' && <WalletTab />}
-              {tab === 'robinhood' && <RobinhoodTab />}
+              {tab === 'providers' && <ProvidersTab />}
               {tab === 'stats' && <StatsTab />}
               {tab === 'schedules' && (
                 agent?.framework === 'ironclaw' ? <IronClawAutomationsTab /> : <SchedulesTab />

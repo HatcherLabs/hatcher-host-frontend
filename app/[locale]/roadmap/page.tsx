@@ -24,7 +24,7 @@ function pageMetadata(): Metadata {
   return {
     title: 'Roadmap — Hatcher',
     description:
-      'What is live on Hatcher, what ships next, and the longer-term bets — from the public inference API to the EquiFold agent economy.',
+      'What is live on Hatcher, what ships next, and the longer-term bets.',
   };
 }
 
@@ -37,7 +37,6 @@ const ICONS: Partial<Record<RoadmapIcon, LucideIcon>> = {
 
 const TAG_LABEL: Record<RoadmapTag, string> = {
   hatcher: 'HATCHER',
-  equifold: '× EQUIFOLD',
 };
 
 const STATUS_CLASS = {
@@ -133,9 +132,6 @@ export default async function RoadmapPage() {
               <span className={`${styles.tag} ${styles.tag_hatcher}`}>HATCHER</span>
               marks features that add utility to the HATCHER token — staking, burns,
               and AI Credit top-ups.
-              <span className={`${styles.tag} ${styles.tag_equifold}`}>× EQUIFOLD</span>
-              marks the growing bridge to our EquiFold launchpad, where launchpad
-              services run on EQUI.
             </p>
           </div>
         </section>

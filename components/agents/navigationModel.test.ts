@@ -31,7 +31,8 @@ describe('agent navigation model', () => {
       'mail',
       'integrations',
       'plugins',
-      'robinhood',
+      'wallet',
+      'providers',
       'agentpit',
     ]);
   });
@@ -43,7 +44,7 @@ describe('agent navigation model', () => {
     expect(easyTabs).toContain('integrations');
     expect(easyTabs).not.toContain('terminal');
     expect(easyTabs).not.toContain('logs');
-    expect(easyTabs).not.toContain('wallet');
+    expect(easyTabs).toContain('wallet');
     expect(easyTabs).not.toContain('dev');
     expect(easyTabs).not.toContain('workflows');
   });
@@ -62,14 +63,14 @@ describe('agent navigation model', () => {
     expect(easyTabs).not.toContain('connectors');
   });
 
-  it('exposes Robinhood as an asset workspace in both modes', () => {
+  it('exposes Providers as an asset workspace in both modes', () => {
     for (const mode of ['easy', 'advanced'] as const) {
-      const robinhoodTab = buildAgentNavigationTabs('hermes', labelFor, mode)
-        .find((tab) => tab.id === 'robinhood');
+      const providersTab = buildAgentNavigationTabs('hermes', labelFor, mode)
+        .find((tab) => tab.id === 'providers');
 
-      expect(robinhoodTab).toMatchObject({
-        id: 'robinhood',
-        label: 'robinhood',
+      expect(providersTab).toMatchObject({
+        id: 'providers',
+        label: 'providers',
         group: 'assets',
       });
     }
@@ -90,7 +91,7 @@ describe('agent navigation model', () => {
       'knowledge',
       'plugins',
       'wallet',
-      'robinhood',
+      'providers',
       'agentpit',
       'files',
       'backups',

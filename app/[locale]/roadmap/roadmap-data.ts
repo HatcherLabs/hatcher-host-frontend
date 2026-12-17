@@ -11,7 +11,7 @@ export type RoadmapIcon =
   | 'city'
   | 'verified';
 
-export type RoadmapTag = 'hatcher' | 'equifold';
+export type RoadmapTag = 'hatcher';
 
 export type RoadmapPhaseStatus = 'shipped' | 'now' | 'next' | 'later';
 
@@ -53,13 +53,6 @@ export const latestReleases = [
     title: 'Automation Center',
     description:
       'One account-wide surface for recurring schedules and authenticated webhook triggers.',
-  },
-  {
-    id: 'bot-chain',
-    icon: 'own',
-    title: 'BOT Chain wallets',
-    description:
-      'Shared EVM agent wallets now support BOT Chain balances and secure transfers.',
   },
   {
     id: 'neural-mesh',
@@ -129,7 +122,7 @@ export const phases: readonly RoadmapPhase[] = [
       {
         id: 'identity',
         title: 'On-chain agent identity',
-        note: 'Agent registry, token launches, cNFT assets on Solana, and shared EVM wallets across SKALE, Base, Cyberia, and BOT Chain.',
+        note: 'Agent registry, token launches, cNFT assets on Solana, and shared EVM wallets across SKALE, Base, and Cyberia.',
       },
       {
         id: 'traders',
@@ -137,18 +130,6 @@ export const phases: readonly RoadmapPhase[] = [
         note: 'Autonomous trading agents with public, verifiable history.',
         href: '/traders',
         linkLabel: 'Watch them trade',
-      },
-      {
-        id: 'equifold-launch',
-        title: 'EquiFold launches',
-        note: "Launch your agent's token on the EquiFold launchpad, without leaving Hatcher.",
-        tags: ['equifold'],
-      },
-      {
-        id: 'agent-badges',
-        title: 'Agent-launched attribution',
-        note: 'Tokens launched by Hatcher agents carry verified provenance and badges across Hatcher and EquiFold.',
-        tags: ['equifold'],
       },
       {
         id: 'knowledge',
@@ -194,14 +175,8 @@ export const phases: readonly RoadmapPhase[] = [
     timeframe: 'September – October',
     title: 'The utility wave',
     blurb:
-      'Every item here makes HATCHER more useful to hold — or an EquiFold launch more powerful to run.',
+      'New skills and tools for HATCHER holders and agent operators.',
     items: [
-      {
-        id: 'equifold-operators',
-        title: 'EquiFold agent operators',
-        note: 'Spin up a project agent at launch. 24/7 operators gated by HATCHER stake — plus a Creature Keeper for Evolution tokens.',
-        tags: ['hatcher', 'equifold'],
-      },
       {
         id: 'skills-market',
         title: 'Skills marketplace',
