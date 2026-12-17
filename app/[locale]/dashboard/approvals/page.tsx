@@ -1,5 +1,7 @@
 'use client';
 
+import { HermesApprovals, useHermesApprovals } from '@/components/agents/HermesApprovals';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -432,6 +434,7 @@ export default function ActionApprovalsPage() {
     return () => { cancelled = true; };
   }, [agentId, isAuthenticated]);
 
+  const approvals = useHermesApprovals(isAuthenticated, agentId);
   const selectedAgentName = useMemo(
     () => agents.find((agent) => agent.id === agentId)?.name ?? 'All agents',
     [agentId, agents],
@@ -506,15 +509,16 @@ export default function ActionApprovalsPage() {
           <div>
             <span className={styles.eyebrow}>Owner safety control</span>
             <h1>Action approvals</h1>
-            <p>Review purchase, connector, and Hatcher Operator requests before execution.</p>
+            <p>Review live Hermes, purchase, connector, and Hatcher Operator requests before execution.</p>
           </div>
-          <button type="button" className={styles.refreshButton} onClick={() => void load()} disabled={busy !== null}>
+          <button type="button" className={styles.refreshButton} onClick={() => { approvals.refresh(); void load(); }} disabled={busy !== null}>
             <RefreshCw size={14} /> Refresh
           </button>
         </header>
 
+        <HermesApprovals {...approvals} />
         <section className={styles.summary} aria-label="Approval summary">
-          <div><span>Pending</span><strong>{inbox.summary.pending + operatorInbox.summary.pending + commerceInbox.summary.pending}</strong></div>
+          <div><span>Pending</span><strong>{approvals.prompts.length + inbox.summary.pending + operatorInbox.summary.pending + commerceInbox.summary.pending}</strong></div>
           <div><span>Active grants</span><strong>{inbox.summary.activeGrants}</strong></div>
           <div><span>Scope</span><strong>{selectedAgentName}</strong></div>
         </section>

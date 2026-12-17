@@ -1,0 +1,8 @@
+.panel { flex: 0 0 auto; max-height: 42dvh; overflow: auto; margin: 10px 12px; padding: 14px; background: var(--bg-base); border: 1px solid var(--border-line); border-radius: 12px; color: var(--text-primary); font-size: 13px; overflow-wrap: anywhere; }
+.panel p { margin: 6px 0; line-height: 1.5; }
+.panel article + article { border-top: 1px solid var(--border-line); margin-top: 16px; padding-top: 16px; }
+.panel pre { white-space: pre-wrap; unicode-bidi: isolate; overflow-wrap: anywhere; font-size: 12px; padding: 10px; background: rgba(128,128,128,.1); border-radius: 6px; }
+.panel button { background: transparent; color: inherit; border: 1px solid var(--border-line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.actions button:last-child { background: var(--text-primary); color: var(--bg-base); }
+.panel button:disabled { opacity: .55; cursor: wait; }

@@ -1,5 +1,7 @@
 'use client';
 
+import { HermesApprovals, useHermesApprovals } from '@/components/agents/HermesApprovals';
+
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
@@ -295,6 +297,8 @@ export function ChatTab({ compact = false }: { compact?: boolean }) {
   const voice = useVoice(agent.id, { preferGeneratedSpeech: voiceCallMode });
 
   // Reset extra-loaded window when switching agents
+  const approvals = useHermesApprovals(agent.framework === 'hermes', agent.id,
+    ctx.activeChatSessionId ?? 'default', sending ? 3500 : 20000);
   useEffect(() => { setExtraLoaded(0); }, [agent.id, ctx.activeChatSessionId]);
 
   // Scroll to bottom on initial load (show latest messages after refresh)
@@ -591,6 +595,7 @@ export function ChatTab({ compact = false }: { compact?: boolean }) {
             }}
           />
 
+          <HermesApprovals {...approvals} />
           <ChatErrorBar
             chatError={chatError}
             chatErrorType={chatErrorType}
