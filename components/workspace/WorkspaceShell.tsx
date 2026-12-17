@@ -1,7 +1,7 @@
 "use client";
 
 import { FoundersOffer } from "@/components/billing/FoundersOffer";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
@@ -286,7 +286,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             {!isAuthenticated && section !== "chats" && <Link href={loginHrefForReturn(pathname)} className={styles.signIn}>{entry("signIn")}</Link>}
           </div>
         </header>
-        <main ref={mainRef} id="main-content" tabIndex={-1} className={styles.main}>{children}</main>
+        <main ref={mainRef} id="main-content" tabIndex={-1} className={styles.main}>
+          {/* Keep the main landmark outside the delayed staking route's hydration. */}
+          {pathname === "/staking"
+            ? <Suspense fallback={<p role="status">Loading staking…</p>}>{children}</Suspense>
+            : children}
+        </main>
       </div>
     </div>
   </WorkspaceContext.Provider>;

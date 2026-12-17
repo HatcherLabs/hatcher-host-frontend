@@ -971,6 +971,7 @@ export function StakingClient() {
   };
 
   return (
+    <div className="min-h-screen max-w-full overflow-x-hidden bg-[var(--bg-base)] px-0 py-10 text-[var(--text-primary)]">
       <div className="mx-auto box-border w-full min-w-0 max-w-6xl overflow-hidden px-3 sm:px-4">
         <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
@@ -1594,5 +1595,6 @@ export function StakingClient() {
           </a>
         </div>
       </div>
+    </div>
   );
 }

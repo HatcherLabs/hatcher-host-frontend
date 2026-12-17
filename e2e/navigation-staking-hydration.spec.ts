@@ -18,7 +18,6 @@ for (const width of [390, 1400]) {
       await route.continue();
     });
 
-    const hydrated = page.waitForRequest(request => new URL(request.url()).pathname === '/staking/config');
     const heading = page.getByRole('heading', { name: 'Hatcher Staking', exact: true });
     try {
       await page.goto('/staking', { waitUntil: 'commit' });
@@ -26,6 +25,7 @@ for (const width of [390, 1400]) {
       await expect.poll(() => delayed).toBe(true);
       await expect(page.locator('main')).toHaveCount(1);
       const original = await heading.elementHandle();
+      const hydrated = page.waitForRequest(request => new URL(request.url()).pathname === '/staking/config');
       release();
       await hydrated;
       await expect(heading).toBeVisible();
