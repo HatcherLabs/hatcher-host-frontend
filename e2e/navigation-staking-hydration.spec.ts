@@ -36,3 +36,34 @@ for (const width of [390, 1400]) {
     }
   });
 }
+
+for (const authenticated of [false, true]) {
+  test(`staking waits for session before personal data (authenticated=${authenticated})`, async ({ page }) => {
+    let calls = 0;
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/auth/session', async route => {
+      await gate;
+      await route.fulfill({ json: { success: true, data: {
+        authenticated, user: authenticated ? { id: 'test', username: 'test', tier: 'free' } : null,
+      } } });
+    });
+    await page.route('**/staking/me', async route => {
+      calls++;
+      await route.fulfill({ json: { success: false, error: 'Unauthorized' } });
+    });
+    const config = page.waitForRequest('**/staking/config');
+    const session = page.waitForResponse('**/auth/session');
+    try {
+      await page.goto('/staking', { waitUntil: 'commit' });
+      await config;
+      expect(calls).toBe(0);
+    } finally {
+      release();
+    }
+    await session;
+    if (authenticated) await expect.poll(() => calls).toBe(1);
+    else await expect(page.getByRole('button', { name: /sign in|log in/i }).first()).toBeVisible();
+    expect(calls).toBe(authenticated ? 1 : 0);
+  });
+}

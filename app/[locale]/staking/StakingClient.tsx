@@ -251,20 +251,15 @@ export function StakingClient() {
     walletRef.current = wallet;
   }, [wallet]);
 
-  const load = useCallback(async () => {
+  const accountId = !authLoading && isAuthenticated ? user?.id : undefined;
+  const currentAccount = useRef(accountId);
+  const loadConfig = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [configRes, summaryRes] = await Promise.all([
-        api.getStakingConfig(),
-        api.getMyStaking(),
-      ]);
-
-      if (configRes.success) setConfig(configRes.data);
-      else setError(configRes.error);
-
-      if (summaryRes.success) setSummary(summaryRes.data);
-      else if (summaryRes.error !== 'Unauthorized') setError(summaryRes.error);
+      const result = await api.getStakingConfig();
+      if (result.success) setConfig(result.data);
+      else setError(result.error);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load staking data');
     } finally {
@@ -272,9 +267,35 @@ export function StakingClient() {
     }
   }, []);
 
+  const loadSummary = useCallback(async () => {
+    if (!accountId || currentAccount.current !== accountId) return;
+    try {
+      const result = await api.getMyStaking();
+      if (currentAccount.current !== accountId) return;
+      if (result.success) setSummary(result.data);
+      else if (result.error !== 'Unauthorized') setError(result.error);
+    } catch (err) {
+      if (currentAccount.current === accountId) {
+        setError(err instanceof Error ? err.message : 'Could not load staking data');
+      }
+    }
+  }, [accountId]);
+
+  const load = useCallback(async () => {
+    await Promise.all([loadConfig(), loadSummary()]);
+  }, [loadConfig, loadSummary]);
+
   useEffect(() => {
-    void load();
-  }, [load]);
+    void loadConfig();
+  }, [loadConfig]);
+
+  useEffect(() => {
+    currentAccount.current = accountId;
+    setSummary(null);
+    setOptimisticLinkedWalletAddress(null);
+    void loadSummary();
+    return () => { currentAccount.current = undefined; };
+  }, [accountId, loadSummary]);
 
   useEffect(() => {
     const target = new URL('/staking', window.location.origin);
