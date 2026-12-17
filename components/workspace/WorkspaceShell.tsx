@@ -1,7 +1,7 @@
 "use client";
 
 import { FoundersOffer } from "@/components/billing/FoundersOffer";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
@@ -287,9 +287,10 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main ref={mainRef} id="main-content" tabIndex={-1} className={styles.main}>
-          {/* Keep the main landmark outside the delayed staking route's hydration. */}
+          {/* A keyed fragment gives a suspended route its own reconciliation step.
+              React can retry it without claiming the main DOM node twice. */}
           {pathname === "/staking"
-            ? <Suspense fallback={<p role="status">Loading staking…</p>}>{children}</Suspense>
+            ? <Fragment key="staking">{children}</Fragment>
             : children}
         </main>
       </div>
