@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo } from 'react';
 import {
-  ConnectionProvider,
+  ConnectionContext,
   useWallet,
   WalletProvider as SolanaWalletProvider,
 } from '@solana/wallet-adapter-react';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
+import { Connection } from '@solana/web3.js';
+import { withHttpConfirmation } from '@/lib/solana-http-confirmation';
 import { SOLANA_RPC_BROWSER_ENDPOINT } from '@/lib/config';
 import {
   isSelectableSolanaWallet,
@@ -34,13 +36,19 @@ function StaleWalletSelectionGuard() {
 
 /** Solana wallet adapter — used only for payments, not for auth */
 export function WalletProvider({ children }: { children: React.ReactNode }) {
+  const context = useMemo(() => ({
+    connection: withHttpConfirmation(new Connection(SOLANA_RPC_BROWSER_ENDPOINT, {
+      commitment: 'confirmed',
+      disableRetryOnRateLimit: true,
+    })),
+  }), []);
   const wallets = useMemo(
     () => [new PhantomWalletAdapter(), new SolflareWalletAdapter()],
     []
   );
 
   return (
-    <ConnectionProvider endpoint={SOLANA_RPC_BROWSER_ENDPOINT}>
+    <ConnectionContext.Provider value={context}>
       <SolanaWalletProvider
         wallets={wallets}
         autoConnect={(adapter) => Promise.resolve(
@@ -52,6 +60,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           {children}
         </WalletModalProvider>
       </SolanaWalletProvider>
-    </ConnectionProvider>
+    </ConnectionContext.Provider>
   );
 }

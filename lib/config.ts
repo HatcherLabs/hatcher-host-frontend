@@ -28,9 +28,8 @@ export const SOLANA_NETWORK =
   process.env.NEXT_PUBLIC_SOLANA_NETWORK || 'mainnet-beta';
 
 // Browser wallet/payment flows use our same-origin RPC proxy by default. The
-// proxy avoids browser CORS/403 failures from public mainnet endpoints while
-// still keeping paid upstream RPC keys available only to authorized server-side
-// callers.
+// proxy keeps credentials on the server. Bounded mainnet reads are opt-in.
+// Unrestricted paid access requires the server proxy token.
 export const SOLANA_RPC_BROWSER_ENDPOINT =
   new URL(
     process.env.NEXT_PUBLIC_SOLANA_RPC_BROWSER_ENDPOINT || '/api/solana-rpc',

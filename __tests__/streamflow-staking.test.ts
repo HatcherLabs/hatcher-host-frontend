@@ -184,7 +184,7 @@ beforeEach(() => {
       },
     });
     stakingMocks.confirmTransaction.mockResolvedValue({ value: { err: null } });
-    stakingMocks.getSignatureStatuses.mockResolvedValue({ value: [null] });
+    stakingMocks.getSignatureStatuses.mockResolvedValue({ value: [{ confirmationStatus: 'confirmed', err: null }] });
     stakingMocks.sendRawTransaction.mockResolvedValue('stake-tx');
     stakingMocks.getMinimumBalanceForRentExemption.mockResolvedValue(1_559_040);
     stakingMocks.rewardEntryFetchNullable.mockResolvedValue({ accountedAmount: { toString: () => '100' } });
@@ -364,7 +364,6 @@ describe('streamflow staking rewards', () => {
     stakingMocks.getAccountInfo.mockResolvedValue({
       owner: tokenProgramId,
     });
-    stakingMocks.confirmTransaction.mockRejectedValueOnce(new Error('Solana RPC upstream timed out'));
     stakingMocks.getSignatureStatuses.mockResolvedValueOnce({
       value: [{ confirmationStatus: 'confirmed', err: null }],
     });
@@ -381,6 +380,7 @@ describe('streamflow staking rewards', () => {
       durationDays: 7,
     })).resolves.toEqual({ txId: 'sdk-stake-tx' });
 
+    expect(stakingMocks.confirmTransaction).not.toHaveBeenCalled();
     expect(stakingMocks.getSignatureStatuses).toHaveBeenCalledWith(['sdk-stake-tx']);
   });
 
@@ -390,8 +390,7 @@ describe('streamflow staking rewards', () => {
     stakingMocks.getAccountInfo.mockResolvedValue({
       owner: tokenProgramId,
     });
-    stakingMocks.confirmTransaction.mockRejectedValueOnce(new Error('Solana RPC upstream timed out'));
-    stakingMocks.getSignatureStatuses.mockRejectedValueOnce(new Error('Solana RPC upstream timed out'));
+    stakingMocks.getSignatureStatuses.mockRejectedValue(new Error('Solana RPC upstream timed out'));
     const wallet = {
       publicKey: walletKeypair.publicKey,
       signTransaction: vi.fn(),
@@ -412,7 +411,6 @@ describe('streamflow staking rewards', () => {
     stakingMocks.getAccountInfo.mockResolvedValue({
       owner: tokenProgramId,
     });
-    stakingMocks.confirmTransaction.mockRejectedValueOnce(new Error('Solana RPC upstream timed out'));
     stakingMocks.getSignatureStatuses.mockResolvedValueOnce({
       value: [{ confirmationStatus: 'confirmed', err: { InstructionError: [0, 'Custom'] } }],
     });

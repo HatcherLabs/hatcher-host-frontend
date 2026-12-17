@@ -1,3 +1,4 @@
+import { pollSignature } from '@/lib/solana-http-confirmation';
 import BN from 'bn.js';
 import type { Connection, VersionedTransaction } from '@solana/web3.js';
 import { PublicKey, SystemProgram, Transaction, TransactionInstruction } from '@solana/web3.js';
@@ -76,7 +77,6 @@ const HATCHER_DYNAMIC_REWARD_GOVERNOR = null as unknown as PublicKey;
 const STAKING_PREFLIGHT_ERROR_MESSAGE = 'Staking transaction failed preflight simulation. Refresh staking data and try again.';
 const STAKING_BROADCAST_ERROR_MESSAGE = 'Staking transaction failed after broadcast. Refresh staking data and try again.';
 const POST_SUBMIT_CONFIRMATION_TIMEOUT_MS = 4_000;
-const POST_SUBMIT_STATUS_TIMEOUT_MS = 2_500;
 let resolvedHatcherTokenProgramId: PublicKey | null = null;
 
 export type StakeHatcherResult = {
@@ -329,27 +329,12 @@ async function confirmSubmittedTransaction(params: {
   blockhash: string;
   lastValidBlockHeight: number;
 }): Promise<void> {
-  const confirmation = await settleWithin(params.connection.confirmTransaction({
-    signature: params.signature,
-    blockhash: params.blockhash,
-    lastValidBlockHeight: params.lastValidBlockHeight,
-  }, 'confirmed'), POST_SUBMIT_CONFIRMATION_TIMEOUT_MS);
-
-  if (confirmation.status === 'fulfilled') {
-    if (confirmation.value.value.err) {
-      throw new Error(STAKING_BROADCAST_ERROR_MESSAGE);
-    }
-    return;
-  }
-
-  const statusResult = await settleWithin(
-    params.connection.getSignatureStatuses([params.signature]),
-    POST_SUBMIT_STATUS_TIMEOUT_MS,
+  // The UI retains the signature and refreshes positions when still pending.
+  const result = await settleWithin(
+    pollSignature(params.connection, params, 'confirmed', POST_SUBMIT_CONFIRMATION_TIMEOUT_MS),
+    POST_SUBMIT_CONFIRMATION_TIMEOUT_MS,
   );
-  if (statusResult.status !== 'fulfilled') return;
-
-  const signatureStatus = statusResult.value.value[0];
-  if (signatureStatus?.err) {
+  if (result.status === 'fulfilled' && result.value?.value.err) {
     throw new Error(STAKING_BROADCAST_ERROR_MESSAGE);
   }
 }

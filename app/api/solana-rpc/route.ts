@@ -24,7 +24,6 @@ const MAX_BODY_BYTES = 512 * 1024;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const READ_RATE_LIMIT_MAX = 120;
 const WRITE_RATE_LIMIT_MAX = 20;
-const SOLANA_RPC_UPSTREAM_TIMEOUT_MS = 15_000;
 const RATE_BUCKET_SWEEP_INTERVAL_MS = 60_000;
 const MAX_RATE_BUCKETS = 10_000;
 
@@ -70,38 +69,117 @@ export async function POST(request: NextRequest) {
   const rateKey = `${clientRateKey(request)}:${isWrite ? 'write' : 'read'}`;
   const rateLimit = isWrite ? WRITE_RATE_LIMIT_MAX : READ_RATE_LIMIT_MAX;
   if (!consumeRateLimit(rateKey, rateLimit)) {
+    console.warn('[solana-rpc]', 'local', isWrite ? 'write' : 'read', 429);
     const id = isRpcObject(payload) ? payload.id ?? null : null;
     return jsonRpcError(id, -32005, 'Rate limit exceeded', 429);
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), SOLANA_RPC_UPSTREAM_TIMEOUT_MS);
-  let upstream: Response;
-  try {
-    upstream = await fetch(upstreamRpc(shouldUsePaidSolanaRpc(authorization)), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body,
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-  } catch (err) {
-    const id = rpcErrorId(payload);
-    if (isAbortError(err)) {
-      return jsonRpcError(id, -32006, 'Solana RPC upstream timed out', 504);
-    }
-    return jsonRpcError(id, -32007, 'Solana RPC upstream request failed', 502);
-  } finally {
-    clearTimeout(timeout);
-  }
+  const method = methods.length === 1 ? methods[0] : 'batch';
+  const single = isRpcObject(payload);
+  const server = shouldUsePaidSolanaRpc(authorization);
+  const read = single && !isWrite && method !== 'simulateTransaction';
+  const id = rpcErrorId(payload);
+  const key = read && body.length < 8192
+    ? JSON.stringify([server, method, (payload as { params?: unknown }).params])
+    : null;
 
-  return new NextResponse(await upstream.text(), {
-    status: upstream.status,
-    headers: {
-      'content-type': upstream.headers.get('content-type') ?? 'application/json',
-      'cache-control': 'no-store',
-    },
+  // Share only simultaneous reads. Never cache outcomes or combine writes.
+  let pending = key ? inFlight.get(key) : undefined;
+  if (!pending) {
+    const paid = server || (read && body.length < 8192 && !authorization
+      && browserReadBudget(method, clientRateKey(request)));
+    pending = forward(JSON.stringify(payload), method, paid, read, id);
+    if (key && inFlight.size < 256) {
+      inFlight.set(key, pending);
+      const clear = () => inFlight.delete(key);
+      void pending.then(clear, clear);
+    }
+  }
+  const reply = await pending;
+  if (key && reply.json) {
+    return NextResponse.json({ ...reply.json, id }, {
+      status: reply.status, headers: { 'cache-control': 'no-store' },
+    });
+  }
+  return new NextResponse(reply.text, {
+    status: reply.status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
+}
+
+type RpcReply = { status: number; text: string; json?: Record<string, unknown> };
+const inFlight = new Map<string, Promise<RpcReply>>();
+
+// Explicit opt-in for a bounded set of inexpensive, single mainnet reads.
+// Browser origin headers are not credentials. The unrestricted paid path
+// still requires the server token. Counters are local to the Next process.
+const basicReads = new Set([
+  'getAccountInfo', 'getBalance', 'getBlockHeight', 'getFeeForMessage',
+  'getLatestBlockhash', 'getMinimumBalanceForRentExemption', 'getSignatureStatuses',
+  'getTokenAccountBalance', 'getTokenAccountsByOwner',
+]);
+let day = -1;
+let used = 0;
+function browserReadBudget(method: string, ip: string) {
+  if (process.env.HATCHER_RPC_BOUNDED_READS !== '1' || !process.env.HELIUS_API_KEY
+    || publicSolanaRpcUrl() !== 'https://api.mainnet-beta.solana.com/'
+    || !basicReads.has(method)) return false;
+  const today = Math.floor(Date.now() / 86_400_000);
+  if (today !== day) { day = today; used = 0; }
+  if (used >= 12000 || !consumeRateLimit('bounded:' + ip, 90)
+    || !consumeRateLimit('bounded-global', 300)) return false;
+  used++;
+  return true;
+}
+
+async function forward(body: string, method: string, paid: boolean, read: boolean, id: unknown): Promise<RpcReply> {
+  const sources = paid && read ? [true, false] : [paid];
+  for (const usePaid of sources) {
+    const provider = usePaid ? 'paid' : 'public';
+    const fallback = usePaid && read;
+    const signal = AbortSignal.timeout(fallback ? 4_000 : 12_000);
+    try {
+      const response = await fetch(upstreamRpc(usePaid), {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body, cache: 'no-store', signal, redirect: 'error',
+      });
+      const text = await response.text();
+      let json: Record<string, unknown> | undefined;
+      try {
+        const value = JSON.parse(text);
+        if (value && typeof value === 'object' && !Array.isArray(value)) json = value;
+      } catch { /* Handled below without exposing upstream details. */ }
+      const code = (json?.error as { code?: number } | undefined)?.code;
+      const transient = response.status === 429 || response.status >= 500
+        || response.status === 401 || response.status === 403 || response.status === 408
+        || code === -32005 || code === -32429 || code === 429;
+      const invalid = read && (!json || json.id !== id || !('result' in json || 'error' in json));
+      if (!response.ok || transient || invalid) {
+        console.warn('[solana-rpc]', provider, method, response.status, typeof code === 'number' ? code : '-');
+        if (fallback && (transient || invalid)) continue;
+      }
+      if (!response.ok || invalid || !text) {
+        const status = response.ok ? 502 : response.status;
+        return rpcFailure(id, status);
+      }
+      if (read && usePaid && !json?.error && method === 'getSignatureStatuses') {
+        console.info('[solana-rpc] paid signature status read completed');
+      }
+      return { status: response.status, text, json };
+    } catch {
+      console.warn('[solana-rpc]', provider, method, signal.aborted ? 'timeout' : 'transport');
+      if (!fallback) return rpcFailure(id, signal.aborted ? 504 : 502);
+    }
+  }
+  return rpcFailure(id, 502);
+}
+
+function rpcFailure(id: unknown, status: number): RpcReply {
+  const json = { jsonrpc: '2.0', id, error: {
+    code: status === 429 ? -32005 : status === 504 ? -32006 : -32007,
+    message: status === 429 ? 'RPC provider rate limit exceeded' : 'Solana RPC provider unavailable',
+  } };
+  return { status, text: JSON.stringify(json), json };
 }
 
 function isRpcObject(payload: unknown): payload is { method?: unknown; id?: unknown } {
@@ -110,10 +188,6 @@ function isRpcObject(payload: unknown): payload is { method?: unknown; id?: unkn
 
 function rpcErrorId(payload: unknown): unknown {
   return isRpcObject(payload) ? payload.id ?? null : null;
-}
-
-function isAbortError(err: unknown): boolean {
-  return err instanceof Error && err.name === 'AbortError';
 }
 
 function publicSiteOrigins(request: NextRequest): string[] {
