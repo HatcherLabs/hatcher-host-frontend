@@ -34,6 +34,7 @@
     "@xterm/addon-web-links": "^0.12.0",
     "@xterm/xterm": "^5.5.0",
     "bn.js": "^5.2.5",
+    "bigint-buffer": "file:vendor/hatcher-solana-layout-integers-1.0.0.tgz",
     "buffer": "^6.0.3",
     "clsx": "^2.1.1",
     "codemirror": "^6.0.2",
@@ -70,7 +71,7 @@
     "protobufjs": "8.8.1",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
-    "vite": "8.3.5",
+    "vite": "8.3.7",
     "vitest": "^4.1.12"
   },
   "overrides": {
@@ -83,7 +84,7 @@
     "@typescript-eslint/typescript-estree": {
       "brace-expansion": "^5.0.8"
     },
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "fast-uri": "^3.1.4",
     "postcss": "$postcss",
     "sharp": "0.35.5",
@@ -94,8 +95,18 @@
     },
     "postcss-selector-parser@^6": "6.1.5",
     "jayson": "5.0.0",
-    "glob@^13.0.0": "14.0.2",
-    "minimatch@^10": "11.0.1",
+    "glob@^13.0.0": "14.0.6",
+    "minimatch@^10": "11.0.10",
+    "minimatch@^11": "11.0.10",
+    "semver@^6": "6.3.2",
+    "semver@^7": "7.8.6",
+    "@solana/buffer-layout-utils": {
+      "bigint-buffer": "$bigint-buffer"
+    },
+    "cross-spawn@^7": "7.1.1",
+    "ws@^7": "7.5.14",
+    "ws@^8": "8.23.0",
+    "terser@^5": "5.51.3",
     "metro": {
       "image-size": "2.0.3"
     }

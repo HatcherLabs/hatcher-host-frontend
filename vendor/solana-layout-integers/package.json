@@ -1,0 +1,10 @@
+{
+  "name": "@hatcher/solana-layout-integers",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.cjs",
+  "files": ["index.cjs"],
+  "dependencies": {
+    "buffer": "^6.0.3"
+  }
+}
