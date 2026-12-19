@@ -55,6 +55,7 @@ import { studioKind } from "@/lib/studio";
 import { RichMarkdown } from "@/components/agents/tabs/ChatTab/ArtifactRenderer";
 import { ChatHistory } from "./ChatHistory";
 import { ChatHandoff } from "./ChatHandoff";
+import { ChatWatch, useChatWatches } from "./ChatWatch";
 import { ChatResultPanel } from "./ChatResultPanel";
 import {
   draftKey,
@@ -113,6 +114,7 @@ export default function ChatWorkspace({
   const messageInput = useRef<HTMLTextAreaElement>(null);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const watches = useChatWatches(selected, guest || !account?.watchEnabled ? undefined : user?.id);
   const [model, setModel] = useState("");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [prompt, updatePrompt] = useState("");
@@ -731,6 +733,17 @@ export default function ChatWorkspace({
                       <PanelRightOpen size={16} />
                     </button>
                   )}
+                  {account?.watchEnabled &&
+                    !guest && user && selected && turn.status === "completed" &&
+                    turn.response && !turn.model.startsWith("media/") && (
+                      <ChatWatch
+                        key={turn.id}
+                        locale={locale}
+                        turn={turn}
+                        watch={watches.items.find((w) => w.turnId === turn.id)}
+                        update={watches.update}
+                      />
+                    )}
                   <div className={experience.responseActions}>
                     <span>
                       {modelNames.get(turn.model) ?? turn.model}

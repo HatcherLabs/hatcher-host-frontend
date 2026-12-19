@@ -1,0 +1,84 @@
+.wrap {
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+  color: var(--text-secondary);
+}
+.wrap button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: inherit;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+}
+.wrap button:hover,
+.wrap a {
+  text-decoration: underline;
+}
+.wrap button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.wrap dialog {
+  margin: auto;
+  width: min(450px, 94vw);
+  max-height: 90dvh;
+  border: 1px solid var(--border-default, #393947);
+  padding: 0;
+  border-radius: 20px;
+  background: var(--bg-card, #17171e);
+  color: var(--text-primary, #fafafa);
+  overflow: auto;
+}
+.wrap dialog::backdrop {
+  background: #080810aa;
+}
+.wrap form {
+  padding: clamp(16px, 5vw, 26px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.wrap header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 17px;
+}
+.wrap label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.wrap p {
+  margin: 0;
+  color: var(--text-secondary, #ccc);
+}
+.wrap input,
+.wrap select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 16px;
+  padding: 10px;
+  border: 1px solid var(--border-default, #565668);
+  border-radius: 9px;
+  color: inherit;
+  background: var(--bg-card, #17171e);
+}
+.wrap button.start {
+  background: #6944d6;
+  color: white;
+  border-radius: 10px;
+  justify-content: center;
+  padding: 12px;
+  font-weight: 600;
+}
+.wrap [role="alert"] {
+  color: var(--text-danger, #ed796e);
+}

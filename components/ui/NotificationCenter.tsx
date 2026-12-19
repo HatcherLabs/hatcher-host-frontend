@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -29,6 +29,8 @@ interface Notification {
   timestamp: string;
   read: boolean;
   link?: string;
+  watchSource?: string | null;
+  watchConversation?: string | null;
 }
 
 type NotificationsPayload = {
@@ -134,6 +136,8 @@ async function loadNotificationsSnapshot(userId: string, force = false): Promise
           type: n.type,
           title: n.title,
           message: n.body,
+          watchSource: n.watchSource,
+          watchConversation: n.watchConversation,
           timestamp: n.createdAt,
           read: n.read,
         })),
@@ -199,6 +203,7 @@ function saveDismissed(ids: Set<string>) {
 export function NotificationCenter() {
   const { isAuthenticated, user } = useAuth();
   const router = useRouter();
+  const watch = useTranslations('chatWatch');
   const t = useTranslations('notifications');
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -413,6 +418,14 @@ export function NotificationCenter() {
                         <p className={`text-xs leading-relaxed ${isUnread ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>
                           {n.title}{href ? ' \u2192' : ''}
                         </p>
+                        {n.type === 'chat_watch' && n.watchConversation && n.watchSource?.startsWith('https://') && (
+                          <div className="flex gap-3 underline text-xs">
+                            <a target="_blank" rel="noopener noreferrer" href={n.watchSource}>
+                              {watch('source')}
+                            </a>
+                            <Link href={'/dashboard/chat?conversation=' + encodeURIComponent(n.watchConversation)}>Chat</Link>
+                          </div>
+                        )}
                         {n.message && (
                           <p className="text-[11px] leading-snug text-[var(--text-muted)] mt-0.5 line-clamp-2">
                             {n.message}

@@ -45,6 +45,7 @@ export interface ChatCreateTool {
   statusCheckAiCredits?: number;
 }
 export interface ChatAccount {
+  watchEnabled?: boolean;
   agentAccess?: boolean;
   guestAllowance?: {
     remaining: number;
