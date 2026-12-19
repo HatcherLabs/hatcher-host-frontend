@@ -404,7 +404,7 @@ export const api = {
       Array<{
         id: string;
         label: string;
-        prefix: string;
+        prefix: string; scopes?: string[];
         lastUsedAt: string | null;
         revokedAt: string | null;
         createdAt: string;
@@ -414,14 +414,14 @@ export const api = {
     >("/auth/api-keys"),
 
   /** Create a new named API key (full key returned once) */
-  createApiKey: (label: string) =>
+  createApiKey: (label: string, scopes: string[] = ["read"]) =>
     req<{
       id: string;
       label: string;
       key: string;
-      prefix: string;
+      prefix: string; scopes?: string[];
       createdAt: string;
-    }>("/auth/api-keys", { method: "POST", body: JSON.stringify({ label }) }),
+    }>("/auth/api-keys", { method: "POST", body: JSON.stringify({ label, scopes }) }),
 
   /** Revoke a named API key */
   revokeApiKey: (id: string) =>

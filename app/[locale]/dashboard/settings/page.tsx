@@ -1,4 +1,6 @@
 'use client';
+
+import { KeyAccess, keyAccessLabel } from '@/components/KeyAccess';
 import { WorkspacePortal } from '@/components/workspace/WorkspacePortal';
 import { useWorkspace } from '@/components/workspace/WorkspaceContext';
 
@@ -225,11 +227,12 @@ export default function SettingsPage() {
   // ── API key state (multi-key) ─────────────────────────────
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [apiKeys, setApiKeys] = useState<Array<{
-    id: string; label: string; prefix: string;
+    id: string; label: string; prefix: string; scopes?: string[];
     lastUsedAt: string | null; revokedAt: string | null; createdAt: string;
     requestsToday: number; requestsThisWeek: number;
   }>>([]);
   const [apiKeysLoading, setApiKeysLoading] = useState(false);
+  const [keyAccess, setKeyAccess] = useState('read');
   const [newKeyLabel, setNewKeyLabel] = useState('');
   const [creatingKey, setCreatingKey] = useState(false);
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<{ id: string; key: string; label: string } | null>(null);
@@ -839,7 +842,7 @@ export default function SettingsPage() {
                                     >{k.label}</button>
                                   )}
                                   <div className="flex items-center gap-3 mt-1 flex-wrap">
-                                    <code className="text-[11px] font-mono text-[var(--text-muted)]">{k.prefix}</code>
+                                    <code className="text-[11px] font-mono text-[var(--text-muted)]">{k.prefix} · {keyAccessLabel(k.scopes)}</code>
                                     <span className="text-[11px] text-[var(--text-muted)]">
                                       {k.requestsToday} req today · {k.requestsThisWeek} this week
                                     </span>
@@ -884,6 +887,7 @@ export default function SettingsPage() {
                       )}
 
                       {/* Create new key */}
+                      <KeyAccess value={keyAccess} onChange={setKeyAccess} />
                       <div className="flex items-center gap-2">
                         <input
                           className="input h-9 px-3 text-sm flex-1"
@@ -894,11 +898,11 @@ export default function SettingsPage() {
                             if (e.key !== 'Enter' || !newKeyLabel.trim() || creatingKey) return;
                             setCreatingKey(true);
                             try {
-                              const res = await api.createApiKey(newKeyLabel.trim());
+                              const res = await api.createApiKey(newKeyLabel.trim(), keyAccess.split(','));
                               if (res.success) {
                                 setNewlyCreatedKey({ id: res.data.id, key: res.data.key, label: res.data.label });
-                                setApiKeys((prev) => [{ id: res.data.id, label: res.data.label, prefix: res.data.prefix, lastUsedAt: null, revokedAt: null, createdAt: res.data.createdAt, requestsToday: 0, requestsThisWeek: 0 }, ...prev]);
-                                setNewKeyLabel('');
+                                setApiKeys((prev) => [{ id: res.data.id, label: res.data.label, prefix: res.data.prefix, scopes: res.data.scopes, lastUsedAt: null, revokedAt: null, createdAt: res.data.createdAt, requestsToday: 0, requestsThisWeek: 0 }, ...prev]);
+                                setNewKeyLabel(''); setKeyAccess('read');
                                 toast('success', 'API key created');
                               } else toast('error', res.error || 'Failed to create key');
                             } catch { toast('error', 'Failed to create key'); }
@@ -912,11 +916,11 @@ export default function SettingsPage() {
                             if (!newKeyLabel.trim()) { toast('error', 'Enter a label for this key'); return; }
                             setCreatingKey(true);
                             try {
-                              const res = await api.createApiKey(newKeyLabel.trim());
+                              const res = await api.createApiKey(newKeyLabel.trim(), keyAccess.split(','));
                               if (res.success) {
                                 setNewlyCreatedKey({ id: res.data.id, key: res.data.key, label: res.data.label });
-                                setApiKeys((prev) => [{ id: res.data.id, label: res.data.label, prefix: res.data.prefix, lastUsedAt: null, revokedAt: null, createdAt: res.data.createdAt, requestsToday: 0, requestsThisWeek: 0 }, ...prev]);
-                                setNewKeyLabel('');
+                                setApiKeys((prev) => [{ id: res.data.id, label: res.data.label, prefix: res.data.prefix, scopes: res.data.scopes, lastUsedAt: null, revokedAt: null, createdAt: res.data.createdAt, requestsToday: 0, requestsThisWeek: 0 }, ...prev]);
+                                setNewKeyLabel(''); setKeyAccess('read');
                                 toast('success', 'API key created');
                               } else toast('error', res.error || 'Failed to create key');
                             } catch { toast('error', 'Failed to create key'); }
@@ -928,7 +932,7 @@ export default function SettingsPage() {
                           {creatingKey ? t('security.creating') : t('security.createKey')}
                         </button>
                       </div>
-                      <p className="text-[11px] text-[var(--text-muted)] mt-2">Up to 10 active keys. Each key has full API access.</p>
+                      <p className="text-[11px] text-[var(--text-muted)] mt-2">Up to 10 active keys. New keys default to read only.</p>
                     </Section>
                   </>
                 )}

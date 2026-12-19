@@ -1,5 +1,7 @@
 'use client';
 
+import { KeyAccess, keyAccessLabel } from '@/components/KeyAccess';
+
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
@@ -28,7 +30,7 @@ import {
 type ApiKey = {
   id: string;
   label: string;
-  prefix: string;
+  prefix: string; scopes?: string[];
   lastUsedAt: string | null;
   revokedAt: string | null;
   createdAt: string;
@@ -157,7 +159,7 @@ function ApiKeyCard({
           {/* Prefix + copy */}
           <div className="flex items-center gap-2 mb-3">
             <code className="text-xs font-mono text-[var(--text-secondary)] bg-[var(--bg-card)] px-2 py-0.5 rounded">
-              {apiKey.prefix}••••••••
+              {apiKey.prefix}•••••••• · {keyAccessLabel(apiKey.scopes)}
             </code>
             <button
               onClick={() => onCopy(apiKey.prefix, apiKey.id)}
@@ -217,6 +219,7 @@ export default function ApiKeysPage() {
 
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
+  const [keyAccess, setKeyAccess] = useState('read');
   const [newLabel, setNewLabel] = useState('');
   const [creating, setCreating] = useState(false);
   const [newlyCreated, setNewlyCreated] = useState<{ id: string; key: string; label: string } | null>(null);
@@ -258,14 +261,14 @@ export default function ApiKeysPage() {
   async function handleCreate() {
     if (!newLabel.trim()) return;
     setCreating(true);
-    const res = await api.createApiKey(newLabel.trim());
+    const res = await api.createApiKey(newLabel.trim(), keyAccess.split(','));
     if (res.success) {
       setNewlyCreated({ id: res.data.id, key: res.data.key, label: res.data.label });
       setKeys((prev) => [
         {
           id: res.data.id,
           label: res.data.label,
-          prefix: res.data.prefix,
+          prefix: res.data.prefix, scopes: res.data.scopes,
           lastUsedAt: null,
           revokedAt: null,
           createdAt: res.data.createdAt,
@@ -274,7 +277,7 @@ export default function ApiKeysPage() {
         },
         ...prev,
       ]);
-      setNewLabel('');
+      setNewLabel(''); setKeyAccess('read');
       toast('success', `API key "${res.data.label}" created`);
     } else {
       toast('error', 'Failed to create API key');
@@ -427,6 +430,7 @@ export default function ApiKeysPage() {
           <p className="text-xs text-[var(--text-muted)] mb-4">
             {t('createSectionDesc')}
           </p>
+          <KeyAccess value={keyAccess} onChange={setKeyAccess} />
           <div className="flex items-center gap-2">
             <input
               className="input h-9 px-3 text-sm flex-1"
