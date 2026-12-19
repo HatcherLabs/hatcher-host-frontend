@@ -442,6 +442,8 @@ export const api = {
         type: string;
         title: string;
         body: string;
+        watchSource?: string | null;
+        watchConversation?: string | null;
         read: boolean;
         createdAt: string;
       }>;
