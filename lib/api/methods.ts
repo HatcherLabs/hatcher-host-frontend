@@ -3322,6 +3322,14 @@ export const api = {
       `/agents/operator/actions/${encodeURIComponent(actionId)}/payload`,
     ),
 
+  approveOperatorMedia: (actionId: string, rules: import('./types').OperatorMediaRules) =>
+    req<{ grant: { id: string } }>(`/agents/operator/actions/${actionId}/approve-media`, {
+      method: 'POST', body: JSON.stringify(rules),
+    }),
+
+  revokeOperatorMedia: (id: string) =>
+    req<{ revoked: boolean }>(`/agents/operator/media-grants/${id}`, { method: 'DELETE' }),
+
   approveOperatorAction: (actionId: string) =>
     req<{ action: OperatorActionRequest }>(
       `/agents/operator/actions/${actionId}/approve`,

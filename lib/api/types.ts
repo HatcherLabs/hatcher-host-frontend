@@ -1364,7 +1364,21 @@ export interface OperatorActionRequest {
   agent: McpActionActor | null;
 }
 
+export interface OperatorMediaRules {
+  maxCredits: number | null;
+  dailyCredits: number | null;
+  onlyThisModel: boolean;
+}
+
 export interface OperatorActionInboxResponse {
+  mediaGrants?: Array<{
+    id: string;
+    principalLabel: string;
+    principalId: string;
+    model: string | null;
+    maxCredits: number | null;
+    dailyCredits: number | null;
+  }>;
   actions: OperatorActionRequest[];
   summary: { pending: number };
 }
