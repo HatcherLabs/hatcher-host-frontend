@@ -24,6 +24,7 @@ const turn = {
   status: "completed",
   creditsReserved: 0,
 };
+process.env.CHAT_WATCH_USER_ID = owner;
 await db.user.create({
   data: {
     id: owner,
@@ -48,15 +49,15 @@ await app.register(watchRoutes, { prefix: "/chat", reader });
 await app.register(notificationRoutes, { prefix: "/notifications" });
 await app.ready();
 const entry = `import React from "react";import {createRoot} from "react-dom/client";import ChatPage from "./app/[locale]/dashboard/chat/page";import {NotificationCenter} from "./components/ui/NotificationCenter";createRoot(document.querySelector("main")).render(<><NotificationCenter/><ChatPage/></>)`;
-const mocks = `
-export const useRouter=()=>({}),useLocale=()=>"ro",useTranslations=()=>key=>key,useSearchParams=()=>new URLSearchParams(location.search),useAuth=()=>({user:{id:"local"},isAuthenticated:true}),useWorkspace=()=>null,Link="a",loginHrefForReturn=()=>"/",DEFAULT_CHAT_MODEL="fixture";
+const mocks = `import messages from "./messages/ro.json";
+export const useRouter=()=>({}),useLocale=()=>"ro",useTranslations=ns=>key=>messages[ns]?.[key]||key,useSearchParams=()=>new URLSearchParams(location.search),useAuth=()=>({user:{id:"local"},isAuthenticated:true}),useWorkspace=()=>null,Link="a",loginHrefForReturn=()=>"/",DEFAULT_CHAT_MODEL="fixture";
 export default ()=>()=>null;
 export const ChatHistory=()=>null,ChatPlanCatalog=()=>null,ChatHandoff=()=>null,ChatResultPanel=()=>null,RichMarkdown=({content})=><p>{content}</p>;
 const get=async(path,opt={})=>(await fetch(path,{...opt,headers:{"Content-Type":"application/json"}})).json();
 export const api={getNotifications:()=>get("/notifications/"),getUnreadNotificationCount:()=>get("/notifications/unread-count"),markNotificationsRead:async()=>({success:true})};
 export const guestChatRequest=null,sendChat=null,chatRequest=async(path,opt)=>{
  if(path.endsWith("/watches")||path.startsWith("/watches/")){const result=await get("/chat"+path,opt);if(!result.success)throw Error(result.error);return result.data}
- return {queued:[],walletBalance:20,tools:[],models:[],id:${JSON.stringify(id)},title:"Test",turns:[${JSON.stringify(turn)}],model:"fixture"};
+ return {watchEnabled:true,queued:[],walletBalance:20,tools:[],models:[],id:${JSON.stringify(id)},title:"Test",turns:[${JSON.stringify(turn)}],model:"fixture"};
 };`;
 const bundle = await req("esbuild").build({
   absWorkingDir: F,
@@ -166,7 +167,7 @@ try {
         headers: { other: "1" },
       })
     ).statusCode,
-    404,
+    403,
   );
   assert.deepEqual(
     (
@@ -174,8 +175,8 @@ try {
         url: "/chat/conversations/" + id + "/watches",
         headers: { other: "1" },
       })
-    ).json().data,
-    [],
+    ).statusCode,
+    403,
   );
   await tick(31);
   await count(0);

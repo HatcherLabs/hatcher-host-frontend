@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useRouter } from '@/i18n/routing';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import {
@@ -203,7 +203,7 @@ function saveDismissed(ids: Set<string>) {
 export function NotificationCenter() {
   const { isAuthenticated, user } = useAuth();
   const router = useRouter();
-  const locale = useLocale();
+  const watch = useTranslations('chatWatch');
   const t = useTranslations('notifications');
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -421,7 +421,7 @@ export function NotificationCenter() {
                         {n.type === 'chat_watch' && n.watchConversation && n.watchSource?.startsWith('https://') && (
                           <div className="flex gap-3 underline text-xs">
                             <a target="_blank" rel="noopener noreferrer" href={n.watchSource}>
-                              {locale === 'ro' ? 'Sursa' : 'Source'}
+                              {watch('source')}
                             </a>
                             <Link href={'/dashboard/chat?conversation=' + encodeURIComponent(n.watchConversation)}>Chat</Link>
                           </div>

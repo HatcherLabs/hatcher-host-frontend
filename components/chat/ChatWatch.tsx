@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { BellPlus, X } from "lucide-react";
 import { chatRequest, type ChatTurn } from "@/lib/direct-chat";
 import s from "./ChatWatch.module.css";
@@ -30,12 +31,7 @@ export function useChatWatches(conversation: string | null, owner?: string) {
   });
   const [revision, refresh] = useState(0);
   useEffect(() => {
-    if (
-      !conversation ||
-      !owner ||
-      process.env.NEXT_PUBLIC_CHAT_WATCH_ENABLED !== "true"
-    )
-      return;
+    if (!conversation || !owner) return;
     let disposed = false;
     async function load() {
       try {
@@ -92,8 +88,7 @@ export function ChatWatch({
   update: (w: Watch) => void;
   locale: string;
 }) {
-  const ro = locale === "ro";
-  const t = (a: string, b: string) => (ro ? a : b);
+  const t = useTranslations("chatWatch");
   const sources = Array.from(
     new Set(
       (turn.response.match(/https:\/\/[^\s<>"'\])]+/gi) || []).map((u) =>
@@ -108,27 +103,7 @@ export function ChatWatch({
   const [date, setDate] = useState(() => dateAfter(30));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const title = t("Anunță-mă când se schimbă", "Notify me when this changes");
-  const status = ro
-    ? {
-        waiting: "Urmărire activă",
-        candidate: "Așteptăm a doua confirmare",
-        retry: "Pagina nu a putut fi verificată. Reîncercăm.",
-        already:
-          "Condiția era deja îndeplinită la prima verificare. Urmărirea s-a încheiat.",
-        expired: "Urmărire expirată",
-        notified: "Schimbare confirmată. Ai primit o notificare.",
-        stopped: "Urmărire oprită",
-      }
-    : {
-        waiting: "Watching",
-        candidate: "Waiting for a second confirmation",
-        retry: "Page unavailable. Retrying.",
-        already: "Already matched on the first check. Monitoring ended.",
-        expired: "Expired",
-        notified: "Change confirmed. Notification sent.",
-        stopped: "Stopped",
-      };
+  const title = t("title");
   async function submit(stop = false) {
     if (busy) return;
     setBusy(true);
@@ -148,7 +123,7 @@ export function ChatWatch({
             url: url.trim(),
             kind,
             phrase: phrase.trim(),
-            locale: ro ? "ro" : "en",
+            locale,
             expires: new Date(date + "T23:59:59").toISOString(),
           }),
         });
@@ -156,14 +131,7 @@ export function ChatWatch({
         modal.current?.close();
       }
     } catch {
-      setError(
-        stop
-          ? t("Nu am putut opri. Reîncearcă.", "Could not stop. Try again.")
-          : t(
-              "Nu am putut activa urmărirea. Verifică pagina publică, expresia și data. Poți avea maximum 10 urmăriri active.",
-              "Could not start. Check the public page, phrase and date. Up to 10 active watches.",
-            ),
-      );
+      setError(stop ? t("stopError") : t("startError"));
     } finally {
       setBusy(false);
     }
@@ -172,22 +140,23 @@ export function ChatWatch({
     <div className={s.wrap}>
       {watch && (
         <div role="status">
-          <strong>{status[watch.state]}</strong>
+          <strong>{t(watch.state)}</strong>
           <br />
           <a href={watch.url} target="_blank" rel="noopener noreferrer">
             {new URL(watch.url).hostname}
           </a>{" "}
-          · {watch.kind === "link" ? "Link" : "Text"} “{watch.phrase}”{" "}
+          · {t(watch.kind)} “{watch.phrase}”{" "}
           {active(watch) &&
             " · " +
-              t("până la ", "until ") +
+              t("until") +
+              " " +
               new Date(watch.expires).toLocaleDateString(locale)}
         </div>
       )}
       {watch && active(watch) ? (
         <>
           <button disabled={busy} onClick={() => submit(true)}>
-            {t("Oprește", "Stop watching")}
+            {t("stop")}
           </button>
           {error && <span role="alert">{error}</span>}
         </>
@@ -220,26 +189,21 @@ export function ChatWatch({
             <button
               type="button"
               disabled={busy}
-              aria-label={t("Închide", "Close")}
+              aria-label={t("close")}
               onClick={() => modal.current?.close()}
             >
               <X size={18} />
             </button>
           </header>
-          <p>
-            {t(
-              "Verificăm doar textul din pagini publice HTTPS, fără autentificare sau JavaScript. Nu interpretăm sensul paginii.",
-              "We only check text on public HTTPS pages without sign-in or JavaScript. We don’t interpret meaning.",
-            )}
-          </p>
+          <p>{t("intro")}</p>
           {sources.length > 1 && (
             <label>
-              {t("Surse din răspuns", "Answer sources")}
+              {t("sources")}
               <select
                 value={sources.includes(url) ? url : ""}
                 onChange={(e) => setUrl(e.target.value)}
               >
-                <option value="">{t("Altă pagină", "Other page")}</option>
+                <option value="">{t("other")}</option>
                 {sources.map((u) => (
                   <option key={u}>{u}</option>
                 ))}
@@ -247,7 +211,7 @@ export function ChatWatch({
             </label>
           )}
           <label>
-            {t("Pagina publică", "Public page")}
+            {t("page")}
             <input
               type="url"
               required
@@ -259,30 +223,28 @@ export function ChatWatch({
             />
           </label>
           <label>
-            {t("Anunță-mă când apare", "Notify me when this appears")}
+            {t("when")}
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as Watch["kind"])}
             >
-              <option value="text">{t("Textul exact", "Exact text")}</option>
-              <option value="link">
-                {t("Un link cu textul", "A link containing")}
-              </option>
+              <option value="text">{t("exact")}</option>
+              <option value="link">{t("contains")}</option>
             </select>
           </label>
           <label>
-            {t("Cuvintele căutate", "Words to match")}
+            {t("words")}
             <input
               required
               minLength={3}
               maxLength={120}
               value={phrase}
-              placeholder={t("lista beneficiarilor", "list of beneficiaries")}
+              placeholder={t("example")}
               onChange={(e) => setPhrase(e.target.value)}
             />
           </label>
           <label>
-            {t("Oprește la sfârșitul zilei", "Stop at the end of")}
+            {t("end")}
             <input
               required
               type="date"
@@ -292,20 +254,13 @@ export function ChatWatch({
               onChange={(e) => setDate(e.target.value)}
             />
           </label>
-          <p>
-            {t(
-              "Verificăm la 30 de minute, fără diferențe între litere mari și mici. Primești o singură notificare în aplicație după două confirmări consecutive.",
-              "We check every 30 minutes, ignoring case. You get one in-app alert after two consecutive matches.",
-            )}
-          </p>
+          <p>{t("detail")}</p>
           {error && <span role="alert">{error}</span>}
           <button
             className={s.start}
             disabled={busy || phrase.trim().length < 3}
           >
-            {busy
-              ? t("Verificăm…", "Checking…")
-              : t("Confirmă urmărirea", "Confirm watch")}
+            {busy ? t("checking") : t("confirm")}
           </button>
         </form>
       </dialog>

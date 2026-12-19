@@ -114,7 +114,7 @@ export default function ChatWorkspace({
   const messageInput = useRef<HTMLTextAreaElement>(null);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
-  const watches = useChatWatches(selected, guest ? undefined : user?.id);
+  const watches = useChatWatches(selected, guest || !account?.watchEnabled ? undefined : user?.id);
   const [model, setModel] = useState("");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [prompt, updatePrompt] = useState("");
@@ -733,7 +733,7 @@ export default function ChatWorkspace({
                       <PanelRightOpen size={16} />
                     </button>
                   )}
-                  {process.env.NEXT_PUBLIC_CHAT_WATCH_ENABLED === "true" &&
+                  {account?.watchEnabled &&
                     !guest && user && selected && turn.status === "completed" &&
                     turn.response && !turn.model.startsWith("media/") && (
                       <ChatWatch
