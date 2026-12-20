@@ -1,6 +1,7 @@
 'use client';
 
 import type { AdminAccountState } from '@/lib/admin-account-state';
+import { CreditPricing } from '@/components/admin/CreditPricing';
 import { AdminPaymentReference } from '@/components/admin/PaymentReference';
 import { AccountBillingState } from '@/components/admin/AccountBillingState';
 
@@ -2483,6 +2484,7 @@ export default function AdminPage() {
           {/* ── Users Tab ───────────────────────────────────── */}
           {activeTab === 'users' && (
             <>
+              <CreditPricing />
               <div className="flex flex-col gap-3 mb-5">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <h2 className="text-lg font-semibold text-[var(--text-primary)]">

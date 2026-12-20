@@ -4,8 +4,7 @@ import { createSavedHostedModelOption, HOSTED_MODEL_PROVIDERS } from '@/lib/host
 // ============================================================
 // Live hosted-model pricing (GET /models/pricing, public)
 // ------------------------------------------------------------
-// Hosted models are billed in AI Credits at provider cost with
-// no markup (1,000 AI Credits = $1.00). The API reports either a
+// Credit rates include the platform markup. The API reports either a
 // fixed per-request price or per-token USD/credit rates; Virtuals
 // models and openrouter/auto report `pricing: null` (the live
 // Virtuals catalog merge covers those separately).

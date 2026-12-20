@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Activity, Coins, Loader2, RefreshCw, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatFeatureKey } from '@/lib/feature-labels';
+import { CreditExpiry } from '@/components/billing/CreditExpiry';
 import styles from './AiCreditStatus.module.css';
 
 type AiCreditBalance = {
@@ -12,6 +13,7 @@ type AiCreditBalance = {
   monthlyGrant: number;
   tier: string;
   nextGrantAt?: string | null;
+  expiring?: Array<{ credits: number; expiresAt: string }>;
 };
 
 type AiCreditOverview = {
@@ -209,6 +211,7 @@ export function AiCreditStatus({ variant = 'nav', onNavigate }: Props) {
               </div>
             </div>
 
+            <CreditExpiry grants={balance?.expiring} />
             <div className={styles.balanceRow}>
               <div>
                 <span className={styles.metricLabel}>Available</span>

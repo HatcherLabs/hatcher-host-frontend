@@ -64,6 +64,7 @@ interface AnalyticsData {
     outputTokens: number;
     totalTokens: number;
     totalCost: number;
+    creditsUsed?: number;
     hasByok: boolean;
   };
 }
@@ -213,11 +214,6 @@ function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return String(n);
-}
-
-function providerUsdCostToAiCredits(cost: number): number {
-  if (!Number.isFinite(cost) || cost <= 0) return 0;
-  return Math.max(1, Math.ceil(cost * 1000));
 }
 
 function formatAiCredits(n: number): string {
@@ -825,7 +821,7 @@ export function StatsTab() {
                     label: analytics.tokens.hasByok ? 'Billing' : 'AI Credits Used',
                     value: analytics.tokens.hasByok
                       ? 'BYOK'
-                      : formatAiCredits(providerUsdCostToAiCredits(analytics.tokens.totalCost)),
+                      : analytics.tokens.creditsUsed == null ? '—' : formatAiCredits(analytics.tokens.creditsUsed),
                     color: 'var(--text-muted)',
                     dim: false,
                   },

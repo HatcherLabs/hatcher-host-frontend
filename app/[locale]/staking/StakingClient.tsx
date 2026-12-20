@@ -1588,7 +1588,7 @@ export function StakingClient() {
               <p className="break-words">
                 AI Credits are fixed by tier, capped at{' '}
                 <strong className="text-[var(--text-primary)]">{formatNumber(config?.aiCreditsPerWalletMonthlyCap ?? 100000)} per wallet per month</strong>, and expire after{' '}
-                <strong className="text-[var(--text-primary)]">{config?.aiCreditExpiryDays ?? 90} days</strong>.
+                <strong className="text-[var(--text-primary)]">{config?.aiCreditExpiryDays ?? 60} days</strong> from each claim. Earlier claims keep their original expiry dates.
               </p>
               {claimResult && (
                 <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3">

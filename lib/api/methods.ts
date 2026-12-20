@@ -1743,6 +1743,7 @@ export const api = {
         outputTokens: number;
         totalTokens: number;
         totalCost: number;
+        creditsUsed?: number;
         hasByok: boolean;
       };
     }>(`/agents/${id}/analytics?range=${range}`),
@@ -2001,6 +2002,14 @@ export const api = {
       status: string;
       error?: string;
     }>(`/admin/agents/${id}/logs?tail=${tail}`),
+
+  adminGetCreditPricing: () =>
+    req<{ markupPercent: number }>("/admin/credit-pricing"),
+  adminSetCreditPricing: (markupPercent: number) =>
+    req<{ markupPercent: number }>("/admin/credit-pricing", {
+      method: "PUT",
+      body: JSON.stringify({ markupPercent }),
+    }),
 
   adminGetStats: () =>
     req<{
@@ -3389,6 +3398,7 @@ export const api = {
       monthlyGrant: number;
       tier: string;
       nextGrantAt?: string | null;
+      expiring?: Array<{ credits: number; expiresAt: string }>;
     }>("/ai-credits/balance"),
 
   getAiCreditHistory: (limit = 20, before?: string) =>

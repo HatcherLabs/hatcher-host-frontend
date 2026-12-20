@@ -29,7 +29,7 @@ export const TUTORIAL_GUIDES: Record<string, TutorialGuide> = {
     "note": "Creating an agent does not automatically connect external accounts. Configure integrations and permissions separately."
   },
   "models-ai-credits": {
-    "before": "Open an agent you own. The framework, language model, and provider route are separate choices.",
+    "before": "Open an agent you own. The video shows earlier rates. Check the current AI Credit prices in the model picker, which include the platform markup.",
     "steps": [
       [
         "Choose a suitable model",
