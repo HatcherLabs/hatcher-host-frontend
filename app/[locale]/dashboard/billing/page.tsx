@@ -10,6 +10,7 @@ import { useTranslations, useFormatter } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
+import { CreditExpiry } from '@/components/billing/CreditExpiry';
 import { startIncentivCheckout } from '@/lib/incentiv-checkout';
 import type { Payment, SolanaPaymentIntent, SolanaRecurringAuthorization, SolanaRecurringQuote, SolanaRecurringQuoteRequest } from '@/lib/api';
 import { Link } from '@/i18n/routing';
@@ -522,6 +523,7 @@ export default function BillingPage() {
   const [subscribing, setSubscribing] = useState<string | null>(null);
   const [purchasingAddon, setPurchasingAddon] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [expiring, setExpiring] = useState<Array<{ credits: number; expiresAt: string }>>([]);
   const [aiCreditBalance, setAiCreditBalance] = useState(0);
   // Cancel flow removed — all tiers are one-time purchases now, no
   // recurring subscription to cancel. Access simply expires at
@@ -657,7 +659,7 @@ export default function BillingPage() {
     ]);
     if (acctRes.success) setAccountData(acctRes.data as unknown as AccountFeatures);
     if (capacityRes.success) setCapacitySummary(capacityRes.data);
-    if (balRes.success) setAiCreditBalance(balRes.data.balance);
+    if (balRes.success) { setAiCreditBalance(balRes.data.balance); setExpiring(balRes.data.expiring ?? []); }
     if (payRes.success) setPayments(payRes.data.payments);
     if (histRes.success) setAiCreditHistory(histRes.data.usage);
     if (catalogRes.success) {
@@ -833,7 +835,7 @@ export default function BillingPage() {
       if (acctRes.success) setAccountData(acctRes.data as unknown as AccountFeatures);
       if (capacityRes.success) setCapacitySummary(capacityRes.data);
       if (payRes.success) setPayments(payRes.data.payments);
-      if (balRes.success) setAiCreditBalance(balRes.data.balance);
+      if (balRes.success) { setAiCreditBalance(balRes.data.balance); setExpiring(balRes.data.expiring ?? []); }
       if (histRes.success) setAiCreditHistory(histRes.data.usage);
       if (agentsRes.success && agentsRes.data) {
         const agents = (agentsRes.data as unknown as Array<{ id: string; name: string }>);
@@ -1782,7 +1784,9 @@ export default function BillingPage() {
 	            </div>
 	          </div>
 
-	          {/* Recent AI credit usage */}
+	          <CreditExpiry grants={expiring} />
+
+            {/* Recent AI credit usage */}
 	          <div className="mt-4 pt-4 border-t border-[var(--border-default)]">
 	            <div className="mb-3 flex items-center justify-between gap-3">
 	              <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-medium">Recent AI usage</p>
