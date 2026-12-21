@@ -1,0 +1,16 @@
+// @vitest-environment jsdom
+import { expect, it } from 'vitest';
+import { normalizeHostedModelForUi } from '@/lib/hosted-model-catalog';
+import { MODEL_PRESETS_STORAGE_KEY, readModelPresets } from '@/lib/model-presets';
+import { DEFAULT_CHAT_MODEL } from '@/lib/direct-chat';
+
+it('migrates only hosted presets in place', () => {
+  const model = 'deepseek/deepseek-v4.1-flash';
+  const base = { name: 'test', provider: 'openrouter', model, favorite: true };
+  const presets = [{ ...base, id: 'a' }, { ...base, id: 'b', useCustomModel: true }, { ...base, id: 'c', provider: 'custom' }, { ...base, id: 'd', customModelInput: model }];
+  localStorage.setItem(MODEL_PRESETS_STORAGE_KEY, JSON.stringify(presets));
+  expect(DEFAULT_CHAT_MODEL).toBe('venice/deepseek-v4-1-flash-1214');
+  expect(normalizeHostedModelForUi(model)).toBe(DEFAULT_CHAT_MODEL);
+  expect(readModelPresets().map(p => p.model)).toEqual([DEFAULT_CHAT_MODEL, model, model, model]);
+  expect(JSON.parse(localStorage.getItem(MODEL_PRESETS_STORAGE_KEY)!)).toEqual([{ ...presets[0], model: DEFAULT_CHAT_MODEL }, ...presets.slice(1)]);
+});

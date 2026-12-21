@@ -1,5 +1,6 @@
 "use client";
 
+import { hostedFlash } from '@/lib/hosted-flash';
 import {
   useCallback,
   useEffect,
@@ -237,8 +238,9 @@ export default function ChatWorkspace({
       .then(([a, m, tools]) => {
         if (!disposed) {
           setAccount(a);
-          setModels(m.models);
-          setModel(current => current || m.models.find((item) => item.id === DEFAULT_CHAT_MODEL)?.id || m.models[0]?.id || "");
+          const visible = m.models.filter(item => hostedFlash(item.id) === item.id);
+          setModels(visible);
+          setModel(current => current || visible.find((item) => item.id === DEFAULT_CHAT_MODEL)?.id || visible[0]?.id || "");
           setCreateTools(tools.tools);
         }
       })
@@ -305,7 +307,7 @@ export default function ChatWorkspace({
         );
         if (epoch === selection.current) {
           setSelectedTitle(chat.title);
-          setModel(chat.model);
+          setModel(hostedFlash(chat.model));
           setTurns(chat.turns);
         }
         return chat;

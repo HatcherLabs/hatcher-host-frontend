@@ -1,5 +1,6 @@
 'use client';
 
+import { hostedFlash } from '@/lib/hosted-flash';
 export type ModelPreset = {
   id: string;
   name: string;
@@ -36,7 +37,8 @@ export function sanitizeModelPreset(value: ModelPreset): ModelPreset {
     name: value.name,
     description: value.description ?? '',
     provider: value.provider,
-    model: value.model,
+    // The agent UI uses openrouter as its hosted provider key.
+    model: value.provider === 'openrouter' && !value.useCustomModel && !value.customModelInput ? hostedFlash(value.model) : value.model,
     useCustomModel: Boolean(value.useCustomModel),
     customModelInput: value.customModelInput ?? '',
     favorite: Boolean(value.favorite),
@@ -48,7 +50,17 @@ export function sanitizeModelPreset(value: ModelPreset): ModelPreset {
 export function readModelPresets(): ModelPreset[] {
   try {
     const raw: unknown = JSON.parse(window.localStorage.getItem(MODEL_PRESETS_STORAGE_KEY) || '[]');
-    return Array.isArray(raw) ? raw.filter(isModelPreset).map(sanitizeModelPreset) : [];
+    if (!Array.isArray(raw)) return [];
+    const updated = raw.map(item => {
+      if (!isModelPreset(item)) return item;
+      const { model } = sanitizeModelPreset(item);
+      return model === item.model ? item : { ...item, model };
+    });
+    if (updated.some((item, index) => item !== raw[index])) {
+      try { window.localStorage.setItem(MODEL_PRESETS_STORAGE_KEY, JSON.stringify(updated)); }
+      catch { /* Still use normalized values in read-only storage. */ }
+    }
+    return updated.filter(isModelPreset).map(sanitizeModelPreset);
   } catch { return []; }
 }
 

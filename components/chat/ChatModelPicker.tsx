@@ -1,4 +1,5 @@
 "use client";
+import { hostedFlash } from "@/lib/hosted-flash";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Star, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -30,16 +31,18 @@ export default function ChatModelPicker({
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || "{}");
-      setFavorites(
-        Array.isArray(saved.favorites)
-          ? saved.favorites.filter((x: unknown) => typeof x === "string")
-          : [],
-      );
-      setRecent(
-        Array.isArray(saved.recent)
-          ? saved.recent.filter((x: unknown) => typeof x === "string")
-          : [],
-      );
+      const normalize = (list: unknown) => Array.isArray(list)
+        ? [...new Set(list.filter((item): item is string => typeof item === "string").map(hostedFlash))]
+        : [];
+      const favorites = normalize(saved.favorites);
+      const recent = normalize(saved.recent);
+      setFavorites(favorites);
+      setRecent(recent);
+      if ([saved.favorites, saved.recent].some(list => Array.isArray(list) &&
+        list.some(id => typeof id === "string" && hostedFlash(id) !== id))) {
+        try { localStorage.setItem(key, JSON.stringify({ ...saved, favorites, recent })); }
+        catch { /* Normalize in memory if persistence is unavailable. */ }
+      }
     } catch {
       setFavorites([]);
       setRecent([]);

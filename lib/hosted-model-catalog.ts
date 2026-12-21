@@ -1,3 +1,4 @@
+import { hostedFlash } from '@/lib/hosted-flash';
 import { getLegacyHostedProxyProviderPrefix } from '@/lib/legacy-hosted-model';
 
 export type HostedModelCost = 'Low' | 'Medium' | 'High' | 'Premium' | 'Variable';
@@ -639,7 +640,7 @@ export function normalizeHostedModelForUi(model: string | undefined): string {
     trimmed = trimmed.slice(HOSTED_PROXY_PROVIDER_PREFIX.length);
   }
   if (trimmed.startsWith('virtuals/')) return DEFAULT_HOSTED_MODEL;
-  return HOSTED_MODEL_ALIASES.get(trimmed) ?? HOSTED_MODEL_ALIASES.get(trimmed.toLowerCase()) ?? trimmed;
+  return HOSTED_MODEL_ALIASES.get(trimmed) ?? HOSTED_MODEL_ALIASES.get(trimmed.toLowerCase()) ?? hostedFlash(trimmed);
 }
 
 export function providerKeyFromHostedModelId(modelId: string): string {

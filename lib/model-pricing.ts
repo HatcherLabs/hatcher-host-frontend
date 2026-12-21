@@ -1,3 +1,4 @@
+import { hostedFlash } from '@/lib/hosted-flash';
 import type { HostedModelCost, HostedModelOption } from '@/lib/hosted-model-catalog';
 import { createSavedHostedModelOption, HOSTED_MODEL_PROVIDERS } from '@/lib/hosted-model-catalog';
 
@@ -206,7 +207,7 @@ export function mergeHostedModelsWithLiveCatalog(
   const known = new Map(fallback.map((model) => [model.id, model]));
   const live = new Map<string, HostedModelOption>();
   for (const entry of payload.models) {
-    if (!entry.providers?.includes('venice') || entry.id.startsWith('virtuals/')) continue;
+    if (hostedFlash(entry.id) !== entry.id || !entry.providers?.includes('venice') || entry.id.startsWith('virtuals/')) continue;
     // Hermes 0.21 requires at least 64K context for its agent loop.
     if (framework === 'hermes' && entry.context_length && entry.context_length < 64_000) continue;
     const base = known.get(entry.id) ?? createSavedHostedModelOption(entry.id);
