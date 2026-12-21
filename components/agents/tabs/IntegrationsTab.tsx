@@ -375,14 +375,52 @@ function IntegrationFieldsForm({
   );
 }
 
-function PairingPanel({ integration }: { integration: IntegrationDef }) {
+type LiveChannels = Record<string, { connected: boolean; state?: string }>;
+
+function useChannelHealth(id: string, active: boolean) {
+  const [snapshot, setSnapshot] = useState<{ id: string; channels: LiveChannels }>();
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => setRevision(n => n + 1), []);
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    let busy = false;
+    async function check() {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const res = await api.getChannelStatus(id);
+        if (!cancelled) setSnapshot({ id, channels: res.success ? res.data.channels : {} });
+      } catch {
+        if (!cancelled) setSnapshot({ id, channels: {} });
+      } finally {
+        busy = false;
+      }
+    }
+    void check();
+    const timer = setInterval(check, 30_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [id, active, revision]);
+  return { channels: active && snapshot?.id === id ? snapshot.channels : {}, refresh };
+}
+
+type ChannelHealth = ReturnType<typeof useChannelHealth>;
+
+function PairingPanel({ integration, health }: { integration: IntegrationDef; health: ChannelHealth }) {
   const t = useTranslations('dashboard.agentDetail.integrations');
   const { agent } = useAgentContext();
   const [loading, setLoading] = useState(false);
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [connected, setConnected] = useState(false);
+  const { refresh } = health;
+  const live = health.channels[integration.pairingChannel ?? ''];
+  const connected = live?.connected === true;
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [terminalState, setTerminalState] = useState<PairingTerminalState>('idle');
   const [terminalOutput, setTerminalOutput] = useState('');
@@ -436,7 +474,7 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
         if (res.success) {
           const ch = res.data.channels[channel];
           if (ch?.connected) {
-            setConnected(true);
+            refresh();
             setQrCode(null); // auto-close QR
             // Restart agent so gateway picks up the new credentials
             api.restartAgent(agent.id).catch(() => {});
@@ -446,18 +484,7 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
     }, 5000);
 
     return () => clearInterval(poll);
-  }, [terminalOpen, qrCode, connected, agent.id, integration.pairingChannel]);
-
-  // Check status on mount
-  useEffect(() => {
-    const channel = integration.pairingChannel;
-    if (!channel || agent.status !== 'active') return;
-    api.getChannelStatus(agent.id).then(res => {
-      if (res.success && res.data.channels[channel]?.connected) {
-        setConnected(true);
-      }
-    }).catch(() => {});
-  }, [agent.id, agent.status, integration.pairingChannel]);
+  }, [terminalOpen, qrCode, connected, agent.id, integration.pairingChannel, refresh]);
 
   const handlePair = async () => {
     if (!integration.pairingChannel) return;
@@ -466,7 +493,7 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
     qrCodeRef.current = null;
     setMessage(null);
     setError(null);
-    setConnected(false);
+    refresh();
 
     if (usesFrameworkWhatsappPairing) {
       if (terminalKeepAliveRef.current) {
@@ -507,12 +534,12 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
             setMessage(msg.message ?? null);
           } else if (msg.type === 'paired') {
             setTerminalState('restarting');
-            setConnected(false);
+            refresh();
             qrCodeRef.current = null;
             setQrCode(null);
             setLoading(true);
-            setMessage('WhatsApp connected. Restarting the agent to load the new session...');
-            setTerminalOutput((prev) => `${prev}\n[hatcher] WhatsApp connected. Restarting agent runtime...\n`.slice(-24_000));
+            setMessage('WhatsApp paired. Restarting the agent to load the new session...');
+            setTerminalOutput((prev) => `${prev}\n[hatcher] WhatsApp paired. Restarting agent runtime...\n`.slice(-24_000));
             void (async () => {
               try {
                 const restart = await api.restartAgent(agent.id);
@@ -521,8 +548,8 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
                 }
                 await ctx.loadAgent();
                 setTerminalState('paired');
-                setConnected(true);
-                setMessage('WhatsApp connected. The agent runtime has restarted with the new session.');
+                refresh();
+                setMessage('WhatsApp paired. The agent runtime has restarted.');
                 setTerminalOutput((prev) => `${prev}[hatcher] Agent runtime restarted.\n`.slice(-24_000));
               } catch (restartError) {
                 setTerminalState('error');
@@ -594,7 +621,7 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
         setQrCode(data.qrCode);
         setMessage(data.message);
       } else if (data.status === 'already_paired') {
-        setConnected(true);
+        refresh();
         setMessage(data.message);
       } else {
         setError(data.message || 'Could not generate QR code');
@@ -718,7 +745,7 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
         )}
       </div>
 
-      {(connected || isPaired) && (
+      {isRunning && (connected || isPaired || live?.state === 'expired') && (
         <div className={`flex items-center gap-3 p-3 rounded-lg border ${connected ? 'border-[var(--color-success-border)] bg-[var(--color-success-bg)]' : 'border-[var(--color-warning-border)] bg-[var(--color-warning-bg)]'}`}>
           {connected ? <CheckCircle size={16} className="text-[var(--color-success)] flex-shrink-0" /> : <AlertTriangle size={16} className="text-[var(--color-warning)] flex-shrink-0" />}
           <div className="flex-1">
@@ -726,7 +753,7 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
               {connected ? t('pairing.connected', { name: integration.name }) : t('pairing.disconnected', { name: integration.name })}
             </p>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              {connected ? t('pairing.messagesForwarded') : t('pairing.sessionExpired')}
+              {connected ? t('pairing.messagesForwarded') : live?.state === 'expired' ? t('pairing.sessionExpired') : t('pairing.checkingConnection')}
             </p>
           </div>
           <div className="flex gap-2">
@@ -741,7 +768,7 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
               onClick={async () => {
                 if (!confirm(t('pairing.disconnectConfirm', { name: integration.name }))) return;
                 await disconnectIntegration(integration);
-                setConnected(false);
+                refresh();
                 setQrCode(null);
                 qrCodeRef.current = null;
               }}
@@ -850,7 +877,7 @@ function PairingPanel({ integration }: { integration: IntegrationDef }) {
                 <p className="text-sm font-medium text-[var(--text-primary)]">{pairingFrameworkLabel} WhatsApp pairing</p>
                 <p className="text-xs text-[var(--text-muted)]">
                   {terminalState === 'paired'
-                    ? 'WhatsApp connected'
+                    ? (connected ? 'WhatsApp connected' : 'WhatsApp paired')
                     : terminalState === 'restarting'
                       ? 'Restarting agent'
                     : terminalState === 'connecting'
@@ -2006,7 +2033,9 @@ function IntegrationCard({
   integration,
   framework,
   fieldIdPrefix,
+  health,
 }: {
+  health: ChannelHealth;
   integration: IntegrationDef;
   framework: string;
   fieldIdPrefix: string;
@@ -2017,7 +2046,7 @@ function IntegrationCard({
   const isExpanded = expandedIntegrations.has(sk);
   const hasAnyConfigured = integration.fields.some((f) => hasExistingSecret(f.key));
   const isPairing = !!integration.pairingRequired;
-  const isConfigured = hasAnyConfigured;
+  const isConfigured = integration.pairingChannel === 'whatsapp' ? health.channels.whatsapp?.connected === true : hasAnyConfigured;
 
   const compat = getCompatLevel(framework, integration);
   const recommended = isRecommended(framework, integration);
@@ -2131,7 +2160,7 @@ function IntegrationCard({
 
       {isExpanded && !isPlanned && (
         isPairing ? (
-          <PairingPanel integration={integration} />
+          <PairingPanel integration={integration} health={health} />
         ) : (
           <IntegrationFieldsForm
             integration={integration}
@@ -2159,9 +2188,13 @@ export function IntegrationsTab() {
   const fwBadge = FRAMEWORK_BADGE[fw] ?? 'bg-slate-500/15 text-slate-400 border-slate-500/30';
   const fwLabel = fw.charAt(0).toUpperCase() + fw.slice(1);
 
+  const health = useChannelHealth(agent.id, agent.status === 'active' && ['openclaw', 'hermes'].includes(fw));
+
   // Count configured
   const configuredCount = [...mainIntegrations, ...extraIntegrations].filter(
-    (i) => i.fields.some((f) => ctx.hasExistingSecret(f.key))
+    (i) => i.pairingChannel === 'whatsapp'
+      ? health.channels.whatsapp?.connected === true
+      : i.fields.some((f) => ctx.hasExistingSecret(f.key))
   ).length;
   const totalCount = mainIntegrations.length + extraIntegrations.length;
 
@@ -2223,6 +2256,7 @@ export function IntegrationsTab() {
             <div className="space-y-3">
               {mainIntegrations.map((integration) => (
                 <IntegrationCard
+                  health={health}
                   key={integrationStateKey(integration)}
                   integration={integration}
                   framework={fw}
@@ -2245,6 +2279,7 @@ export function IntegrationsTab() {
               </div>
               {extraIntegrations.map((integration) => (
                 <IntegrationCard
+                  health={health}
                   key={integrationStateKey(integration)}
                   integration={integration}
                   framework={fw}

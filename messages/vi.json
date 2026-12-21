@@ -1543,6 +1543,7 @@
           "connected": "{name} Đã kết nối",
           "disconnected": "{name} Đã ngắt kết nối",
           "messagesForwarded": "Tin nhắn sẽ được chuyển tiếp đến tác nhân của bạn",
+          "checkingConnection": "Chưa xác nhận kết nối. Trạng thái tự động cập nhật.",
           "sessionExpired": "Phiên đã hết hạn. Ghép nối lại hoặc ngắt kết nối để dọn dẹp.",
           "rePair": "Ghép nối lại",
           "disconnect": "Ngắt kết nối",

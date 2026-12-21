@@ -1543,6 +1543,7 @@
           "connected": "{name} Terhubung",
           "disconnected": "{name} Terputus",
           "messagesForwarded": "Pesan akan diteruskan ke agen Anda",
+          "checkingConnection": "Koneksi belum dikonfirmasi. Status diperbarui secara otomatis.",
           "sessionExpired": "Sesi berakhir. Pasangkan kembali atau putuskan sambungan untuk membersihkan.",
           "rePair": "Pasangkan kembali",
           "disconnect": "Putuskan sambungan",

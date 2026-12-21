@@ -2730,7 +2730,7 @@ export const api = {
 
   /** Get channel connection status */
   getChannelStatus: (agentId: string) =>
-    req<{ channels: Record<string, { connected: boolean }> }>(
+    req<{ channels: Record<string, { connected: boolean; state?: string }> }>(
       `/agents/${agentId}/channel-status`,
     ),
 

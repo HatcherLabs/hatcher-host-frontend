@@ -1543,6 +1543,7 @@
           "connected": "{name} 已连接",
           "disconnected": "{name} 已断开",
           "messagesForwarded": "消息将转发到您的智能体",
+          "checkingConnection": "尚未确认连接。状态会自动刷新。",
           "sessionExpired": "会话已过期。请重新配对或断开连接以清理。",
           "rePair": "重新配对",
           "disconnect": "断开连接",

@@ -1543,6 +1543,7 @@
           "connected": "{name} verbunden",
           "disconnected": "{name} getrennt",
           "messagesForwarded": "Nachrichten werden an Ihren Agenten weitergeleitet",
+          "checkingConnection": "Keine aktive Verbindung bestätigt. Der Status wird automatisch aktualisiert.",
           "sessionExpired": "Sitzung abgelaufen. Erneut koppeln oder trennen, um aufzuräumen.",
           "rePair": "Erneut koppeln",
           "disconnect": "Trennen",
