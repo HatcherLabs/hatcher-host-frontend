@@ -1543,6 +1543,7 @@
           "connected": "{name} コネクテッド",
           "disconnected": "{name}切断",
           "messagesForwarded": "メッセージはあなたの担当者に転送されます",
+          "checkingConnection": "接続は未確認です。状態は自動的に更新されます。",
           "sessionExpired": "セッションが終了しました。再ペアリングするか切断してクリーンアップしてください。",
           "rePair": "再ペアリング",
           "disconnect": "切断",

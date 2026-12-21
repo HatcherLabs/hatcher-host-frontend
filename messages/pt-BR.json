@@ -1543,6 +1543,7 @@
           "connected": "{name} conectado",
           "disconnected": "{name} desconectado",
           "messagesForwarded": "As mensagens serão encaminhadas para o seu agente",
+          "checkingConnection": "Conexão não confirmada. O status é atualizado automaticamente.",
           "sessionExpired": "A sessão expirou. Emparelhe novamente ou desconecte para limpar.",
           "rePair": "Emparelhar novamente",
           "disconnect": "Desconectar",

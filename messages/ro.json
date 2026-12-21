@@ -1508,6 +1508,7 @@
           "connected": "{name} conectat",
           "disconnected": "{name} deconectat",
           "messagesForwarded": "Mesajele vor fi redirecționate către agentul tău",
+          "checkingConnection": "Conexiunea nu este confirmată. Starea se actualizează automat.",
           "sessionExpired": "Sesiunea a expirat. Recuplează sau deconectează pentru a curăța.",
           "rePair": "Recuplează",
           "disconnect": "Deconectează",

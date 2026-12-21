@@ -1543,6 +1543,7 @@
           "connected": "{name} Bağlantılı",
           "disconnected": "{name} Bağlantısı Kesildi",
           "messagesForwarded": "Mesajlar temsilcinize iletilir",
+          "checkingConnection": "Bağlantı doğrulanmadı. Durum otomatik olarak yenilenir.",
           "sessionExpired": "Oturum süresi doldu. Temizlemek için yeniden eşleştir veya ayırın.",
           "rePair": "Yeniden eşleşme",
           "disconnect": "Kopuk",

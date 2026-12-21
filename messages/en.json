@@ -1509,6 +1509,7 @@
           "connected": "{name} Connected",
           "disconnected": "{name} Disconnected",
           "messagesForwarded": "Messages will be forwarded to your agent",
+          "checkingConnection": "No live connection confirmed. Status refreshes automatically.",
           "sessionExpired": "Session expired. Re-pair or disconnect to clean up.",
           "rePair": "Re-pair",
           "disconnect": "Disconnect",
