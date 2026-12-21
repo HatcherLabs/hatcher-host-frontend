@@ -36,7 +36,7 @@ import { BYOK_PROVIDERS } from '@hatcher/shared';
 import { api, req } from '@/lib/api';
 import { groupChatModels } from '@/lib/chat-model-groups';
 import { ModelProviderSection } from '@/components/chat/ModelProviderSection';
-import { type ModelPreset, MODEL_PRESETS_STORAGE_KEY, modelPresetId, isModelPreset, sanitizeModelPreset, writeModelPresets } from '@/lib/model-presets';
+import { type ModelPreset, readModelPresets, modelPresetId, isModelPreset, sanitizeModelPreset, writeModelPresets } from '@/lib/model-presets';
 import {
   HOSTED_MODELS,
   createSavedHostedModelOption,
@@ -665,16 +665,7 @@ export function ConfigTab() {
   }, [isHostedMode]);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(MODEL_PRESETS_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      const presets = Array.isArray(parsed)
-        ? parsed.filter(isModelPreset).map(sanitizeModelPreset)
-        : [];
-      setModelPresets(presets);
-    } catch {
-      setModelPresets([]);
-    }
+    setModelPresets(readModelPresets());
   }, []);
 
   const handleSave = async () => {
