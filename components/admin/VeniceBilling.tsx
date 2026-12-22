@@ -57,9 +57,14 @@ export default function VeniceBilling({
             </div>
           </div>
           <p>
-            {r.matched} matched requests · {r.mismatched} cost differences
+            {r.matched} requests matched by ID · {r.mismatched} cost differences
             beyond rounding · Net difference {money(r.matchedDelta)}
           </p>
+          {!!r.inferredImages && (
+            <p className="text-xs">
+              {r.inferredImages} additional images ({money(r.inferredImageUsd ?? 0)}) matched by model, cost and timing only. Ambiguous matches remain open.
+            </p>
+          )}
           {!!(r.providerOnly || r.missingIdRows || r.localOnly) && (
             <div className="text-xs space-y-1">
               <p>
