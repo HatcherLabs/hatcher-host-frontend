@@ -2013,6 +2013,7 @@ export const api = {
 
   adminGetStats: () =>
     req<{
+      veniceBilling?: import("./types").VeniceBillingStatus | null;
       veniceRetirements?: import("./types").VeniceRetirementReport | null;
       totalUsers: number;
       totalAgents: number;

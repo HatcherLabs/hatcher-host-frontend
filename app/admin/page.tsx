@@ -55,6 +55,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip as ReTooltip, BarChart, Bar, XAxis, YAxis } from 'recharts';
+import VeniceBilling from '@/components/admin/VeniceBilling';
 import VeniceRetirements from '@/components/admin/VeniceRetirements';
 import type { AdminOverviewExtras } from '@/lib/api/types';
 import { paymentAmount } from '@/lib/payment-display';
@@ -1120,6 +1121,7 @@ export default function AdminPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
 
   const [stats, setStats] = useState<{
+    veniceBilling?: import("@/lib/api/types").VeniceBillingStatus | null;
     veniceRetirements?: import("@/lib/api/types").VeniceRetirementReport | null;
     totalUsers: number;
     totalAgents: number;
@@ -1779,6 +1781,7 @@ export default function AdminPage() {
 
         {activeTab === 'overview' && (
           <>
+            {stats && <VeniceBilling status={stats.veniceBilling} />}
             {stats && <VeniceRetirements report={stats.veniceRetirements} />}
             {/* ── Live Activity (real-time, refreshes every 30s) ──── */}
             {liveStats && (

@@ -219,7 +219,8 @@ function OperatorActionRow({ action, busy, onApprove, onAlways, onReject }: {
       {payload && <pre className={styles.payload} style={{ maxHeight: 360, overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{payload}</pre>}
       {payloadError && <p className={styles.failure}>{payloadError}</p>}
       {action.failureMessage && <p className={styles.failure}>{action.failureMessage}</p>}
-      {action.authorization?.startsWith('m:') && <small>Automatically approved under your media permissions</small>}
+      {action.authorization?.startsWith('m:') && <small>Automatically approved under your client permissions</small>}
+      {pending && permission && !payload && <small>Review the complete request to enable automatic approval for future {permission.label}.</small>}
       {pending && permission && payload && (
         <div className={styles.mediaConsent}>
           <label><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Allow future {permission.label} from {action.principalLabel}</label>
@@ -316,9 +317,9 @@ function PolicyEditor({ policy, saving, onChange, onSave }: {
         <label><span>Maximum AI Credits per run</span><input inputMode="numeric" value={policy.maxAiCreditsPerRun ?? ''} onChange={(event) => onChange({ ...policy, maxAiCreditsPerRun: event.target.value ? Number(event.target.value.replace(/\D/g, '')) : null })} placeholder="No workspace cap" /><small>Individual routines may use a lower cap, never a higher one.</small></label>
         <label><span>Default runtime limit</span><select value={policy.defaultMaxRuntimeSeconds} onChange={(event) => onChange({ ...policy, defaultMaxRuntimeSeconds: Number(event.target.value) })}><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">60 minutes</option></select><small>Stops a run that takes longer than expected.</small></label>
         <label><span>Outbound MCP tools</span><select value={policy.outboundMcpMode} onChange={(event) => onChange({ ...policy, outboundMcpMode: event.target.value as AutomationPolicy['outboundMcpMode'] })}><option value="ask">Ask me for effectful calls</option><option value="trusted">Follow each connector's tool policy</option><option value="block">Block all effectful calls</option></select><small>“Trusted” still respects tool-scoped grants and connector settings.</small></label>
-        <label><span>Hatcher Operator clients</span><select value={policy.operatorMode} onChange={(event) => onChange({ ...policy, operatorMode: event.target.value as AutomationPolicy['operatorMode'] })}><option value="ask">Ask unless media is pre-approved</option><option value="block">Read-only — block actions</option></select><small>Choose automatic approvals separately for each client and type of media request. Blocking actions revokes these permissions.</small></label>
+        <label><span>Hatcher Operator clients</span><select value={policy.operatorMode} onChange={(event) => onChange({ ...policy, operatorMode: event.target.value as AutomationPolicy['operatorMode'] })}><option value="ask">Ask unless pre-approved</option><option value="block">Read-only — block actions</option></select><small>Choose automatic approvals separately for each client and type of request. Blocking actions revokes these permissions.</small></label>
       </div>
-      <div className={styles.policyFootnote}><ShieldCheck size={15} /><span>You can revoke each media permission independently below.</span></div>
+      <div className={styles.policyFootnote}><ShieldCheck size={15} /><span>You can revoke each permission independently below.</span></div>
     </section>
   );
 }
@@ -648,7 +649,7 @@ export default function ActionApprovalsPage() {
 
         <section className={styles.section}>
           <div className={styles.sectionHeading}>
-            <div><h2>Hatcher Operator requests</h2><p>Open a request from ChatGPT or another MCP client to allow future images and videos, music, speech, dialogue, reference uploads or Canvas download links.</p></div>
+            <div><h2>Hatcher Operator requests</h2><p>Review the complete request from your MCP client to allow future empty conversations, images and videos, music, speech, dialogue, reference uploads or Canvas download links.</p></div>
             <span>{operatorInbox.actions.length} records</span>
           </div>
           {operatorInbox.mediaGrants?.map(grant => {
@@ -659,7 +660,7 @@ export default function ActionApprovalsPage() {
                 <small>Client ID {grant.principalId}</small>
                 {permission?.models ? <p>{grant.model ?? permission.models} · {grant.maxCredits ?? 'Unlimited'} credits per generation · {grant.dailyCredits ?? 'Unlimited'} credits per UTC day</p> : <p>{permission?.description}</p>}
                 <button type="button" className={styles.rejectButton} disabled={busy !== null}
-                  onClick={() => void run('revoke:' + grant.id, () => api.revokeOperatorMedia(grant.id), 'Automatic media approval revoked.')}>Revoke automatic approval</button>
+                  onClick={() => void run('revoke:' + grant.id, () => api.revokeOperatorMedia(grant.id), 'Automatic approval revoked.')}>Revoke automatic approval</button>
               </article>
             );
           })}
@@ -675,7 +676,7 @@ export default function ActionApprovalsPage() {
                   onAlways={rules => void run(
                     `operator:${action.id}:approve`,
                     () => api.approveOperatorMedia(action.id, rules),
-                    'Request approved. Future media permissions saved.',
+                    'Request approved. Future permissions saved.',
                   )}
                   onApprove={(item) => void run(
                     `operator:${item.id}:approve`,
