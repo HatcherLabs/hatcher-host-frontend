@@ -12,6 +12,8 @@ it("shows missing data and an actual discrepancy independently", () => {
     hatcher: 2,
     delta: 1,
     matched: 2,
+    inferredImages: 1,
+    inferredImageUsd: 0.05,
     mismatched: 0,
     matchedDelta: 0,
     providerOnly: 0,
@@ -28,6 +30,7 @@ it("shows missing data and an actual discrepancy independently", () => {
     <VeniceBilling status={{ report, failed: true }} />,
   );
   expect(html).toContain("Review required");
+  expect(html).toContain("additional images ($0.05)");
   expect(html).toContain("without an ID");
   expect(html).toContain("last successful report");
   expect(html).toContain("$1.00");

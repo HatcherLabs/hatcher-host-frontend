@@ -2783,6 +2783,7 @@ export interface VeniceBillingStatus {
   report: null | {
     day: string; checkedAt: string; alert: boolean;
     venice: number; hatcher: number; delta: number;
+    inferredImages?: number; inferredImageUsd?: number;
     matched: number; mismatched: number; matchedDelta: number;
     providerOnly: number; providerOnlyUsd: number; localOnly: number; localOnlyUsd: number;
     missingIdRows: number; missingIdUsd: number;
