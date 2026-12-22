@@ -4,8 +4,8 @@ import { normalizeHostedModelForUi } from '@/lib/hosted-model-catalog';
 import { MODEL_PRESETS_STORAGE_KEY, readModelPresets } from '@/lib/model-presets';
 import { DEFAULT_CHAT_MODEL } from '@/lib/direct-chat';
 
-it('migrates only hosted presets in place', () => {
-  const model = 'deepseek/deepseek-v4.1-flash';
+it.each(['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4-flash-0731'])('migrates only hosted presets for %s', (model) => {
+  expect(normalizeHostedModelForUi('venice/deepseek-v4-flash-0731-fast')).toBe('venice/deepseek-v4-flash-0731-fast');
   const base = { name: 'test', provider: 'openrouter', model, favorite: true };
   const presets = [{ ...base, id: 'a' }, { ...base, id: 'b', useCustomModel: true }, { ...base, id: 'c', provider: 'custom' }, { ...base, id: 'd', customModelInput: model }];
   localStorage.setItem(MODEL_PRESETS_STORAGE_KEY, JSON.stringify(presets));

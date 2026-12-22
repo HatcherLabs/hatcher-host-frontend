@@ -4,6 +4,9 @@ export const FLASH_1214 = 'venice/deepseek-v4-1-flash-1214';
 const aliases = new Set([
   'deepseek/deepseek-v4.1-flash',
   'deepseek-ai/deepseek-v4.1-flash',
+  'deepseek/deepseek-v4-flash-0731',
+  'deepseek-v4-flash-0731',
+  'venice/deepseek-v4-flash-0731',
   'deepseek-v4-1-flash',
   'venice/deepseek-v4-1-flash',
   'deepseek-v4-1-flash-1214',
