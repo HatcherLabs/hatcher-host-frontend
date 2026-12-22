@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { DragEvent, KeyboardEvent } from "react";
 import { useCallback, useMemo, useState } from "react";
 import { api, type ChatSessionSummary } from "@/lib/api";
@@ -126,6 +127,7 @@ export function AgentPresenceRail({
     refreshChatSessions,
     viewMode,
   } = useAgentContext();
+  const t = useTranslations("workspace");
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState("");
   async function moveFolder(index: number, delta: number) {
@@ -246,7 +248,7 @@ export function AgentPresenceRail({
               aria-expanded={sessionsOpen}
             >
               {sessionsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              <span className="truncate">Chats</span>
+              <span className="truncate">{t("chats")}</span>
               {chatSessions.length > 0 && (
                 <span className="text-[10px] font-normal text-[var(--text-muted)]">
                   {chatSessions.length > 99 ? "99+" : chatSessions.length}
@@ -286,11 +288,12 @@ export function AgentPresenceRail({
 
           {sessionsOpen && (
             <div
-              className={
-                compact
-                  ? "mt-2 space-y-2 pr-1"
-                  : "mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1"
-              }
+              role="region"
+              aria-label={t("chats")}
+              tabIndex={0}
+              className={`mt-2 min-h-0 space-y-2 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] ${
+                compact ? "max-h-[clamp(6rem,calc(100cqh-9rem),40dvh)] max-lg:max-h-[40dvh]" : "flex-1"
+              }`}
             >
               {creatingFolder && (
                 <div className="flex items-center gap-1 rounded-md border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/5 p-1.5">

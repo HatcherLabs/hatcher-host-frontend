@@ -301,39 +301,30 @@ export function ChatTab({ compact = false }: { compact?: boolean }) {
     ctx.activeChatSessionId ?? 'default', sending ? 3500 : 20000);
   useEffect(() => { setExtraLoaded(0); }, [agent.id, ctx.activeChatSessionId]);
 
-  // Scroll to bottom on initial load (show latest messages after refresh)
-  const initialScrollDone = useRef(false);
-  useEffect(() => {
-    if (initialScrollDone.current || messages.length === 0) return;
-    const container = messagesContainerRef.current;
-    if (!container) return;
-    // Use requestAnimationFrame to ensure DOM is painted
-    requestAnimationFrame(() => {
-      container.scrollTop = container.scrollHeight;
-      initialScrollDone.current = true;
-    });
-  }, [messages.length]);
-
-  // Prevent page scroll ONLY when chat DOM changes (new messages)
+  // Follow new content only while the reader is at the end. Measure on scroll,
+  // before a streamed reply or a resize changes the distance to the bottom.
   useEffect(() => {
     const container = messagesContainerRef.current;
     if (!container) return;
-    let observer: MutationObserver | null = null;
-    observer = new MutationObserver(() => {
-      const wy = window.scrollY;
-      const gap = container.scrollHeight - container.scrollTop - container.clientHeight;
-      if (gap < 300) container.scrollTop = container.scrollHeight;
-      requestAnimationFrame(() => {
-        if (window.scrollY !== wy && window.scrollY > wy) {
-          window.scrollTo(0, wy);
-        }
-      });
-    });
-    observer.observe(container, { childList: true, subtree: true });
-    return () => {
-      observer?.disconnect();
+    let following = true;
+    const onScroll = () => {
+      following = container.scrollHeight - container.clientHeight - container.scrollTop <= 2;
     };
-  }, []);
+    const followEnd = () => {
+      if (following) container.scrollTop = container.scrollHeight;
+    };
+    followEnd();
+    container.addEventListener('scroll', onScroll, { passive: true });
+    const resize = new ResizeObserver(followEnd);
+    resize.observe(container);
+    const mutations = new MutationObserver(followEnd);
+    mutations.observe(container, { childList: true, characterData: true, subtree: true });
+    return () => {
+      container.removeEventListener('scroll', onScroll);
+      resize.disconnect();
+      mutations.disconnect();
+    };
+  }, [agent.id, ctx.activeChatSessionId, voiceCallMode]);
 
   // Auto-speak new assistant messages when autoSpeak is enabled.
   useEffect(() => {
@@ -621,6 +612,15 @@ export function ChatTab({ compact = false }: { compact?: boolean }) {
             onSendMessage={() => sendWithAttachments()}
             onAbortResponse={abortChatResponse}
             onKeyDown={(e) => {
+              // The composer gets focus on entry. Leave drafts and shortcuts alone.
+              if (
+                (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.currentTarget.value &&
+                !e.nativeEvent.isComposing && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey
+              ) {
+                e.preventDefault();
+                messagesContainerRef.current?.scrollBy(0, e.key === 'ArrowUp' ? -64 : 64);
+                return;
+              }
               // Ctrl/Cmd+Enter (or plain Enter per existing handler) sends —
               // intercept here so attachments merge into the sent text.
               if (e.key === 'Enter' && !e.shiftKey) {

@@ -69,6 +69,7 @@ export function MessageList({
   showToolCalls,
 }: MessageListProps) {
   const t = useTranslations('dashboard.agentDetail.chat');
+  const tabs = useTranslations('dashboard.agentDetail.tabs');
   const ts = useTranslations('simpleExperience');
   const [activeCategoryId, setActiveCategoryId] = useState<ChatPromptCategoryId>('jobs');
   const activeCategory = useMemo(
@@ -79,8 +80,10 @@ export function MessageList({
     <div
       ref={messagesContainerRef}
       data-testid="agent-chat-messages"
+      role="region"
+      aria-label={tabs('chat')}
+      tabIndex={0}
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-4 mb-4 pr-1"
-      style={{ overflowAnchor: 'none' as const }}
     >
       {messages.length === 0 && (
         <motion.div
