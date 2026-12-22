@@ -1364,7 +1364,7 @@ export interface OperatorActionRequest {
   agent: McpActionActor | null;
 }
 
-export type OperatorMediaScope = 'visual' | 'music' | 'speech' | 'dialogue' | 'reference' | 'download';
+export type OperatorMediaScope = 'visual' | 'music' | 'speech' | 'dialogue' | 'reference' | 'download' | 'conversation';
 
 export interface OperatorMediaRules {
   scope: OperatorMediaScope;
@@ -2776,4 +2776,16 @@ export interface VeniceRetirementReport {
     replacement: string | null;
     automatic: boolean;
   }>;
+}
+
+export interface VeniceBillingStatus {
+  failed: boolean;
+  report: null | {
+    day: string; checkedAt: string; alert: boolean;
+    venice: number; hatcher: number; delta: number;
+    matched: number; mismatched: number; matchedDelta: number;
+    providerOnly: number; providerOnlyUsd: number; localOnly: number; localOnlyUsd: number;
+    missingIdRows: number; missingIdUsd: number;
+    bundled: number; usd: number; diem: number;
+  };
 }

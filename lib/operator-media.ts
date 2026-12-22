@@ -4,6 +4,7 @@ export function operatorMediaScope(
   tool: string,
   kind?: string,
 ): OperatorMediaScope | null {
+  if (tool === "hatcher_create_conversation") return "conversation";
   if (tool === "hatcher_upload_media_reference") return "reference";
   if (tool === "hatcher_create_media_download") return "download";
   if (tool !== "hatcher_generate_media") return null;
@@ -13,6 +14,11 @@ export function operatorMediaScope(
 }
 
 export const mediaPermissions = {
+  conversation: {
+    label: "empty conversations",
+    models: null,
+    description: "This client can create empty chats with any available model. This does not allow sending messages, generating media or spending AI Credits.",
+  },
   visual: {
     label: "images and videos",
     models: "All image and video models",
