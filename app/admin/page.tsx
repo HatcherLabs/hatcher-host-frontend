@@ -1781,7 +1781,17 @@ export default function AdminPage() {
 
         {activeTab === 'overview' && (
           <>
-            {stats && <VeniceBilling status={stats.veniceBilling} />}
+            {stats && (
+              <VeniceBilling
+                key={stats.veniceBilling?.reportId}
+                status={stats.veniceBilling}
+                onReviewed={(billing) => setStats((current) =>
+                  current && current.veniceBilling?.reportId === stats.veniceBilling?.reportId
+                    ? { ...current, veniceBilling: billing }
+                    : current
+                )}
+              />
+            )}
             {stats && <VeniceRetirements report={stats.veniceRetirements} />}
             {/* ── Live Activity (real-time, refreshes every 30s) ──── */}
             {liveStats && (

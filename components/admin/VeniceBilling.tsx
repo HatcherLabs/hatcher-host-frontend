@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { api } from "@/lib/api";
 import type { VeniceBillingStatus } from "@/lib/api/types";
 
 const money = (value: number) =>
@@ -9,10 +10,28 @@ const money = (value: number) =>
     .replace(/0{1,7}$/, "");
 export default function VeniceBilling({
   status,
+  onReviewed,
 }: {
   status?: VeniceBillingStatus | null;
+  onReviewed: (billing: VeniceBillingStatus) => void;
 }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const r = status?.report;
+  async function review() {
+    if (!status?.reportId || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api.adminReviewVeniceBilling(status.reportId);
+      if (result.success) onReviewed(result.data);
+      else setError(result.error || "Could not save this review.");
+    } catch {
+      setError("Could not save this review. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const overdue =
     !r ||
     status?.failed ||
@@ -33,16 +52,26 @@ export default function VeniceBilling({
       )}
       {r && (
         <>
-          {r.alert ? (
-            <p
-              role="alert"
-              className="font-semibold text-red-400 [.light_&]:text-red-700"
-            >
-              Review required · Venice minus Hatcher {money(r.delta)}
+          {r.alert && status?.reviewedAt ? (
+            <p role="status" className="font-medium">
+              Reviewed {status.reviewedAt.slice(0, 16).replace("T", " ")} UTC · Venice minus Hatcher {money(r.delta)}
             </p>
+          ) : r.alert ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p role="alert" className="font-semibold text-red-400 [.light_&]:text-red-700">
+                Review required · Venice minus Hatcher {money(r.delta)}
+              </p>
+              {!overdue && status?.reportId && (
+                <button type="button" disabled={busy} onClick={review}
+                  className="rounded-lg border border-current px-3 py-2 text-sm font-medium hover:bg-white/10 focus-visible:outline focus-visible:outline-2 disabled:opacity-60">
+                  {busy ? "Saving…" : "Mark as reviewed"}
+                </button>
+              )}
+            </div>
           ) : (
             !overdue && <p>Costs match within provider rounding.</p>
           )}
+          {error && <p role="alert">{error}</p>}
           <div className="grid gap-2 sm:grid-cols-2 tabular-nums">
             <div>
               Venice {money(r.venice)}
@@ -81,7 +110,7 @@ export default function VeniceBilling({
               </p>
               <p>
                 Missing IDs or timing across midnight can leave entries
-                unmatched. Review before adjusting charges.
+                unmatched. Marking a report as reviewed does not change charges or balances.
               </p>
             </div>
           )}

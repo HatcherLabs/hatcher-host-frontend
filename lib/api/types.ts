@@ -2779,6 +2779,8 @@ export interface VeniceRetirementReport {
 }
 
 export interface VeniceBillingStatus {
+  reportId?: string | null;
+  reviewedAt?: string | null;
   failed: boolean;
   report: null | {
     day: string; checkedAt: string; alert: boolean;

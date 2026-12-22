@@ -2011,6 +2011,12 @@ export const api = {
       body: JSON.stringify({ markupPercent }),
     }),
 
+  adminReviewVeniceBilling: (reportId: string) =>
+    req<import("./types").VeniceBillingStatus>("/admin/venice-billing/review", {
+      method: "POST",
+      body: JSON.stringify({ reportId }),
+    }),
+
   adminGetStats: () =>
     req<{
       veniceBilling?: import("./types").VeniceBillingStatus | null;
