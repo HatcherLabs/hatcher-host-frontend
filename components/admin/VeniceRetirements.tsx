@@ -19,7 +19,7 @@ export default function VeniceRetirements({
         <h2 className="text-sm font-semibold">
           Venice model retirements{' '}
           {items.length > 0 && (
-            <span className={urgent ? 'text-red-400' : 'text-amber-400'}>
+            <span className={urgent ? 'text-red-400' : 'text-amber-400 [.light_&]:text-orange-700'}>
               · {items.length} scheduled
             </span>
           )}
@@ -34,7 +34,7 @@ export default function VeniceRetirements({
         </a>
       </div>
       {stale && (
-        <p role="alert" className="text-sm text-amber-400">
+        <p role="alert" className="text-sm text-amber-400 [.light_&]:text-orange-700">
           Daily check unavailable or overdue. Verify the schedule with Venice.
         </p>
       )}
@@ -53,7 +53,7 @@ export default function VeniceRetirements({
                 className={
                   Date.parse(item.removal) - now <= 7 * 86400000
                     ? 'font-semibold text-red-400'
-                    : 'text-amber-400'
+                    : 'text-amber-400 [.light_&]:text-orange-700'
                 }
               >
                 {item.removal.slice(0, 10)} UTC
@@ -63,7 +63,7 @@ export default function VeniceRetirements({
               </div>
               <span
                 className={
-                  item.automatic ? 'text-[var(--text-muted)]' : 'font-semibold text-amber-400'
+                  item.automatic ? 'text-[var(--text-muted)]' : 'font-semibold text-amber-400 [.light_&]:text-orange-700'
                 }
               >
                 {item.automatic ? 'Venice auto-remap' : 'Manual migration required'}
