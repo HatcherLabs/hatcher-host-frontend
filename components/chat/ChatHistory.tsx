@@ -41,6 +41,7 @@ export function ChatHistory({
   openSidebar: () => void;
 }) {
   const t = useTranslations("chatExperience");
+  const workspace = useTranslations("workspace");
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [archived, setArchived] = useState(false);
@@ -214,7 +215,13 @@ export function ChatHistory({
           {t("archived")}
         </button>
       </div>
-      <div className={styles.historyList} aria-busy={loading}>
+      <div
+        className={styles.historyList}
+        role="region"
+        aria-label={workspace("chats")}
+        tabIndex={0}
+        aria-busy={loading}
+      >
         {error && (
           <div role="alert" className={styles.hint}>
             {t("historyError")}{" "}

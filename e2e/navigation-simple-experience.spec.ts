@@ -151,3 +151,111 @@ test('wallet and providers are separate and legacy links open the correct surfac
   await expect(page.getByText('Managed wallets')).toBeVisible();
   expect(requests.filter(path => /\/(robinhood|virtuals)(\/|$)/.test(path))).toEqual([]);
 });
+
+test('scroll agent history with the wheel and arrow keys without losing the reading position', async ({ page }) => {
+  const messages = Array.from({ length: 64 }, (_, i) => ({
+    id: String(i), role: i % 2 ? 'assistant' : 'user', ts: 1797900000000 + i * 60000,
+    content: `Planning note ${i + 1} — Review the project milestones for this week.`,
+  }));
+  await page.route('**/chat/history**', route =>
+    route.fulfill({ json: { success: true, data: { messages, nextCursor: null } } }));
+  await page.goto(`/dashboard/agent/${previewAgent.id}?tab=chat`);
+  const history = page.getByTestId('agent-chat-messages');
+  const input = page.getByTestId('agent-chat-root').locator('textarea');
+  const top = () => history.evaluate(el => el.scrollTop);
+  const gap = () => history.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop);
+  await expect(history.getByText(/Planning note 64/)).toBeVisible({ timeout: 30000 });
+  await expect.poll(top).toBeGreaterThan(300);
+  await expect.poll(gap).toBeLessThan(2);
+  const pageTop = await page.evaluate(() => window.scrollY);
+  await history.hover();
+  await page.mouse.wheel(0, -110);
+  await expect.poll(gap).toBeGreaterThan(90);
+  const note = history.getByText(/Planning note 63/);
+  const position = () => note.evaluate(el => el.getBoundingClientRect().top);
+  const reading = await position();
+  messages.push({ id: '64', role: 'assistant', ts: 1797903840000, content: 'Updated schedule' });
+  await expect(history.getByText('Updated schedule')).toBeAttached({ timeout: 15000 });
+  expect(Math.abs(await position() - reading)).toBeLessThan(2);
+
+  await page.mouse.wheel(0, 800);
+  await expect.poll(gap).toBeLessThan(2);
+  await history.focus();
+  await expect(history).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(gap).toBeGreaterThan(30);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(gap).toBeLessThan(2);
+
+  await input.focus();
+  await input.press('ArrowUp');
+  await expect.poll(gap).toBeGreaterThan(20);
+  await input.press('ArrowDown');
+  await expect.poll(gap).toBeLessThan(2);
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageTop);
+  await input.fill('First line\nSecond line');
+  await input.press('ArrowUp');
+  expect(await input.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBeLessThanOrEqual(10);
+  await expect.poll(gap).toBeLessThan(2);
+});
+
+test('scroll agent threads independently of messages and sidebar navigation', async ({ page }) => {
+  const sessions = Array.from({ length: 42 }, (_, i) => ({
+    id: 'thread-' + i, title: 'Conversation ' + (i + 1), current: i === 0, messageCount: 6,
+  }));
+  await page.route('**/chat/sessions', route =>
+    route.fulfill({ json: { success: true, data: { sessions } } }));
+  await page.goto(`/dashboard/agent/${previewAgent.id}?tab=chat`);
+  const first = page.getByTitle('Conversation 1', { exact: true });
+  await expect(first).toBeVisible({ timeout: 30000 });
+  const header = page.getByRole('button', { name: 'Refresh chat sessions' });
+  const headerTop = () => header.evaluate(el => el.getBoundingClientRect().top);
+  const initial = await headerTop();
+  await first.hover();
+  await page.mouse.wheel(0, 320);
+  await expect(first).not.toBeInViewport();
+  expect(await headerTop()).toBeCloseTo(initial, 0);
+
+  const threads = page.getByRole('region', { name: 'Chats', exact: true });
+  await page.getByRole('button', { name: 'Start new chat', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(threads).toBeFocused();
+  const top = () => threads.evaluate(el => el.scrollTop);
+  const scrolled = await top();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(top).toBeGreaterThan(scrolled + 30);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(top).toBeLessThan(scrolled + 5);
+  await page.keyboard.press('End');
+  await expect(page.getByTitle('Conversation 42', { exact: true })).toBeInViewport();
+  await page.mouse.wheel(0, -5000);
+  await expect(first).toBeInViewport();
+  expect(await headerTop()).toBeCloseTo(initial, 0);
+});
+
+test('scroll general Chats without moving the search field', async ({ page }) => {
+  const conversations = Array.from({ length: 42 }, (_, i) => ({
+    id: 'chat-' + i, title: 'Topic ' + (i + 1), updatedAt: new Date().toISOString(), model: 'test/fast',
+  }));
+  await page.route('**/chat/conversations**', route =>
+    route.fulfill({ json: { success: true, data: { conversations } } }));
+  await page.goto('/dashboard/chat');
+  const sidebar = page.locator('#workspace-sidebar');
+  const first = sidebar.getByText('Topic 1', { exact: true });
+  await expect(first).toBeVisible({ timeout: 30000 });
+  const search = sidebar.getByRole('textbox');
+  const position = () => search.evaluate(el => el.getBoundingClientRect().top);
+  const initial = await position();
+  await first.hover();
+  await page.mouse.wheel(0, 340);
+  await expect(first).not.toBeInViewport();
+  expect(await position()).toBeCloseTo(initial, 0);
+  const list = sidebar.getByRole('region', { name: 'Chats', exact: true });
+  await sidebar.getByRole('button', { name: 'Archived', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(list).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(sidebar.getByText('Topic 42', { exact: true })).toBeInViewport();
+  await page.keyboard.press('Home');
+  await expect(first).toBeInViewport();
+});

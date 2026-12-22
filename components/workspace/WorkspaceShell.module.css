@@ -48,7 +48,12 @@
 .contextExtras { margin-top:18px; border-top:1px solid var(--border-default); padding-top:12px; }
 .empty { padding:18px 10px; color:var(--text-muted); font-size:12px; line-height:1.6; }
 .empty button { display:block; margin-top:8px; color:var(--accent); }
+/* Let conversation lists scroll within the space left by the sidebar controls. */
+@media (min-width:1024px) {
+  .sidebarBody:has(> .chatTarget) { container-type:size; }
+}
 .chatTarget { min-height:0; }
+.chatTarget[data-agent-history="false"]:not(:empty) { height:max(16rem,calc(100cqh - 3.75rem)); }
 .chatTarget[data-agent-history="true"] { margin-bottom:16px; border-bottom:1px solid var(--border-default); }
 .chatTarget > * { width:100% !important; max-width:none; border:0; border-radius:0; background:transparent; }
 .chatTarget[data-agent-history="true"] > * { height:auto; }
@@ -144,6 +149,7 @@
   .sidebar { flex:1; min-height:auto; }
   .sidebarBrand { position:fixed; top:0; left:0; width:min(360px,calc(100vw - 24px)); height:56px; padding:0 16px; border-bottom:1px solid var(--border-default); background:var(--bg-sidebar); z-index:2; }
   .sidebarBody { overflow:visible; flex:1; }
+  .chatTarget[data-agent-history="false"]:not(:empty) { height:max(16rem,55dvh); }
   .sidebarFooter { margin-top:auto; padding-bottom:max(14px,env(safe-area-inset-bottom)); }
   .sectionHeading { padding:18px 8px 12px; }
   .scrim { display:block; position:fixed; inset:0; z-index:110; background:rgba(15,23,32,.38); backdrop-filter:blur(2px); }
