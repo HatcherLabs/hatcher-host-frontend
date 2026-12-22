@@ -80,8 +80,8 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     description: 'Default hosted model. Fast, low-cost, and routed through the best available Hatcher provider.',
   },
   {
-    id: 'deepseek/deepseek-v4-pro',
-    name: 'DeepSeek V4 Pro',
+    id: 'venice/deepseek-v4-pro-0813',
+    name: 'DeepSeek V4 Pro 0813',
     providerKey: 'deepseek',
     provider: 'DeepSeek',
     category: 'Balanced',
