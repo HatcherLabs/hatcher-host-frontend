@@ -1,0 +1,16 @@
+.page { display:grid;place-items:center;min-height:90vh;padding:24px 16px; }
+.card { width:min(100%,420px);box-sizing:border-box;padding:clamp(20px,5vw,36px);border:1px solid color-mix(in srgb,currentColor 18%, transparent);border-radius:20px; }
+.card strong { display:block;margin:10px 0 24px;font-size:14px; }
+.card h1 { font-size:24px;line-height:1.2;letter-spacing:-.03em; }
+.card p { font-size:15px;line-height:1.55;margin:12px 0 20px; }
+.card label, .card summary { font-size:14px;font-weight:600; }
+.card summary { cursor:pointer;margin:12px 0; }
+.card code { overflow-wrap:anywhere;user-select:all; }
+.card canvas { display:block;max-width:100%;height:auto;margin:auto;border-radius:8px; }
+.card details { margin-bottom:18px;text-align:center; }
+.card input, .card button { display:block;width:100%;box-sizing:border-box;font:inherit;min-height:46px;padding:12px;border-radius:10px; }
+.card input { background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 35%,transparent);margin:8px 0 16px;font-size:16px; }
+.card button { border:none;background:#7251cf;color:white;cursor:pointer;font-weight:600; }
+.card button:disabled { opacity:.65;cursor:wait; }
+.card .reset { margin-top:8px;color:inherit;background:transparent;text-decoration:underline; }
+.card [role=alert] { font-weight:600; }
