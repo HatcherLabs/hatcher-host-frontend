@@ -8,6 +8,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const { build } = createRequire(process.env.A + "/package.json")("esbuild");
 const cases = [
   ["music", "generate_media", "music generation"],
+  ["speech", "generate_media", "speech generation"],
+  ["dialogue", "generate_media", "dialogue generation"],
   ["reference", "upload_media_reference", "reference uploads"],
   ["download", "create_media_download", "Canvas download links"],
   ["visual", "generate_media", "images and videos"],
@@ -20,7 +22,7 @@ const ok=data=>Promise.resolve({success:true,data});
 const fixture=${JSON.stringify(cases)}; const actions=fixture.map(([scope,name],i)=>({
  id:String(i),tool:'hatcher_'+name,status:'pending',createdAt:new Date().toISOString(),
  principalId:'oauth:demo',principalLabel:'Demo',argumentsPreview: name==='generate_media'?
- {kind:scope==='music'?'audio':'video',model:'venice/demo'}:{assetId:'example'}
+ {kind:scope==='music'?'audio':scope==='visual'?'video':scope,model:'venice/demo'}:{assetId:'example'}
 }));
 let mediaGrants=[];
 const empty=()=>ok({actions:[],grants:[],summary:{pending:0,activeGrants:0}});
@@ -87,7 +89,7 @@ try {
             tool === "generate_media"
               ? scope === "music"
                 ? "audio"
-                : "video"
+                : scope === "visual" ? "video" : scope
               : "",
         });
       await row.getByText("Review complete request").click();
@@ -129,7 +131,7 @@ try {
     await page
       .getByText("Automatic music generation · Demo")
       .waitFor({ state: "detached" });
-    assert.equal(await page.getByText("Revoke automatic approval").count(), 3);
+    assert.equal(await page.getByText("Revoke automatic approval").count(), 5);
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -1,6 +1,11 @@
 import type { ChatCreateKind, ChatCreateTool, ChatTurn } from "./direct-chat";
 
 export interface StudioAsset extends ChatTurn {
+  speech?: {
+    kind: "speech" | "dialogue";
+    voice?: string;
+    speakers?: { name: string; voice: string }[];
+  };
   conversationId: string;
   createdAt: string;
 }
@@ -25,10 +30,7 @@ export function studioKind(model: string): ChatCreateKind | null {
 export function studioMediaUrls(response: string): string[] {
   return [
     ...new Set(
-      Array.from(
-        response.matchAll(/!\[[^\]]*\]\(([^\s]+)\)/g),
-        (match) => match[1],
-      ),
+      Array.from(response.matchAll(/!\[[^\]]*\]\(([^\s]+)\)/g), (match) => match[1]),
     ),
   ].filter(
     (url) =>
@@ -53,8 +55,10 @@ export interface GenerationModel extends ChatCreateTool {
   resolutions?: string[];
   audioConfigurable?: boolean;
   instrumental?: boolean;
-  minPromptChars?:number;
-  parameters?: {resolution?:string; duration?:string; duration_seconds?:number};
+  voices?: string[];
+  defaultVoice?: string;
+  minPromptChars?: number;
+  parameters?: { resolution?: string; duration?: string; duration_seconds?: number };
 }
 
 /** Allow the UI to roll out alongside older APIs without pretending new models exist. */

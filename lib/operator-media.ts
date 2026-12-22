@@ -7,6 +7,7 @@ export function operatorMediaScope(
   if (tool === "hatcher_upload_media_reference") return "reference";
   if (tool === "hatcher_create_media_download") return "download";
   if (tool !== "hatcher_generate_media") return null;
+  if (kind === "speech" || kind === "dialogue") return kind;
   if (kind === "audio") return "music";
   return kind === "image" || kind === "video" ? "visual" : null;
 }
@@ -17,6 +18,18 @@ export const mediaPermissions = {
     models: "All image and video models",
     description:
       "This client can spend AI Credits to generate images and videos in any of your Canvas conversations.",
+  },
+  speech: {
+    label: "speech generation",
+    models: "All speech models",
+    description:
+      "This client can spend AI Credits to read text aloud with one voice in any of your Canvas conversations.",
+  },
+  dialogue: {
+    label: "dialogue generation",
+    models: "All dialogue models",
+    description:
+      "This client can spend AI Credits to create multi-voice dialogue in any of your Canvas conversations. The credit limit applies to all lines combined.",
   },
   music: {
     label: "music generation",

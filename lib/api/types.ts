@@ -1364,7 +1364,7 @@ export interface OperatorActionRequest {
   agent: McpActionActor | null;
 }
 
-export type OperatorMediaScope = 'visual' | 'music' | 'reference' | 'download';
+export type OperatorMediaScope = 'visual' | 'music' | 'speech' | 'dialogue' | 'reference' | 'download';
 
 export interface OperatorMediaRules {
   scope: OperatorMediaScope;

@@ -31,6 +31,7 @@ import {
   studioMediaUrls,
   type StudioAsset,
 } from "@/lib/studio";
+import { dialogueCast, type AudioMode } from "@/lib/canvas-speech";
 import CanvasMedia from "./CanvasMedia";
 import styles from "./StudioWorkspace.module.css";
 
@@ -51,7 +52,7 @@ const MODES = [
   },
   {
     id: "audio",
-    label: "Music",
+    label: "Audio",
     Icon: Music2,
     prompt:
       "An instrumental electronic track for a product launch. Warm synths, a confident beat, and a spacious, uplifting atmosphere.",
@@ -77,6 +78,10 @@ export default function StudioWorkspace({
   const [tab, setTab] = useState<"create" | "library">("create");
   useEffect(() => {
     const nextKind = routeParams.get("kind");
+    if (nextKind === "speech" || nextKind === "dialogue") {
+      setKind("audio");
+      setAudioMode(nextKind);
+    }
     if (nextKind === "image" || nextKind === "video" || nextKind === "audio")
       setKind(nextKind);
     setTab(routeParams.get("view") === "library" ? "library" : "create");
@@ -90,7 +95,17 @@ export default function StudioWorkspace({
   const setSourceImage = kind === "image" ? setStyleImage : setStartingImage;
   const [ratio, setRatio] = useState("");
   const [readingImage, setReadingImage] = useState(false);
-  const [prompt, setPrompt] = useState("");
+  const [audioMode, setAudioMode] = useState<AudioMode>("music");
+  const spoken = kind === "audio" && audioMode !== "music";
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draftKey = kind === "audio" ? audioMode : kind;
+  const prompt = drafts[draftKey] ?? "";
+  const setPrompt = (text: string) =>
+    setDrafts((prev) => ({ ...prev, [draftKey]: text }));
+  const [voice, setVoice] = useState("");
+  const [cast, setCast] = useState(new Map<string, string>());
+  const [voiceModel, setVoiceModel] = useState("");
+  const [speechTools, setSpeechTools] = useState<GenerationModel[]>([]);
   const [tools, setTools] = useState<GenerationModel[]>([]);
   const [selectedModels, setSelectedModels] = useState<
     Partial<Record<ChatCreateKind, string>>
@@ -106,9 +121,13 @@ export default function StudioWorkspace({
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
   const locked = useRef(false);
-  const availableModels = tools.filter((item) => item.kind === kind);
+  const availableModels = spoken
+    ? speechTools
+    : tools.filter((item) => item.kind === kind);
   const tool =
-    availableModels.find((item) => item.id === selectedModels[kind]) ??
+    availableModels.find(
+      (item) => item.id === (spoken ? voiceModel : selectedModels[kind]),
+    ) ??
     availableModels.find((item) => item.default && item.configured) ??
     availableModels.find((item) => item.configured) ??
     availableModels[0];
@@ -159,19 +178,38 @@ export default function StudioWorkspace({
     [resolution, seconds, audio, instrumental],
   );
   const custom = tool?.provider === "venice" || !!tool?.audioConfigurable;
-  const quoteBody = useMemo(
-    () =>
-      custom && !missingImage && !guest && tool?.configured
-        ? JSON.stringify({
-            model: tool.id,
-            settings,
-            aspectRatio,
-            sourceImage: tool.requiresImage ? sourceImage || undefined : undefined,
-            sourceAssetId: tool.requiresImage ? sourceAssetId || undefined : undefined,
-          })
-        : "",
-    [custom, missingImage, guest, tool, settings, aspectRatio, sourceImage, sourceAssetId],
-  );
+  const voiceOptions = tool?.voices ?? [];
+  const chosenVoice = voiceOptions.includes(voice) ? voice : (tool?.defaultVoice ?? "");
+  const dialogue = dialogueCast(prompt, voiceOptions, cast);
+  const scriptError = spoken && audioMode === "dialogue" ? dialogue.error : "";
+  const speechArgs = spoken
+    ? {
+        kind: audioMode,
+        ...(audioMode === "dialogue"
+          ? { speakers: dialogue.speakers }
+          : { voice: chosenVoice }),
+      }
+    : undefined;
+  const example = spoken
+    ? audioMode === "dialogue"
+      ? "Mira: Did you hear that?\nLeo: It came from the attic.\nMira: Let's take a look."
+      : "Welcome aboard. Our next stop is Porto, just in time for sunset."
+    : MODES.find((item) => item.id === kind)!.prompt;
+  const quoteBody =
+    custom &&
+    !missingImage &&
+    !guest &&
+    tool?.configured &&
+    (!spoken || (prompt.trim() && !scriptError && prompt.trim().length <= maxPromptChars))
+      ? JSON.stringify({
+          model: tool.id,
+          ...(speechArgs ? { ...speechArgs, prompt: prompt.trim() } : {}),
+          settings,
+          aspectRatio,
+          sourceImage: tool.requiresImage ? sourceImage || undefined : undefined,
+          sourceAssetId: tool.requiresImage ? sourceAssetId || undefined : undefined,
+        })
+      : "";
   const [quote, setQuote] = useState<{
     key: string;
     estimated: number;
@@ -182,27 +220,30 @@ export default function StudioWorkspace({
   useEffect(() => {
     if (!quoteBody) return;
     let active = true;
-    const timer = setTimeout(() => {
-      setQuoteError("");
-      chatRequest<{ estimated: number; required: number }>("/create/quote", {
-        method: "POST",
-        body: quoteBody,
-      })
-        .then((result) => {
-          if (active) setQuote({ ...result, key: quoteBody });
+    const timer = setTimeout(
+      () => {
+        setQuoteError("");
+        chatRequest<{ estimated: number; required: number }>("/create/quote", {
+          method: "POST",
+          body: quoteBody,
         })
-        .catch(() => {
-          if (active) {
-            setQuote(null);
-            setQuoteError("Could not confirm the price for these settings.");
-          }
-        });
-    }, 350);
+          .then((result) => {
+            if (active) setQuote({ ...result, key: quoteBody });
+          })
+          .catch(() => {
+            if (active) {
+              setQuote(null);
+              setQuoteError("Could not confirm the price for these settings.");
+            }
+          });
+      },
+      spoken ? 650 : 350,
+    );
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [quoteBody, quoteRetry]);
+  }, [quoteBody, quoteRetry, spoken]);
   const price = quote?.key === quoteBody ? quote : null;
   const hold = custom
     ? price?.required
@@ -232,9 +273,11 @@ export default function StudioWorkspace({
     setLoading(true);
     setError("");
     Promise.all([
-      chatRequest<{ tools: ChatCreateTool[]; models?: GenerationModel[] }>(
-        "/create/config?videoInputs=1",
-      ),
+      chatRequest<{
+        tools: ChatCreateTool[];
+        models?: GenerationModel[];
+        speechModels?: GenerationModel[];
+      }>("/create/config?videoInputs=1&speech=1"),
       chatRequest<ChatAccount>("/account"),
       chatRequest<{ models: ChatModel[] }>("/models"),
       chatRequest<Library>("/studio/library"),
@@ -242,6 +285,7 @@ export default function StudioWorkspace({
       .then(([config, account, models, library]) => {
         if (!active) return;
         setTools(generationModels(config));
+        setSpeechTools(config.speechModels ?? []);
         setBalance(account.walletBalance);
         setModel(
           models.models.find((item) => item.id === DEFAULT_CHAT_MODEL)?.id ??
@@ -287,28 +331,36 @@ export default function StudioWorkspace({
         body: JSON.stringify({ model }),
       });
       for (let index = 0; index < count; index++) {
-        const result = await chatRequest<{ turn: StudioAsset; done: boolean }>("/create", {
-          method: "POST",
-          body: JSON.stringify({
-            requestId: crypto.randomUUID(),
-            conversationId: conversation.id,
-            kind,
-            // Historical image capability IDs are omitted for older API compatibility.
-            ...(tool.id === "seedream_image" ? {} : { model: tool.id }),
-            aspectRatio,
-            ...(custom ? { settings, maxCredits: hold } : {}),
-            sourceImage:
-              (tool.requiresImage || tool.supportsReference) && sourceImage
-                ? sourceImage
-                : undefined,
-            sourceAssetId: tool.requiresImage && sourceAssetId ? sourceAssetId : undefined,
-            characterImage:
-              tool.characterReference && characterImage ? characterImage : undefined,
-            prompt: finalPrompt,
-          }),
-        });
+        const result = await chatRequest<{ turn: StudioAsset; done: boolean }>(
+          "/create",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              requestId: crypto.randomUUID(),
+              conversationId: conversation.id,
+              kind,
+              ...speechArgs,
+              // Historical image capability IDs are omitted for older API compatibility.
+              ...(tool.id === "seedream_image" ? {} : { model: tool.id }),
+              aspectRatio,
+              ...(custom ? { settings, maxCredits: hold } : {}),
+              sourceImage:
+                (tool.requiresImage || tool.supportsReference) && sourceImage
+                  ? sourceImage
+                  : undefined,
+              sourceAssetId:
+                tool.requiresImage && sourceAssetId ? sourceAssetId : undefined,
+              characterImage:
+                tool.characterReference && characterImage ? characterImage : undefined,
+              prompt: finalPrompt,
+            }),
+          },
+        );
         setAssets((previous) => [
-          result.turn,
+          {
+            ...result.turn,
+            speech: speechArgs,
+          },
           ...previous.filter((asset) => asset.id !== result.turn.id),
         ]);
         if (
@@ -352,7 +404,9 @@ export default function StudioWorkspace({
         },
       );
       setAssets((previous) =>
-        previous.map((item) => (item.id === asset.id ? result.turn : item)),
+        previous.map((item) =>
+          item.id === asset.id ? { ...item, ...result.turn } : item,
+        ),
       );
       setNotice(
         result.done
@@ -379,7 +433,9 @@ export default function StudioWorkspace({
       );
       setAssets((previous) => [
         ...previous,
-        ...result.assets.filter((item) => !previous.some((asset) => asset.id === item.id)),
+        ...result.assets.filter(
+          (item) => !previous.some((asset) => asset.id === item.id),
+        ),
       ]);
       setCursor(result.nextCursor);
     } catch (e) {
@@ -389,7 +445,9 @@ export default function StudioWorkspace({
     }
   }
   const shown =
-    tab === "library" ? assets : assets.filter((asset) => studioKind(asset.model) === kind);
+    tab === "library"
+      ? assets
+      : assets.filter((asset) => studioKind(asset.model) === kind);
   return (
     <section className={styles.studio} aria-label="Hatcher Canvas">
       <header className={styles.header}>
@@ -454,8 +512,31 @@ export default function StudioWorkspace({
                   </button>
                 ))}
               </div>
+              {kind === "audio" && (
+                <div className={styles.modeTabs} role="group" aria-label="Audio type">
+                  {(["music", "speech", "dialogue"] as const).map((item) => (
+                    <button
+                      type="button"
+                      key={item}
+                      disabled={busy}
+                      aria-pressed={audioMode === item}
+                      onClick={() => {
+                        setAudioMode(item);
+                        setNotice("");
+                        setError("");
+                      }}
+                    >
+                      {item[0].toUpperCase() + item.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              )}
               <label className={styles.label} htmlFor="studio-prompt">
-                Describe your {kind === "audio" ? "music" : kind}
+                {spoken
+                  ? audioMode === "speech"
+                    ? "Text to read aloud"
+                    : "Dialogue script"
+                  : "Describe your " + (kind === "audio" ? "music" : kind)}
               </label>
               <textarea
                 id="studio-prompt"
@@ -463,14 +544,15 @@ export default function StudioWorkspace({
                 value={prompt}
                 disabled={busy}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder={mode.prompt}
+                placeholder={example}
               />
               <div className={styles.promptMeta}>
-                <button disabled={busy} onClick={() => setPrompt(mode.prompt)}>
+                <button disabled={busy} onClick={() => setPrompt(example)}>
                   Try an example
                 </button>
                 <span>
-                  {finalPrompt.length.toLocaleString()} / {maxPromptChars.toLocaleString()}
+                  {finalPrompt.length.toLocaleString()} /{" "}
+                  {maxPromptChars.toLocaleString()}
                 </span>
               </div>
               <div className={styles.settings}>
@@ -485,10 +567,12 @@ export default function StudioWorkspace({
                       loading || busy || Boolean(checking) || !availableModels.length
                     }
                     onChange={(event) =>
-                      setSelectedModels((previous) => ({
-                        ...previous,
-                        [kind]: event.target.value,
-                      }))
+                      spoken
+                        ? setVoiceModel(event.target.value)
+                        : setSelectedModels((previous) => ({
+                            ...previous,
+                            [kind]: event.target.value,
+                          }))
                     }
                   >
                     {!availableModels.length && (
@@ -498,7 +582,7 @@ export default function StudioWorkspace({
                       <option key={item.id} value={item.id} disabled={!item.configured}>
                         {item.label}
                         {" · Venice "}
-                        · ~{item.estimatedAiCredits} credits
+                        {spoken ? "· MP3" : "· ~" + item.estimatedAiCredits + " credits"}
                         {!item.configured ? " (unavailable)" : ""}
                       </option>
                     ))}
@@ -530,8 +614,42 @@ export default function StudioWorkspace({
                 </label>
               )}
               {tool && (
-                <fieldset className={[styles.settings,styles.options].join(" ")} disabled={busy || readingImage}>
+                <fieldset
+                  className={[styles.settings, styles.options].join(" ")}
+                  disabled={busy || readingImage}
+                >
                   <legend>Generation settings</legend>
+                  {spoken && audioMode === "speech" && (
+                    <label>
+                      Voice
+                      <select
+                        value={chosenVoice}
+                        onChange={(event) => setVoice(event.target.value)}
+                      >
+                        {voiceOptions.map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {spoken &&
+                    audioMode === "dialogue" &&
+                    dialogue.speakers.map(({ name, voice }) => (
+                      <label className={styles.speaker} key={name}>
+                        {name}
+                        <select
+                          aria-label={"Voice for " + name}
+                          value={voice}
+                          onChange={(event) =>
+                            setCast(new Map(cast).set(name, event.target.value))
+                          }
+                        >
+                          {voiceOptions.map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
                   <label>
                     Outputs
                     <select
@@ -702,10 +820,18 @@ export default function StudioWorkspace({
                     </label>
                   ),
                 )}
-              {kind === "audio" && (
+              {spoken && (
                 <p className={styles.hint}>
-                  Choose a model and describe the musical style
-                  and mood. You can include original lyrics where supported.
+                  {audioMode === "dialogue"
+                    ? "Write 2–8 lines, one reply per line. Start with a name and a colon. Each reply is generated separately and joined into one MP3."
+                    : "Enter the exact words to speak in your chosen language. The output is an MP3."}
+                </p>
+              )}
+              {scriptError && prompt.trim() && <p role="alert">{scriptError}</p>}
+              {kind === "audio" && !spoken && (
+                <p className={styles.hint}>
+                  Choose a model and describe the musical style and mood. You can include
+                  original lyrics where supported.
                 </p>
               )}
               {finalPrompt.length > maxPromptChars && (
@@ -784,7 +910,7 @@ export default function StudioWorkspace({
                   ) : (
                     <>
                       <Sparkles size={17} />
-                      Generate {kind === "audio" ? "music" : kind}
+                      Generate {kind === "audio" ? audioMode : kind}
                     </>
                   )}
                 </button>
@@ -800,8 +926,8 @@ export default function StudioWorkspace({
                 </button>
               )}
               <p className={styles.hint}>
-                Canvas uses the same account AI Credits as Chat and your agents. No separate
-                Canvas subscription.
+                Canvas uses the same account AI Credits as Chat and your agents. No
+                separate Canvas subscription.
               </p>
             </section>
             <div className={styles.direction}>
@@ -819,14 +945,20 @@ export default function StudioWorkspace({
                   ? "Make the first impression."
                   : kind === "video"
                     ? "Give the moment motion."
-                    : "Set the whole mood."}
+                    : spoken
+                      ? audioMode === "speech"
+                        ? "Read it aloud."
+                        : "Give each speaker a voice."
+                      : "Set the whole mood."}
               </h2>
               <p>
                 {kind === "image"
                   ? "Describe the subject, lighting and composition. Your finished image appears below, ready to download or reuse as inspiration."
                   : kind === "video"
                     ? "Describe a scene, a clear action and a camera movement. Your generation stays in your library while it renders."
-                    : "Describe a genre, mood and instruments. Build a soundtrack for your next idea."}
+                    : spoken
+                      ? "Choose your voices and review the total cost before generating. Your audio will appear in the library."
+                      : "Describe a genre, mood and instruments. Build a soundtrack for your next idea."}
               </p>
               <div className={styles.steps}>
                 <span>
@@ -879,8 +1011,9 @@ export default function StudioWorkspace({
               const assetKind = studioKind(asset.model);
               const urls = studioMediaUrls(asset.response);
               const statusTool =
-                tools.find((item) => item.id === savedGenerationModel(asset.model)) ??
-                tools.find((item) => asset.model === `media/${item.id}`);
+                [...tools, ...speechTools].find(
+                  (item) => item.id === savedGenerationModel(asset.model),
+                ) ?? tools.find((item) => asset.model === `media/${item.id}`);
               return (
                 <article key={asset.id} className={styles.asset}>
                   {urls.length ? (
@@ -1016,7 +1149,7 @@ export default function StudioWorkspace({
                               ...previous,
                               video: video.id,
                             }));
-                            setPrompt("");
+                            setDrafts((prev) => ({ ...prev, video: "" }));
                             setTab("create");
                           }}
                         >
@@ -1028,13 +1161,31 @@ export default function StudioWorkspace({
                       onClick={() => {
                         if (assetKind) {
                           setKind(assetKind);
-                          if (statusTool)
+                          if (statusTool && !statusTool.voices)
                             setSelectedModels((previous) => ({
                               ...previous,
                               [assetKind]: statusTool.id,
                             }));
                         }
-                        setPrompt(asset.prompt);
+                        const nextAudio =
+                          asset.speech?.kind ?? (statusTool?.voices ? "speech" : "music");
+                        if (assetKind === "audio") {
+                          setAudioMode(nextAudio);
+                          if (nextAudio !== "music")
+                            setVoiceModel(savedGenerationModel(asset.model));
+                          if (asset.speech?.voice) setVoice(asset.speech.voice);
+                          if (asset.speech?.speakers)
+                            setCast(
+                              new Map(
+                                asset.speech.speakers.map((s) => [s.name, s.voice]),
+                              ),
+                            );
+                        }
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [assetKind === "audio" ? nextAudio : (assetKind ?? draftKey)]:
+                            asset.prompt,
+                        }));
                         setTab("create");
                       }}
                     >

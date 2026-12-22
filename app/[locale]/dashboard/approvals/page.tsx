@@ -648,7 +648,7 @@ export default function ActionApprovalsPage() {
 
         <section className={styles.section}>
           <div className={styles.sectionHeading}>
-            <div><h2>Hatcher Operator requests</h2><p>Open a request from ChatGPT or another MCP client to allow future images and videos, music, reference uploads or Canvas download links.</p></div>
+            <div><h2>Hatcher Operator requests</h2><p>Open a request from ChatGPT or another MCP client to allow future images and videos, music, speech, dialogue, reference uploads or Canvas download links.</p></div>
             <span>{operatorInbox.actions.length} records</span>
           </div>
           {operatorInbox.mediaGrants?.map(grant => {
