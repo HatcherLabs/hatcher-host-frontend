@@ -522,3 +522,5 @@
 .options legend { font-size:12px;font-weight:600;padding:0 6px }
 .options label { min-width:0;display:grid;gap:6px }
 .options select { max-width:100%;width:100% }
+
+.speaker { overflow-wrap: anywhere; }
