@@ -2765,3 +2765,15 @@ export type AdminOverviewExtras = import('@hatcher/shared').AdminOverviewExtras 
   foundersAnnual?: { claimed: number; reserved: number; maxSlots: number; remaining: number };
   revenueByCurrency?: Array<{ currency: string; amount: number; payments: number }>;
 };
+
+export interface VeniceRetirementReport {
+  checkedAt: string;
+  failed: boolean;
+  items: Array<{
+    model: string;
+    kind: string;
+    removal: string;
+    replacement: string | null;
+    automatic: boolean;
+  }>;
+}
