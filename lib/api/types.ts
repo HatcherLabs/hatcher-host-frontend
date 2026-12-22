@@ -1364,7 +1364,10 @@ export interface OperatorActionRequest {
   agent: McpActionActor | null;
 }
 
+export type OperatorMediaScope = 'visual' | 'music' | 'reference' | 'download';
+
 export interface OperatorMediaRules {
+  scope: OperatorMediaScope;
   maxCredits: number | null;
   dailyCredits: number | null;
   onlyThisModel: boolean;
@@ -1372,6 +1375,7 @@ export interface OperatorMediaRules {
 
 export interface OperatorActionInboxResponse {
   mediaGrants?: Array<{
+    scope?: OperatorMediaScope;
     id: string;
     principalLabel: string;
     principalId: string;

@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/routing';
+import { mediaPermissions, operatorMediaScope } from '@/lib/operator-media';
 import type { OperatorMediaRules } from '@/lib/api/types';
 import { api } from '@/lib/api';
 import type { Agent, AutomationPolicy, CommerceActionInboxResponse, CommerceActionRequest, CommerceAgentSettings, McpActionGrant, McpActionInboxResponse, McpActionRequest, McpActionStatus, OperatorActionInboxResponse, OperatorActionRequest } from '@/lib/api';
@@ -176,7 +177,8 @@ function OperatorActionRow({ action, busy, onApprove, onAlways, onReject }: {
   const [daily, setDaily] = useState('');
   const [onlyThisModel, setOnlyThisModel] = useState(false);
   const preview = action.argumentsPreview as { kind?: string; model?: string } | null;
-  const media = action.tool === 'hatcher_generate_media' && (preview?.kind === 'image' || preview?.kind === 'video');
+  const scope = operatorMediaScope(action.tool, preview?.kind);
+  const permission = scope && mediaPermissions[scope];
   const model = typeof preview?.model === 'string' && preview.model.startsWith('venice/') ? preview.model : null;
   const valid = [max, daily].every(v => v === '' || (/^[1-9][0-9]*$/.test(v) && Number(v) <= 1000000000));
   const pending = action.status === 'pending';
@@ -218,26 +220,28 @@ function OperatorActionRow({ action, busy, onApprove, onAlways, onReject }: {
       {payloadError && <p className={styles.failure}>{payloadError}</p>}
       {action.failureMessage && <p className={styles.failure}>{action.failureMessage}</p>}
       {action.authorization?.startsWith('m:') && <small>Automatically approved under your media permissions</small>}
-      {pending && media && payload && (
+      {pending && permission && payload && (
         <div className={styles.mediaConsent}>
-          <label><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Allow future images and videos from {action.principalLabel}</label>
+          <label><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Allow future {permission.label} from {action.principalLabel}</label>
           {remember && <>
-            <p>This client can spend your AI Credits without asking again until you revoke access. Applies to all your Canvas conversations. Other actions still require approval.</p>
+            <p>{permission.description} This permission stays active until you revoke it in Approvals.</p>
             <small>Client ID {action.principalId}</small>
-            {model && <label><input type="checkbox" checked={onlyThisModel} onChange={e => setOnlyThisModel(e.target.checked)} /> Only {model}</label>}
-            <div className={styles.mediaLimits}>
-              <label>Credits per generation<input inputMode="numeric" placeholder="Unlimited" value={max} onChange={e => setMax(e.target.value)} /></label>
-              <label>Credits per UTC day<input inputMode="numeric" placeholder="Unlimited" value={daily} onChange={e => setDaily(e.target.value)} /></label>
-            </div>
-            <small>Limits start with the next request. Each automated run counts its full quoted maximum, even if it fails. With limits enabled, requests without a maximum or above your limits need manual approval.</small>
-            {!valid && <p role="alert">Enter a positive whole number up to 1,000,000,000 or leave the field blank.</p>}
+            {permission.models && <>
+              {model && <label><input type="checkbox" checked={onlyThisModel} onChange={e => setOnlyThisModel(e.target.checked)} /> Only {model}</label>}
+              <div className={styles.mediaLimits}>
+                <label>Credits per generation<input inputMode="numeric" placeholder="Unlimited" value={max} onChange={e => setMax(e.target.value)} /></label>
+                <label>Credits per UTC day<input inputMode="numeric" placeholder="Unlimited" value={daily} onChange={e => setDaily(e.target.value)} /></label>
+              </div>
+              <small>Limits start with the next request. Each automated run counts its full quoted maximum, even if it fails. With limits enabled, requests without a maximum or above your limits need manual approval.</small>
+              {!valid && <p role="alert">Enter a positive whole number up to 1,000,000,000 or leave the field blank.</p>}
+            </>}
           </>}
         </div>
       )}
       {pending && (
         <div className={styles.actions}>
-          <button type="button" onClick={() => remember ? onAlways({ maxCredits: max ? Number(max) : null, dailyCredits: daily ? Number(daily) : null, onlyThisModel }) : onApprove(action)} disabled={busy !== null || payload === null || (remember && !valid)} className={styles.primaryButton}>
-            {busy === `operator:${action.id}:approve` ? <Loader2 size={14} className={styles.spin} /> : <Check size={14} />} {remember ? 'Approve and allow future media' : 'Approve once'}
+          <button type="button" onClick={() => remember && scope ? onAlways({ scope, maxCredits: max ? Number(max) : null, dailyCredits: daily ? Number(daily) : null, onlyThisModel }) : onApprove(action)} disabled={busy !== null || payload === null || (remember && !valid)} className={styles.primaryButton}>
+            {busy === `operator:${action.id}:approve` ? <Loader2 size={14} className={styles.spin} /> : <Check size={14} />} {remember && permission ? `Approve and allow future ${permission.label}` : 'Approve once'}
           </button>
           <button type="button" onClick={() => onReject(action)} disabled={busy !== null} className={styles.rejectButton}>
             {busy === `operator:${action.id}:reject` ? <Loader2 size={14} className={styles.spin} /> : <ShieldX size={14} />} Reject
@@ -312,9 +316,9 @@ function PolicyEditor({ policy, saving, onChange, onSave }: {
         <label><span>Maximum AI Credits per run</span><input inputMode="numeric" value={policy.maxAiCreditsPerRun ?? ''} onChange={(event) => onChange({ ...policy, maxAiCreditsPerRun: event.target.value ? Number(event.target.value.replace(/\D/g, '')) : null })} placeholder="No workspace cap" /><small>Individual routines may use a lower cap, never a higher one.</small></label>
         <label><span>Default runtime limit</span><select value={policy.defaultMaxRuntimeSeconds} onChange={(event) => onChange({ ...policy, defaultMaxRuntimeSeconds: Number(event.target.value) })}><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">60 minutes</option></select><small>Stops a run that takes longer than expected.</small></label>
         <label><span>Outbound MCP tools</span><select value={policy.outboundMcpMode} onChange={(event) => onChange({ ...policy, outboundMcpMode: event.target.value as AutomationPolicy['outboundMcpMode'] })}><option value="ask">Ask me for effectful calls</option><option value="trusted">Follow each connector's tool policy</option><option value="block">Block all effectful calls</option></select><small>“Trusted” still respects tool-scoped grants and connector settings.</small></label>
-        <label><span>Hatcher Operator clients</span><select value={policy.operatorMode} onChange={(event) => onChange({ ...policy, operatorMode: event.target.value as AutomationPolicy['operatorMode'] })}><option value="ask">Ask unless media is pre-approved</option><option value="block">Read-only — block actions</option></select><small>Review a pending image or video to allow future media from that client. Blocking actions revokes these permissions.</small></label>
+        <label><span>Hatcher Operator clients</span><select value={policy.operatorMode} onChange={(event) => onChange({ ...policy, operatorMode: event.target.value as AutomationPolicy['operatorMode'] })}><option value="ask">Ask unless media is pre-approved</option><option value="block">Read-only — block actions</option></select><small>Choose automatic approvals separately for each client and type of media request. Blocking actions revokes these permissions.</small></label>
       </div>
-      <div className={styles.policyFootnote}><ShieldCheck size={15} /><span>Only the media permissions you grant can authorize future Operator generations.</span></div>
+      <div className={styles.policyFootnote}><ShieldCheck size={15} /><span>You can revoke each media permission independently below.</span></div>
     </section>
   );
 }
@@ -546,7 +550,7 @@ export default function ActionApprovalsPage() {
         <HermesApprovals {...approvals} />
         <section className={styles.summary} aria-label="Approval summary">
           <div><span>Pending</span><strong>{approvals.prompts.length + inbox.summary.pending + operatorInbox.summary.pending + commerceInbox.summary.pending}</strong></div>
-          <div><span>Active grants</span><strong>{inbox.summary.activeGrants}</strong></div>
+          <div><span>Active grants</span><strong>{inbox.summary.activeGrants + (operatorInbox.mediaGrants?.length ?? 0)}</strong></div>
           <div><span>Scope</span><strong>{selectedAgentName}</strong></div>
         </section>
 
@@ -644,18 +648,21 @@ export default function ActionApprovalsPage() {
 
         <section className={styles.section}>
           <div className={styles.sectionHeading}>
-            <div><h2>Hatcher Operator requests</h2><p>Review requests from ChatGPT and other MCP clients. Open a pending image or video request to allow future generations.</p></div>
+            <div><h2>Hatcher Operator requests</h2><p>Open a request from ChatGPT or another MCP client to allow future images and videos, music, reference uploads or Canvas download links.</p></div>
             <span>{operatorInbox.actions.length} records</span>
           </div>
-          {operatorInbox.mediaGrants?.map(grant => (
-            <article key={grant.id} className={styles.mediaConsent}>
-              <strong>Automatic images and videos · {grant.principalLabel}</strong>
-              <small>Client ID {grant.principalId}</small>
-              <p>{grant.model ?? 'All image and video models'} · {grant.maxCredits ?? 'Unlimited'} credits per generation · {grant.dailyCredits ?? 'Unlimited'} credits per UTC day</p>
-              <button type="button" className={styles.rejectButton} disabled={busy !== null}
-                onClick={() => void run('revoke:' + grant.id, () => api.revokeOperatorMedia(grant.id), 'Automatic media approval revoked.')}>Revoke automatic approval</button>
-            </article>
-          ))}
+          {operatorInbox.mediaGrants?.map(grant => {
+            const permission = mediaPermissions[grant.scope ?? 'visual'];
+            return (
+              <article key={grant.id} className={styles.mediaConsent}>
+                <strong>Automatic {permission?.label ?? "media"} · {grant.principalLabel}</strong>
+                <small>Client ID {grant.principalId}</small>
+                {permission?.models ? <p>{grant.model ?? permission.models} · {grant.maxCredits ?? 'Unlimited'} credits per generation · {grant.dailyCredits ?? 'Unlimited'} credits per UTC day</p> : <p>{permission?.description}</p>}
+                <button type="button" className={styles.rejectButton} disabled={busy !== null}
+                  onClick={() => void run('revoke:' + grant.id, () => api.revokeOperatorMedia(grant.id), 'Automatic media approval revoked.')}>Revoke automatic approval</button>
+              </article>
+            );
+          })}
           {operatorInbox.actions.length === 0 ? (
             <div className={styles.empty}><ShieldCheck size={22} /><strong>No matching Operator activity</strong><p>Payload-bound requests from connected AI clients will appear here.</p></div>
           ) : (
