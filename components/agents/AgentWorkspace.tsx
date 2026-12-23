@@ -38,9 +38,7 @@ import {
   Share2,
   Copy,
   AppWindow,
-  ListChecks,
   MoreHorizontal,
-  ShieldCheck,
 } from 'lucide-react';
 import {
   AgentContext,
@@ -72,7 +70,6 @@ import { useAgentIntegrations } from '@/hooks/useAgentIntegrations';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentLogs } from '@/hooks/useAgentLogs';
 import { resolveActiveModelDisplay } from '@/lib/hosted-model-catalog';
-import { agentWorkspaceHref } from '@/lib/agent-workspace';
 import dynamic from 'next/dynamic';
 import { EmbeddedAgentPanel } from '@/components/chat/EmbeddedAgentPanel';
 
@@ -1799,22 +1796,6 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
             </button>
             )}
 
-            <Link
-              href={agentWorkspaceHref('/dashboard/missions', agent.id)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--accent)]"
-              title={ts('tasks')}
-            >
-              <ListChecks size={13} aria-hidden />
-              <span className="hidden md:inline">{ts('tasks')}</span>
-            </Link>
-            <Link
-              href={agentWorkspaceHref('/dashboard/approvals', agent.id)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--accent)]"
-              title="Action approvals"
-            >
-              <ShieldCheck size={13} aria-hidden />
-              <span className="hidden md:inline">{ts('approvals')}</span>
-            </Link>
             {viewMode === 'advanced' && (
             <Link
               href={agentDesktopHref(agent.id)}

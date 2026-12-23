@@ -26,7 +26,7 @@ for (const userAgent of ['Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36', 'Googlebo
 const tutorialHtml = await (await get('/tutorials')).text();
 const schemas = [...tutorialHtml.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const catalog = schemas.find((schema) => schema['@type'] === 'ItemList');
-assert.equal(catalog.itemListElement.length, 10);
+assert.equal(catalog.itemListElement.length, 9);
 for (const item of catalog.itemListElement) {
   const path = new URL(item.url).pathname;
   const response = await get(path);
@@ -49,7 +49,7 @@ const privacy = await (await get('/privacy')).text();
 assert.doesNotMatch(privacy, /"@type":"(?:FAQPage|SearchAction|SoftwareApplication)"/);
 const videoSitemap = await get('/video-sitemap.xml');
 assert.equal(videoSitemap.status, 200);
-assert.equal(((await videoSitemap.text()).match(/<video:video>/g) || []).length, 10);
+assert.equal(((await videoSitemap.text()).match(/<video:video>/g) || []).length, 9);
 for (const path of ['/dashboard', '/ro/dashboard', '/settings', '/de/settings', '/login', '/reset-password', '/admin']) {
   const response = await get(path);
   assert.match(response.headers.get('x-robots-tag') || '', /noindex/, path);
@@ -58,7 +58,7 @@ const robots = await (await get('/robots.txt')).text();
 assert.ok(robots.includes('Disallow: /ro/dashboard$'));
 assert.ok(robots.includes('Disallow: /dashboard/'));
 assert.ok(!robots.includes('Disallow: /tutorials'));
-console.log('SEO smoke passed: canonical URLs, 10 video dates, browser/Googlebot 404s, private noindex, localized robots');
+console.log('SEO smoke passed: canonical URLs, 9 video dates, browser/Googlebot 404s, private noindex, localized robots');
 // Next's internal URL can use localhost behind nginx; the Host header remains public.
 // Native HTTP preserves Host; Node fetch can replace this header with the URL host.
 const www = await new Promise((resolve, reject) => {

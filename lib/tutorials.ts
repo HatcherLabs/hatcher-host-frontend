@@ -59,16 +59,16 @@ export const HATCHER_TUTORIALS: readonly HatcherTutorial[] = [
   {
     slug: 'mission-control',
     uploadDate: '2026-09-05T12:53:42+03:00',
-    title: 'Mission Control',
+    title: 'Tasks in chat',
     topic: 'Operations',
     duration: '1:00',
     durationIso: 'PT1M',
     description:
-      'Create governed tasks, set budgets and approval rules, then inspect execution, outputs, and artifacts.',
+      'This video shows the former layout. Use Tasks in chat to create tasks, set budgets and approval rules, then inspect execution, outputs, and artifacts.',
     videoSrc: '/tutorials/mission-control.mp4',
     posterSrc: '/tutorials/mission-control.jpg',
     featureHref: '/dashboard/missions',
-    featureLabel: 'Open Mission Control',
+    featureLabel: 'Open tasks',
   },
   {
     slug: 'routines-v2',

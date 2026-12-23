@@ -53,7 +53,7 @@ describe('agent workspace discovery', () => {
 
     expect(agentsPage).toContain('/dashboard/missions');
     expect(dashboardTab).toContain('AgentOperationsCard');
-    expect(agentPage).toContain('/dashboard/missions');
+    expect(agentPage).not.toContain('/dashboard/missions');
     expect(agentsPage).toContain("agentWorkspaceHref('/dashboard/approvals', selectedAgent.id)");
     expect(agentsPage).toContain("agentWorkspaceHref('/dashboard/missions', selectedAgent.id)");
   });
@@ -78,7 +78,7 @@ describe('agent workspace discovery', () => {
     );
 
     expect(card).toContain('active: model.summary.active');
-    expect(card).toContain('approval: model.summary.awaitingApproval');
+    expect(card).toContain('approvals.data.decisions');
     expect(card).not.toContain("tasks.filter((task) => task.status");
   });
 });

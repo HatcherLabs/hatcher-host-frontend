@@ -21,16 +21,16 @@ export function AgentOperationsCard() {
   const load = useCallback(async () => {
     setLoading(true);
     const [result, approvals] = await Promise.all([
-      api.getMissionTasks({ agentId: agent.id, limit: 5 }),
-      api.getMcpActionInbox({ agentId: agent.id, status: 'pending', limit: 5 }),
+      api.getMissionTasks({ agentId: agent.id, view:'current', limit: 5 }),
+      api.getInboxSummary(agent.id),
     ]);
     if (result.success) {
       const model = normalizeMissionTaskList(result.data);
       setTasks(model.tasks);
       setCounts({
         active: model.summary.active,
-        approval: model.summary.awaitingApproval,
-        actions: approvals.success ? approvals.data.summary.pending : 0,
+        approval: approvals.success ? approvals.data.decisions : model.summary.awaitingApproval,
+        actions: approvals.success ? approvals.data.actions : 0,
       });
       setError(false);
     } else {
@@ -54,7 +54,7 @@ export function AgentOperationsCard() {
           </span>
           <div className="min-w-0">
             <h2 id="agent-operations-title" className="m-0 text-sm font-bold text-[var(--text-primary)]">
-              {tMission('title')}
+              {tMission('taskList')}
             </h2>
             <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{agent.name}</p>
           </div>

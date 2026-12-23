@@ -341,12 +341,6 @@ export default function MyAgentsPage() {
             </p>
           </div>
           <div className={styles.headerActions}>
-            <Link href="/dashboard/missions" className={styles.secondaryCta}>
-              <ListChecks size={14} aria-hidden /> {ts('tasks')}
-            </Link>
-            <Link href="/dashboard/approvals" className={styles.secondaryCta}>
-              <ShieldCheck size={14} aria-hidden /> {ts('approvals')}
-            </Link>
             <Link href="/create" className={styles.cta} data-tour="create-agent">
               {t('createCta')} <ArrowRight size={14} aria-hidden />
             </Link>

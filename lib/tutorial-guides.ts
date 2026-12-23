@@ -77,7 +77,7 @@ export const TUTORIAL_GUIDES: Record<string, TutorialGuide> = {
     "steps": [
       [
         "Create a governed task",
-        "Open Mission Control and describe the work and the artifact or answer you expect."
+        "Open Tasks in the agent chat and describe the work and the artifact or answer you expect."
       ],
       [
         "Set execution limits",
