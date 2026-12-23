@@ -1810,7 +1810,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Easy / Advanced mode toggle */}
+            {(tab === 'config' || tab === 'overview') && (
             <div className="flex flex-shrink-0 items-center overflow-hidden rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-xs">
               <button
                 onClick={() => setViewMode('easy')}
@@ -1827,7 +1827,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
               >
                 {tHeader('advanced')}
               </button>
-            </div>
+            </div>)}
 
             {/* Action buttons — v3 */}
             <div className="flex items-center gap-1.5 flex-shrink-0">

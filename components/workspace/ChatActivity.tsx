@@ -5,19 +5,25 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Info, ListChecks, Plus, X } from 'lucide-react';
 import { api, type MissionTask } from '@/lib/api';
-import { watchApprovalBadge } from '@/lib/approval-badge';
+import { sharedInboxPoll } from '@/lib/inbox-poll';
+import {useAuth} from '@/lib/auth-context';
 import { normalizeMissionTaskList, missionTaskProgress } from '@/lib/mission-control';
 import styles from './ChatActivity.module.css';
 
 const Tasks=dynamic(()=>import('@/app/[locale]/dashboard/missions/TaskPanel'));
 const Actions=dynamic(()=>import('@/app/[locale]/dashboard/approvals/ApprovalPanel'));
 type Counts={pending:number;actions:number;decisions:number;archived:number;active:number;hermes:number};
-function useCounts(scope?:string){
+const subscribe=sharedInboxPoll<Counts>(async scope=>{
+ const r=await api.getInboxSummary(scope);
+ return r.success?r.data:null;
+});
+function useCounts(scope?:string,enabled=true){
+ const {user}=useAuth();
  const [counts,setCounts]=useState<Counts|null>(null);
- useEffect(()=>watchApprovalBadge<Counts>(async()=>{
-   const r=await api.getInboxSummary(scope);
-   return r.success?r.data:null;
- },setCounts,scope?12000:20000),[scope]);
+ useEffect(()=>{
+   setCounts(null);
+   if(enabled&&user?.id)return subscribe(user.id,scope,setCounts);
+ },[enabled,user?.id,scope]);
  return counts;
 }
 function open(tab?:string,scope?:string,task?:string,create?:boolean){
@@ -35,8 +41,13 @@ export function AgentActivity({agentId}:{agentId:string}){
  const {agent,setTab,activeModelDisplay}=useAgentContext();
  const [expanded,setExpanded]=useState(false);
  const [task,setTask]=useState<MissionTask>();
+ const lastIdle=useRef(0);
  useEffect(()=>{
    if(!counts)return;
+   if(!counts.active&&!counts.decisions){
+     if(Date.now()-lastIdle.current<60000)return;
+     lastIdle.current=Date.now();
+   }else lastIdle.current=0;
    let live=true;
    api.getMissionTasks({agentId,view:counts.decisions?'decisions':counts.active?'active':'current',limit:1}).then(r=>{
      if(live && r.success)setTask(normalizeMissionTaskList(r.data).tasks[0]);
@@ -76,7 +87,7 @@ function Inbox({tab,scope,all}:{tab:string;scope?:string;all:Counts|null}){
  const q=useSearchParams();
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const dialog=ref.current!;dialog.showModal();return ()=>dialog.close()},[]);
- const scoped=useScoped(scope);
+ const scoped=useCounts(scope,!!scope);
  const counts=scope?scoped:all;
  const view=tab==='older'||tab==='decisions'||tab==='active'?tab:'current';
  const nav=(key:string,label:string,n?:number)=><button aria-pressed={tab===key} onClick={()=>open(key,scope)}>{label}{n?' ('+n+')':''}</button>;
@@ -96,15 +107,4 @@ function Inbox({tab,scope,all}:{tab:string;scope?:string;all:Counts|null}){
  </>}
  </div>
  </dialog>;
-}
-function useScoped(scope?:string){
- const [data,setData]=useState<Counts|null>(null);
- useEffect(()=>{
-   if(!scope)return;
-   return watchApprovalBadge<Counts>(async()=>{
-     const r=await api.getInboxSummary(scope);
-     return r.success?r.data:null;
-   },setData,15000);
- },[scope]);
- return data;
 }

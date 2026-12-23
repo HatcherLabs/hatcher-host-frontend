@@ -173,7 +173,7 @@
       "changelogSub": "Điều gì đã thay đổi và khi nào."
     },
     "hatchAgent": "tác nhân nở",
-    "missionControl": "Mission Control"
+    "missionControl": "Tác vụ"
   },
   "notifications": {
     "heading": "Thông báo",
@@ -932,7 +932,7 @@
       "eyebrow": "Tổng quan không gian làm việc",
       "title": "Trang tổng quan",
       "subtitle": "Theo dõi tác nhân, nhiệm vụ và phê duyệt trong một chế độ xem vận hành duy nhất.",
-      "openMissionControl": "Mission Control",
+      "openMissionControl": "Tác vụ",
       "refresh": "Làm mới trang tổng quan",
       "partialError": "Không thể tải một số dữ liệu trong không gian làm việc.",
       "unavailable": "Dữ liệu tạm thời không khả dụng.",
@@ -985,7 +985,7 @@
       "tourCreateTitle": "Tạo tác nhân đầu tiên của bạn",
       "tourCreateDescription": "Nhấp vào đây để ấp tác nhân AI đầu tiên của bạn với OpenClaw hoặc Hermes.",
       "tourWorkspaceTitle": "Không gian làm việc của bạn",
-      "tourWorkspaceDescription": "Chuyển giữa Tác nhân, Mission Control và Approvals từ thanh này.",
+      "tourWorkspaceDescription": "Mở tác nhân và quy trình tự động tại đây. Xem tác vụ và yêu cầu ở đầu cuộc trò chuyện.",
       "tourPlanTitle": "Gói và AI Credits",
       "tourPlanDescription": "Gói dịch vụ và số dư AI Credits của bạn nằm trong menu này. Xem mức sử dụng hoặc nâng cấp bất cứ lúc nào.",
       "statTotal": "Tổng cộng",
@@ -2594,11 +2594,11 @@
   },
   "missionControl": {
     "authenticating": "Checking your session...",
-    "signInTitle": "Sign in to Mission Control",
-    "signInDescription": "Mission Control shows private tasks, approvals, runs, and artifacts across your agents.",
+    "signInTitle": "Sign in to view tasks",
+    "signInDescription": "Review private tasks and results in chat.",
     "signIn": "Sign in",
     "eyebrow": "Operations",
-    "title": "Mission Control",
+    "title": "Tác vụ",
     "subtitle": "Create, approve, run, and inspect one-shot work across every agent.",
     "refresh": "Refresh tasks",
     "newTask": "New task",
@@ -2952,7 +2952,6 @@
     "website": "Trang web",
     "discover": "Khám phá",
     "compute": "Compute",
-    "mesh": "Neural Mesh",
     "overview": "Tổng quan",
     "resources": "Tài nguyên",
     "legal": "Pháp lý",

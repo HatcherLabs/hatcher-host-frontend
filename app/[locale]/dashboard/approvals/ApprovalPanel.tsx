@@ -541,6 +541,7 @@ export default function ApprovalPanel({scope='',inline=false,advanced=false}:{sc
 {emails.map(mail=><article className={styles.mailReview} key={mail.id}>
  <strong>{mail.agentName} · Review outgoing email</strong>
  <p>{mail.reason.replaceAll('_',' ')} · Expires {formatDate(new Date(mail.expires).toISOString())}</p>
+ {mail.delivery==="uncertain" && <p role="alert">Delivery unconfirmed · <Link href={`/dashboard/agent/${mail.agentId}?tab=mail`}>Check Sent</Link></p>}
  <p>To <bdi>{mail.to.join(', ')}</bdi></p>
  <p>Subject <bdi>{mail.subject}</bdi></p>
  <details>
@@ -548,10 +549,11 @@ export default function ApprovalPanel({scope='',inline=false,advanced=false}:{sc
   {mail.text&&<pre>{mail.text}</pre>}
   {mail.html&&<><strong>HTML source</strong><pre>{mail.html}</pre></>}
   {mail.files.map((file,i)=><div key={i}><bdi>{file.filename}</bdi> · {file.bytes} bytes<small> SHA-256 {file.sha256}</small></div>)}
+  {mail.delivery==="uncertain"?<p role="alert">Delivery unconfirmed. Compare the recipient, subject and time with Sent before closing. Closing never resends.</p>:mail.delivery==="sending"?<p>Sending…</p>:<>
   <p>Approval sends this exact email once. Only approve files you recognize.</p>
-  <button type="button" className={styles.primaryButton} disabled={!!busy||mail.expires<=Date.now()} onClick={()=>void run(mail.id,()=>api.decideMail(mail.id,true),'Mail request processed. Check Sent for delivery status.')}>Approve and send once</button>
+  <button type="button" className={styles.primaryButton} disabled={!!busy||mail.expires<=Date.now()} onClick={()=>void run(mail.id,()=>api.decideMail(mail.id,true),'Mail request processed. Check Sent for delivery status.')}>Approve and send once</button></>}
  </details>
- <button type="button" className={styles.secondaryButton} disabled={!!busy} onClick={()=>void run(mail.id,()=>api.decideMail(mail.id,false),'Email rejected.')}>Reject email</button>
+ <button type="button" className={styles.secondaryButton} disabled={!!busy||mail.delivery==="sending"} onClick={()=>void run(mail.id,()=>api.decideMail(mail.id,false),'Review closed.')}>{mail.delivery==="uncertain"?"Close after checking Sent":"Reject email"}</button>
 </article>)}
 {!inline && <HermesApprovals {...approvals}/>}
 {!inline && !advanced && !approvals.prompts.length && !inbox.actions.length && !operatorInbox.actions.length && !commerceInbox.actions.length && !emails.length && !message && <p>No pending actions</p>}

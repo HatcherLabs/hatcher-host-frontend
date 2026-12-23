@@ -173,7 +173,7 @@
       "changelogSub": "Qué cambió y cuándo."
     },
     "hatchAgent": "agente de eclosión",
-    "missionControl": "Mission Control"
+    "missionControl": "Tareas"
   },
   "notifications": {
     "heading": "Notificaciones",
@@ -932,7 +932,7 @@
       "eyebrow": "Resumen del espacio de trabajo",
       "title": "Panel de control",
       "subtitle": "Supervisa agentes, misiones y aprobaciones desde una única vista operativa.",
-      "openMissionControl": "Mission Control",
+      "openMissionControl": "Tareas",
       "refresh": "Actualizar panel de control",
       "partialError": "No se pudieron cargar algunos datos del espacio de trabajo.",
       "unavailable": "Datos temporalmente no disponibles.",
@@ -985,7 +985,7 @@
       "tourCreateTitle": "Crea tu primer agente",
       "tourCreateDescription": "Haga clic aquí para crear su primer agente de IA con OpenClaw o Hermes.",
       "tourWorkspaceTitle": "Tu espacio de trabajo",
-      "tourWorkspaceDescription": "Desde esta barra puedes moverte entre Agentes, Mission Control y Approvals.",
+      "tourWorkspaceDescription": "Accede aquí a tus agentes y automatizaciones. Revisa las tareas y solicitudes en la cabecera del chat.",
       "tourPlanTitle": "Plan y AI Credits",
       "tourPlanDescription": "Tu plan y tu saldo de AI Credits están en este menú. Consulta tu uso o mejora tu plan cuando quieras.",
       "statTotal": "totales",
@@ -2594,11 +2594,11 @@
   },
   "missionControl": {
     "authenticating": "Checking your session...",
-    "signInTitle": "Sign in to Mission Control",
-    "signInDescription": "Mission Control shows private tasks, approvals, runs, and artifacts across your agents.",
+    "signInTitle": "Sign in to view tasks",
+    "signInDescription": "Review private tasks and results in chat.",
     "signIn": "Sign in",
     "eyebrow": "Operations",
-    "title": "Mission Control",
+    "title": "Tareas",
     "subtitle": "Create, approve, run, and inspect one-shot work across every agent.",
     "refresh": "Refresh tasks",
     "newTask": "New task",
@@ -2952,7 +2952,6 @@
     "website": "Sitio web",
     "discover": "Descubrir",
     "compute": "Compute",
-    "mesh": "Neural Mesh",
     "overview": "Resumen",
     "resources": "Recursos",
     "legal": "Información legal",

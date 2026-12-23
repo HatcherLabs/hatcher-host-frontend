@@ -173,7 +173,7 @@
       "changelogSub": "Ne değişti ve ne zaman."
     },
     "hatchAgent": "Hatch ajanı",
-    "missionControl": "Mission Control"
+    "missionControl": "Görevler"
   },
   "notifications": {
     "heading": "Bildirimler",
@@ -932,7 +932,7 @@
       "eyebrow": "Çalışma alanına genel bakış",
       "title": "Panel",
       "subtitle": "Ajanları, görevleri ve onayları tek bir operasyon görünümünden takip edin.",
-      "openMissionControl": "Mission Control",
+      "openMissionControl": "Görevler",
       "refresh": "Paneli yenile",
       "partialError": "Bazı çalışma alanı verileri yüklenemedi.",
       "unavailable": "Veriler geçici olarak kullanılamıyor.",
@@ -985,7 +985,7 @@
       "tourCreateTitle": "İlk Temsilcinizi Oluşturun",
       "tourCreateDescription": "İlk yapay zeka ajanınızı OpenClaw veya Hermes ile açmak için buraya tıklayın.",
       "tourWorkspaceTitle": "Çalışma Alanınız",
-      "tourWorkspaceDescription": "Bu çubuktan Ajanlar, Mission Control ve Approvals arasında geçiş yapabilirsiniz.",
+      "tourWorkspaceDescription": "Ajanlarınıza ve otomasyonlarınıza buradan erişin. Görev ve istekleri sohbetin üst kısmında inceleyin.",
       "tourPlanTitle": "Plan ve AI Credits",
       "tourPlanDescription": "Planınız ve AI Credits bakiyeniz bu menüde. Kullanımınızı görüntüleyin veya dilediğiniz zaman yükseltin.",
       "statTotal": "Toplam",
@@ -2594,11 +2594,11 @@
   },
   "missionControl": {
     "authenticating": "Checking your session...",
-    "signInTitle": "Sign in to Mission Control",
-    "signInDescription": "Mission Control shows private tasks, approvals, runs, and artifacts across your agents.",
+    "signInTitle": "Sign in to view tasks",
+    "signInDescription": "Review private tasks and results in chat.",
     "signIn": "Sign in",
     "eyebrow": "Operations",
-    "title": "Mission Control",
+    "title": "Görevler",
     "subtitle": "Create, approve, run, and inspect one-shot work across every agent.",
     "refresh": "Refresh tasks",
     "newTask": "New task",
@@ -2952,7 +2952,6 @@
     "website": "Web sitesi",
     "discover": "Keşfet",
     "compute": "Compute",
-    "mesh": "Neural Mesh",
     "overview": "Genel bakış",
     "resources": "Kaynaklar",
     "legal": "Yasal bilgiler",

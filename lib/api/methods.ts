@@ -609,8 +609,9 @@ export const api = {
     ),
 
   /** Get the agent's platform-owned mailbox, runtime hints, and mail settings. */
+  mailContacts:(id:string,action?:{action:'grant';address:string;allowTextFile:boolean;days:number}|{action:'revoke';address:string})=>req<{items:Array<{address:string;source:'owner'|'existing';expires:number;allowTextFile:boolean}>}>('/agents/'+encodeURIComponent(id)+'/mail/contacts',action?{method:'POST',body:JSON.stringify(action)}:{}),
   mailReviews: (agentId?:string) => req<{items:Array<{
-    id:string;agentId:string;agentName:string;expires:number;reason:string;subject:string;to:string[];text?:string;html?:string;
+    id:string;agentId:string;agentName:string;expires:number;delivery?:string;reason:string;subject:string;to:string[];text?:string;html?:string;
     files:Array<{filename:string;bytes:number;sha256:string}>
   }>}>('/agents/mail/reviews'+(agentId?'?agentId='+encodeURIComponent(agentId):'')),
   decideMail: (id:string, approve:boolean)=>req<{status:string}>('/agents/mail/reviews/'+encodeURIComponent(id),{method:'POST',body:JSON.stringify({approve})}),
@@ -2554,60 +2555,6 @@ export const api = {
     req<{ url: string; tokenConfigured: boolean }>(
       `/agents/${agentId}/webhook-url`,
     ),
-
-  /** Get outbound webhook configuration for an agent */
-  getAgentWebhookConfig: (agentId: string) =>
-    req<{
-      webhookUrl: string | null;
-      webhookSecret: string | null;
-      events: string[];
-      enabled: boolean;
-    }>(`/agents/${agentId}/webhook-config`),
-
-  /** Update outbound webhook configuration */
-  updateAgentWebhookConfig: (
-    agentId: string,
-    data: { webhookUrl?: string; events?: string[]; enabled?: boolean },
-  ) =>
-    req<{
-      webhookUrl: string | null;
-      webhookSecret: string | null;
-      events: string[];
-      enabled: boolean;
-      _note?: string;
-    }>(`/agents/${agentId}/webhook-config`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-
-  /** Clear outbound webhook configuration */
-  clearAgentWebhookConfig: (agentId: string) =>
-    req<{ cleared: boolean }>(`/agents/${agentId}/webhook-config`, {
-      method: "DELETE",
-    }),
-
-  /** Queue a test outbound webhook delivery */
-  testAgentWebhookConfig: (agentId: string) =>
-    req<{ queued: boolean; url: string }>(
-      `/agents/${agentId}/webhook-config/test`,
-      { method: "POST" },
-    ),
-
-  /** List recent outbound webhook deliveries */
-  getAgentWebhookDeliveries: (agentId: string) =>
-    req<{
-      deliveries: Array<{
-        id: string;
-        event: string;
-        url: string;
-        status: string;
-        statusCode: number | null;
-        attempts: number;
-        errorMessage: string | null;
-        deliveredAt: string | null;
-        createdAt: string;
-      }>;
-    }>(`/agents/${agentId}/webhook/deliveries`),
 
   // ─── Config Snapshots ──────────────────────────────────────
 

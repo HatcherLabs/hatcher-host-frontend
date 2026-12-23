@@ -49,10 +49,10 @@ export function AgentWorkspaceActions({ children, onClone }: { children: ReactNo
           <button type="button" className={styles.agentActionRow} onClick={share}><Share2 size={16}/><span>{h('share')}</span></button>
           {ctx.agent.framework !== 'ironclaw' && <button type="button" className={styles.agentActionRow} onClick={() => { ref.current?.removeAttribute('open'); onClone(); }}><Copy size={16}/><span>{h('clone')}</span></button>}
         </div>
-        <div className={styles.agentActionModes} aria-label="View mode">
+        {(ctx.tab==="config"||ctx.tab==="overview") && <div className={styles.agentActionModes} aria-label="View mode">
           <button type="button" aria-pressed={ctx.viewMode === 'easy'} onClick={() => ctx.setViewMode('easy')}>{h('easy')}</button>
           <button type="button" aria-pressed={ctx.viewMode === 'advanced'} onClick={() => ctx.setViewMode('advanced')}>{h('advanced')}</button>
-        </div>
+        </div>}
         <div className={styles.agentActionDanger}>
           <button type="button" className={styles.agentActionRow} disabled={ctx.deleting} onClick={() => void ctx.handleDelete()}>
             <Trash2 size={16}/><span>{ctx.deleting ? h('deleting') : ctx.deleteConfirm ? h('confirm') : h('delete')}</span>

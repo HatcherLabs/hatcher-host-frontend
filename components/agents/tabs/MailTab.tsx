@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Send,
 } from 'lucide-react';
+import TrustedContacts from './TrustedContacts';
 import { api } from '@/lib/api';
 import type {
   AgentMailDirection,
@@ -363,6 +364,7 @@ export function MailTab() {
             </div>
           </GlassCard>
 
+          <TrustedContacts key={agent.id} agentId={agent.id}/>
           <GlassCard className="p-0 overflow-hidden">
             <div className="flex flex-col gap-3 border-b border-[var(--border-default)] p-4 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">

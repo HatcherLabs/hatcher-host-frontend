@@ -54,3 +54,23 @@ it('requires both browser permission and saved consent before alerting in a hidd
   await alertAgentReply();
   expect(calls).toHaveBeenCalledTimes(1);
 });
+
+it('shares reads within a scope while isolating accounts and disposing idle channels',async()=>{
+ vi.useFakeTimers();
+ vi.stubGlobal('document', Object.assign(new EventTarget(),{hidden:false}));
+ vi.stubGlobal('window',Object.assign(new EventTarget(),{setInterval,clearInterval}));
+ vi.stubGlobal('BroadcastChannel',undefined);
+ const {sharedInboxPoll}=await import('@/lib/inbox-poll');
+ const read=vi.fn().mockResolvedValue(1);
+ const sub=sharedInboxPoll(read);
+ const first=sub('owner','agent',vi.fn());
+ const second=sub('owner','agent',vi.fn());
+ const other=sub('other','agent',vi.fn());
+ expect(read).toHaveBeenCalledTimes(2);
+ first();other();
+ await vi.advanceTimersByTimeAsync(20000);
+ expect(read).toHaveBeenCalledTimes(3);
+ second();
+ await vi.advanceTimersByTimeAsync(20000);
+ expect(read).toHaveBeenCalledTimes(3);
+});
