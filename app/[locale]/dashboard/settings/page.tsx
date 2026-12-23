@@ -25,7 +25,6 @@ import {
   isDoNotTrackEnabled,
   persistAnalyticsConsent,
 } from '@/lib/analytics-consent';
-import Image from 'next/image';
 import {
   User,
   Shield,
@@ -92,7 +91,7 @@ function TierBadge({ tier }: { tier: string }) {
 }
 
 // ── Avatar initials ─────────────────────────────────────────
-function getAvatarColor(name: string) {
+function getInitialColor(name: string) {
   const colors = ['var(--color-accent)', 'var(--color-info)', 'var(--color-success)', 'var(--color-warning)', 'var(--text-muted)'];
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -213,9 +212,7 @@ export default function SettingsPage() {
   // ── Profile state ─────────────────────────────────────────
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   // ── Password state ────────────────────────────────────────
   const [needsWalletSignature, setNeedsWalletSignature] = useState(false);
@@ -319,7 +316,6 @@ export default function SettingsPage() {
     if (user) {
       setUsername(user.username ?? '');
       setEmail(user.email ?? '');
-      setAvatarUrl(user.avatarUrl ?? null);
     }
   }, [user]);
 
@@ -383,7 +379,6 @@ export default function SettingsPage() {
     try {
       const updates: { username?: string; email?: string; avatarUrl?: string | null } = {};
       if (username !== user.username) updates.username = username;
-      if (avatarUrl !== user.avatarUrl) updates.avatarUrl = avatarUrl;
       if (!Object.keys(updates).length) { toast('info', 'No changes to save'); return; }
       const res = await api.updateProfile(updates);
       if (res.success) {
@@ -392,15 +387,6 @@ export default function SettingsPage() {
       } else toast('error', res.error || 'Failed to update profile');
     } catch { toast('error', 'Failed to update profile'); }
     finally { setSavingProfile(false); }
-  }
-
-  function handleAvatarFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { toast('error', 'Image must be under 2 MB'); return; }
-    const reader = new FileReader();
-    reader.onload = () => setAvatarUrl(reader.result as string);
-    reader.readAsDataURL(file);
   }
 
   // ── Save password ─────────────────────────────────────────
@@ -465,7 +451,7 @@ export default function SettingsPage() {
     return null;
   }
 
-  const avatarColor = getAvatarColor(user?.username ?? 'U');
+  const initialColor = getInitialColor(user?.username ?? 'U');
   const tier = profile?.tier ?? user?.tier ?? 'free';
 
   // ── Render ────────────────────────────────────────────────
@@ -491,16 +477,12 @@ export default function SettingsPage() {
             <div className={workspace ? "space-y-1" : "card glass-noise p-2 space-y-0.5 lg:sticky lg:top-6"}>
               {/* User info */}
               <div className="flex items-center gap-3 px-3 py-3 mb-1 border-b border-[var(--border-default)]">
-                {avatarUrl ? (
-                  <Image src={avatarUrl} alt={user?.username ?? ''} width={36} height={36} className="w-9 h-9 rounded-xl object-cover flex-shrink-0" unoptimized />
-                ) : (
-                  <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-base"
-                    style={{ backgroundColor: avatarColor + '20', color: avatarColor, border: `1px solid ${avatarColor}30` }}
-                  >
-                    {(user?.username ?? 'U').charAt(0).toUpperCase()}
-                  </div>
-                )}
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-base"
+                  style={{ backgroundColor: initialColor + '20', color: initialColor, border: `1px solid ${initialColor}30` }}
+                >
+                  {(user?.username ?? 'U').charAt(0).toUpperCase()}
+                </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{user?.username}</p>
                   <TierBadge tier={tier} />
@@ -545,42 +527,7 @@ export default function SettingsPage() {
                 {activeTab === 'profile' && (
                   <>
                     <Section title={t('profile.sectionTitle')} icon={<User size={16} />}>
-                      {/* Avatar */}
                       <div className="flex items-center gap-4 mb-6 pb-6 border-b border-[var(--border-default)]">
-                        <div className="relative flex-shrink-0 group">
-                          {avatarUrl ? (
-                            <Image
-                              src={avatarUrl}
-                              alt={user?.username ?? 'Avatar'}
-                              width={64}
-                              height={64}
-                              className="w-16 h-16 rounded-2xl object-cover shadow-lg"
-                              unoptimized
-                            />
-                          ) : (
-                            <div
-                              className="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-bold shadow-lg"
-                              style={{ backgroundColor: avatarColor + '20', color: avatarColor, border: `1px solid ${avatarColor}30` }}
-                            >
-                              {(user?.username ?? 'U').charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          {/* Upload overlay */}
-                          <button
-                            onClick={() => avatarInputRef.current?.click()}
-                            className="absolute inset-0 rounded-2xl bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
-                            title="Upload avatar"
-                          >
-                            <RefreshCw size={16} className="text-white" />
-                          </button>
-                          <input
-                            ref={avatarInputRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={handleAvatarFile}
-                          />
-                        </div>
                         <div>
                           <p className="text-sm font-semibold text-[var(--text-primary)]">{user?.username}</p>
                           <p className="text-xs text-[var(--text-muted)] mt-0.5">{user?.email}</p>
@@ -590,22 +537,6 @@ export default function SettingsPage() {
                               <span className="text-[10px] text-[var(--text-muted)]">
                                 Joined {new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                               </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 mt-2">
-                            <button
-                              onClick={() => avatarInputRef.current?.click()}
-                              className="text-[11px] text-[var(--color-accent)] hover:underline cursor-pointer"
-                            >
-                              {avatarUrl ? t('profile.changePhoto') : t('profile.uploadPhoto')}
-                            </button>
-                            {avatarUrl && (
-                              <button
-                                onClick={() => setAvatarUrl(null)}
-                                className="text-[11px] text-[var(--color-destructive)] hover:underline cursor-pointer"
-                              >
-                                {tc('delete')}
-                              </button>
                             )}
                           </div>
                         </div>

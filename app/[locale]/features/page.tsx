@@ -13,7 +13,6 @@ import {
   ArrowRight,
   Bot,
   CheckCircle2,
-  Eye,
   Layers,
   Mail,
   Network,
@@ -29,7 +28,6 @@ import styles from './page.module.css';
 type Tone = 'copper' | 'cyan' | 'amber' | 'rose' | 'violet' | 'blue';
 type Visual =
   | 'email'
-  | 'eyes'
   | 'skills'
   | 'mobile'
   | 'github'
@@ -64,22 +62,6 @@ const FEATURES: Feature[] = [
     ],
     icon: Mail,
     tone: 'copper',
-  },
-  {
-    id: 'eyes',
-    kicker: 'Computer use',
-    title: 'Eyes visual workspace',
-    short: 'Watch agent browser work as a live screen feed.',
-    detail:
-      'Eyes gives agents an opt-in visual workspace for browser and desktop tasks. Owners can see a live PIP preview in the dashboard, start or stop capture, and keep visual work transparent instead of relying only on text logs.',
-    bullets: [
-      'Live screen preview',
-      '1 focused PIP by default',
-      'Browser actions',
-      'Owner visibility',
-    ],
-    icon: Eye,
-    tone: 'blue',
   },
   {
     id: 'skills',
@@ -419,7 +401,6 @@ function StorePhone() {
 
 function FeatureVisual({ type }: { type: Visual }) {
   if (type === 'email') return <EmailVisual />;
-  if (type === 'eyes') return <EyesVisual />;
   if (type === 'skills') return <SkillsVisual />;
   if (type === 'mobile') return <StorePhone />;
   if (type === 'github') return <GithubVisual />;
@@ -447,38 +428,6 @@ function EmailVisual() {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function EyesVisual() {
-  return (
-    <div className={`${styles.previewPanel} ${styles.eyesPreview}`}>
-      <div className={styles.eyesScreen}>
-        <div className={styles.eyesScreenTop}>
-          <span />
-          <strong>EYES LIVE</strong>
-          <small>PIP-1</small>
-        </div>
-        <div className={styles.eyesBrowserFrame}>
-          <div className={styles.eyesBrowserChrome}>
-            <span />
-            <span />
-            <span />
-            hatcher.host
-          </div>
-          <div className={styles.eyesBrowserBody}>
-            <div />
-            <div />
-            <div />
-          </div>
-        </div>
-        <div className={styles.eyesStatusRail}>
-          <span>visual preview</span>
-          <span>owner-visible</span>
-          <span>agent-controlled</span>
-        </div>
-      </div>
     </div>
   );
 }

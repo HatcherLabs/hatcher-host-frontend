@@ -117,7 +117,7 @@ export function getMetaplexAvatarPreview(config: MetaplexConfigStatus): {
   return {
     image: config.registrationDocument.image,
     label: 'Metaplex profile image',
-    helper: 'Uses the agent avatar when one is set; otherwise Hatcher uses the default agent avatar.',
+    helper: 'Uses the public Metaplex image or the Hatcher default.',
   };
 }
 
@@ -1323,7 +1323,7 @@ export function MetaplexWalletPanel({
     }
   }, [agentId]);
 
-  const saveAvatar = async (avatarUrl: string | null, successMessage: string) => {
+  const saveAvatar = async (avatarUrl: null, successMessage: string) => {
     setAvatarUploading(true);
     setError(null);
     try {
@@ -1742,7 +1742,7 @@ export function MetaplexWalletPanel({
         return;
       }
       setResult(null);
-      toast.success('Agent avatar uploaded to Irys');
+      toast.success('Metaplex image uploaded to Irys');
       await load();
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Could not upload this avatar.';
@@ -2001,7 +2001,7 @@ export function MetaplexWalletPanel({
                   </button>
                   <button
                     type="button"
-                    onClick={() => void saveAvatar(null, 'Using Hatcher default avatar')}
+                    onClick={() => void saveAvatar(null, 'Using Hatcher default image')}
                     disabled={avatarUploading}
                     className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-1 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--border-hover)] hover:text-[var(--accent)]"
                   >

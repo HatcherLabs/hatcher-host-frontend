@@ -1,5 +1,6 @@
 'use client';
 
+import { visiblePoll } from '@/lib/visible-poll';
 import { useEffect } from 'react';
 import { useRouter } from '@/i18n/routing';
 
@@ -8,8 +9,7 @@ export function ChangelogAutoRefresh() {
   const router = useRouter();
 
   useEffect(() => {
-    const id = setInterval(() => router.refresh(), 30_000);
-    return () => clearInterval(id);
+    return visiblePoll(() => router.refresh(), 30000);
   }, [router]);
 
   return null;

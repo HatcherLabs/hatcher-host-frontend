@@ -8,7 +8,6 @@ import { Link } from '@/i18n/routing';
 import { api, req } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { agentExampleHref, type AgentExampleId } from '@/lib/agent-examples';
-import { generateAgentAvatar } from '@/lib/avatar-generator';
 import { IRONCLAW_OAUTH_EXTENSION_IDS } from '@/components/agents/ironclawExtensions';
 import {
   DEFAULT_HOSTED_MODEL,
@@ -706,18 +705,6 @@ export function ChatToHatch({ example }: { example?: AgentExampleId }) {
             {draft && fwVisual && (
               <div className={styles.previewBody}>
                 <div className={styles.previewHero}>
-                  <div className={styles.avatarStage}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={generateAgentAvatar(
-                        slug || draft.name || 'draft-agent',
-                        draft.framework,
-                      )}
-                      alt=""
-                      className={styles.avatarImage}
-                    />
-                  </div>
-
                   <div className={styles.previewHeroMeta}>
                     <div className={styles.previewTopRow}>
                       <span

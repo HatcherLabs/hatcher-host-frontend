@@ -1,5 +1,6 @@
 'use client';
 
+import { visiblePoll } from '@/lib/visible-poll';
 import { alertAgentReply } from '@/lib/browser-alerts';
 import { mergeChatHistory } from '@/components/agents/tabs/ChatTab/chatHistoryPagination';
 
@@ -313,6 +314,8 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [contextLimited, setContextLimited] = useState(false);
+  const syncPage = useRef<{ token: string; messages: Array<{ id?: string; role: string; content: string; ts: number; metadata?: unknown }> } | null>(null);
+  const pollInFlight = useRef(false);
   const historyRequestRef = useRef(0);
   const olderRequestRef = useRef(false);
   const [chatSessions, setChatSessions] = useState<ChatSessionSummary[]>([]);
@@ -786,7 +789,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
 
   const loadChatHistory = useCallback(async (mode: 'initial' | 'poll' = 'poll') => {
     if (!id) return;
-    if (mode === 'poll' && (!historyLoadedRef.current || sendingRef.current || wsStreamingMsgRef.current || olderRequestRef.current)) return;
+    if (mode === 'poll' && (pollInFlight.current || !historyLoadedRef.current || sendingRef.current || wsStreamingMsgRef.current || olderRequestRef.current)) return;
 
     const requestedSessionId = activeChatSessionIdRef.current;
     const requestVersion = ++historyRequestRef.current;
@@ -796,11 +799,16 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
     }
 
     try {
-      const res = await api.getChatHistory(id, requestedSessionId ?? undefined);
+      const page = mode === 'poll' ? syncPage.current : null;
+      if (mode === 'poll') pollInFlight.current = true;
+      else syncPage.current = null;
+      const res = await api.getChatHistory(id, requestedSessionId ?? undefined, undefined, page?.token);
       if (activeChatSessionIdRef.current !== requestedSessionId || historyRequestRef.current !== requestVersion) return;
       if (mode === 'poll' && (sendingRef.current || wsStreamingMsgRef.current)) return;
       if (res.success) {
-        const loaded = normalizeHistoryMessages(Array.isArray(res.data.messages) ? res.data.messages : []);
+        const messages = res.data.delta && page ? page.messages.concat(res.data.messages) : res.data.messages;
+        syncPage.current = res.data.syncToken ? { token: res.data.syncToken, messages } : null;
+        const loaded = normalizeHistoryMessages(messages);
         const signature = historySignature(loaded);
         setContextLimited(res.data.context?.limited ?? false);
 
@@ -839,6 +847,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
         }
       }
     } finally {
+      if (mode === 'poll') pollInFlight.current = false;
       if (mode === 'initial' && activeChatSessionIdRef.current === requestedSessionId && historyRequestRef.current === requestVersion) {
         loadedChatSessionIdRef.current = activeChatSessionIdRef.current;
       historyLoadedRef.current = true;
@@ -879,14 +888,6 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
     void loadChatSessions();
     void loadChatHistory('initial');
   }, [loadChatHistory, loadChatSessions, activeChatSessionId, tab]);
-
-  useEffect(() => {
-    if (tab !== 'chat' || !id) return;
-    const timer = setInterval(() => {
-      void loadChatHistory('poll');
-    }, 10_000);
-    return () => clearInterval(timer);
-  }, [id, loadChatHistory, tab]);
 
   const startNewChatSession = useCallback(async (folderId?: string) => {
     if (!id) return;
@@ -1298,6 +1299,12 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
       setSending(false);
     },
   });
+  useEffect(() => {
+    if (tab !== 'chat' || !id) return;
+    if (wsChat.isConnected && !document.hidden) void loadChatHistory('poll');
+    return visiblePoll(() => loadChatHistory('poll'), wsChat.isConnected ? 30_000 : 10_000);
+  }, [id, loadChatHistory, tab, wsChat.isConnected]);
+
   const abortWsChat = wsChat.abort;
 
   const finishAbortedChat = useCallback(() => {

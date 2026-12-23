@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { LucideIcon } from 'lucide-react';
@@ -241,18 +240,7 @@ export function Nav() {
                       setUserMenuOpen((v) => !v);
                     }}
                   >
-                    {user.avatarUrl ? (
-                      <Image
-                        src={user.avatarUrl}
-                        alt=""
-                        width={20}
-                        height={20}
-                        className={styles.userAvatar}
-                        unoptimized
-                      />
-                    ) : (
-                      <span className={styles.userDot} aria-hidden />
-                    )}
+                    <span className={styles.userDot} aria-hidden />
                     <span className={styles.userName}>{user.username}</span>
                     <svg className={styles.caret} viewBox="0 0 8 8" aria-hidden>
                       <path d="M1 3l3 3 3-3" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -262,20 +250,9 @@ export function Nav() {
                     <div className={`${styles.dropdown} ${styles.userDropdown}`} role="menu">
                       <div className={styles.userMeta}>
                         <div className={styles.userMetaTop}>
-                          {user.avatarUrl ? (
-                            <Image
-                              src={user.avatarUrl}
-                              alt=""
-                              width={36}
-                              height={36}
-                              className={styles.userMetaAvatar}
-                              unoptimized
-                            />
-                          ) : (
-                            <span className={styles.userMetaInitial} aria-hidden>
-                              {user.username.charAt(0).toUpperCase()}
-                            </span>
-                          )}
+                          <span className={styles.userMetaInitial} aria-hidden>
+                            {user.username.charAt(0).toUpperCase()}
+                          </span>
                           <div className={styles.userMetaText}>
                             <span className={styles.userMetaName}>{user.username}</span>
                             <span className={styles.userMetaEmail}>{user.email}</span>

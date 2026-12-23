@@ -1,5 +1,6 @@
 'use client';
 
+import { visiblePoll } from '@/lib/visible-poll';
 import { invalidateApprovalBadge } from '@/lib/approval-badge';
 import { HermesApprovals, useHermesApprovals } from '@/components/agents/HermesApprovals';
 
@@ -436,8 +437,7 @@ export default function ActionApprovalsPage() {
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(true), 10_000);
-    return () => window.clearInterval(timer);
+    return visiblePoll(() => load(true), 10000);
   }, [load]);
 
   useEffect(() => {

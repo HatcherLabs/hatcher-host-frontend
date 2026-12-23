@@ -31,7 +31,6 @@ import type { Tab } from './AgentContext';
 import { STATUS_STYLES, useAgentContext } from './AgentContext';
 import type { Agent } from '@/lib/api';
 import { Link, usePathname } from '@/i18n/routing';
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { AgentStatusPill } from '@/components/ui/AgentStatusPill';
 import {
@@ -234,24 +233,13 @@ function AgentSwitcher({
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {item.avatarUrl ? (
-                  <Image
-                    src={item.avatarUrl}
-                    alt=""
-                    width={28}
-                    height={28}
-                    unoptimized
-                    className="h-7 w-7 flex-shrink-0 rounded-md border border-[var(--border-default)] object-cover"
-                  />
-                ) : (
-                  <span
-                    className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md border border-[var(--border-default)] bg-[var(--bg-base)]"
-                    style={{ color: FRAMEWORK_COLOR[item.framework] ?? 'var(--text-muted)' }}
-                    aria-hidden
-                  >
-                    <FrameworkIcon framework={item.framework} size={15} />
-                  </span>
-                )}
+                <span
+                  className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md border border-[var(--border-default)] bg-[var(--bg-base)]"
+                  style={{ color: FRAMEWORK_COLOR[item.framework] ?? 'var(--text-muted)' }}
+                  aria-hidden
+                >
+                  <FrameworkIcon framework={item.framework} size={15} />
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-semibold">
                     {item.name}
@@ -333,24 +321,13 @@ export const AgentSidebar = memo(function AgentSidebar({ agent, agents, agentsLo
         </Link>
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3 shadow-[var(--shadow-soft)]">
           <div className="flex items-center gap-3">
-            {agent.avatarUrl ? (
-              <Image
-                src={agent.avatarUrl}
-                alt={agent.name}
-                width={44}
-                height={44}
-                unoptimized
-                className="h-11 w-11 flex-shrink-0 rounded-xl border border-[var(--border-default)] object-cover"
-              />
-            ) : (
-              <span
-                className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]"
-                style={{ color: frameworkColor }}
-                aria-hidden
-              >
-                <FrameworkIcon framework={agent.framework} size={22} />
-              </span>
-            )}
+            <span
+              className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]"
+              style={{ color: frameworkColor }}
+              aria-hidden
+            >
+              <FrameworkIcon framework={agent.framework} size={22} />
+            </span>
             <div className="min-w-0 flex-1">
               <AgentSwitcher
                 agent={agent}
@@ -440,24 +417,13 @@ export const AgentSidebar = memo(function AgentSidebar({ agent, agents, agentsLo
           >
             <ChevronLeft size={16} />
           </Link>
-          {agent.avatarUrl ? (
-            <Image
-              src={agent.avatarUrl}
-              alt={agent.name}
-              width={20}
-              height={20}
-              unoptimized
-              className="h-6 w-6 flex-shrink-0 rounded-lg border border-[var(--border-default)] object-cover"
-            />
-          ) : (
-            <span
-              className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)]"
-              style={{ color: frameworkColor }}
-              aria-hidden
-            >
-              <FrameworkIcon framework={agent.framework} size={13} />
-            </span>
-          )}
+          <span
+            className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)]"
+            style={{ color: frameworkColor }}
+            aria-hidden
+          >
+            <FrameworkIcon framework={agent.framework} size={13} />
+          </span>
           <AgentSwitcher
             agent={agent}
             agents={agents}

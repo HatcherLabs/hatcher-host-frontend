@@ -339,7 +339,6 @@ export const api = {
   updateProfile: (data: {
     username?: string;
     email?: string;
-    avatarUrl?: string | null;
     currentPassword?: string;
     newPassword?: string;
   }) =>
@@ -1029,8 +1028,8 @@ export const api = {
     data: {
       name?: string;
       description?: string;
-      avatarUrl?: string | null;
       commitMessage?: string;
+      avatarUrl?: null; // Only the Metaplex metadata reset remains.
       isPublic?: boolean;
       config?: {
         personality?: string;
@@ -1753,118 +1752,6 @@ export const api = {
       }>;
       note: string;
     }>(`/agents/${id}/logs`),
-
-  /** Get the current Agent Room Eyes snapshot for a PIP, if the runtime has published one. */
-  getAgentEyesLive: (id: string, pipId = "pip-1") =>
-    req<{
-      status: "live" | "unavailable" | "stopped";
-      source: "container" | "none";
-      message: string | null;
-      state: null | {
-        status: "idle" | "starting" | "live" | "error" | "stopped";
-        mode: "browser" | "artifact" | "desktop" | "terminal" | "unknown";
-        action: string | null;
-        title: string | null;
-        url: string | null;
-        pipId: string;
-        publicSafe: boolean;
-        startedAt: number | null;
-        updatedAt: number;
-        frame: number | null;
-      };
-      screenshot: null | {
-        capturedAt: number;
-        dataUrl: string;
-        mimeType: "image/png" | "image/jpeg" | "image/webp";
-        path: string;
-        size: number;
-      };
-    }>(`/agents/${id}/eyes/live?pipId=${encodeURIComponent(pipId)}`),
-
-  /** Get a read-only Eyes snapshot for a public chat agent, if one has been published. */
-  getAgentPublicEyesLive: (id: string, pipId = "pip-1") =>
-    req<{
-      status: "live" | "unavailable" | "stopped";
-      source: "container" | "none";
-      message: string | null;
-      state: null | {
-        status: "idle" | "starting" | "live" | "error" | "stopped";
-        mode: "browser" | "artifact" | "desktop" | "terminal" | "unknown";
-        action: string | null;
-        title: string | null;
-        url: string | null;
-        pipId: string;
-        publicSafe: boolean;
-        startedAt: number | null;
-        updatedAt: number;
-        frame: number | null;
-      };
-      screenshot: null | {
-        capturedAt: number;
-        dataUrl: string;
-        mimeType: "image/png" | "image/jpeg" | "image/webp";
-        path: string;
-        size: number;
-      };
-    }>(
-      `/agents/${id}/public-chat/eyes/live?pipId=${encodeURIComponent(pipId)}`,
-    ),
-
-  /** Start an Agent Room Eyes browser capture loop inside the runtime container. */
-  startAgentEyesLive: (
-    id: string,
-    body?: {
-      url?: string;
-      pipId?: string;
-      intervalMs?: number;
-      durationMs?: number;
-    },
-  ) =>
-    req<{
-      status: "started";
-      source: "container";
-      pid: number | null;
-      pipId: string;
-      url: string;
-      message: string;
-    }>(`/agents/${id}/eyes/start`, {
-      method: "POST",
-      body: JSON.stringify(body ?? {}),
-    }),
-
-  /** Queue an owner-controlled action inside the live Eyes browser workspace. */
-  sendAgentEyesAction: (
-    id: string,
-    body:
-      | { type: "navigate"; url: string; pipId?: string }
-      | { type: "click"; x: number; y: number; pipId?: string }
-      | { type: "type"; text: string; pipId?: string }
-      | { type: "key"; key?: string; pipId?: string }
-      | { type: "scroll"; deltaX?: number; deltaY?: number; pipId?: string }
-      | { type: "stop"; pipId?: string },
-  ) =>
-    req<{
-      status: "queued";
-      source: "container";
-      actionId: string;
-      type: string;
-      pipId: string;
-      message: string;
-    }>(`/agents/${id}/eyes/action`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-
-  /** Stop the live Eyes visual workspace process inside the runtime container. */
-  stopAgentEyesLive: (id: string, body?: { pipId?: string }) =>
-    req<{
-      status: "stopped";
-      source: "container";
-      message: string;
-    }>(`/agents/${id}/eyes/stop`, {
-      method: "POST",
-      body: JSON.stringify(body ?? {}),
-    }),
 
   /** Get token price from Jupiter */
   getPrice: (token: "hatch" | "ansem" | "sol") =>
@@ -2631,13 +2518,14 @@ export const api = {
   getRuntimeHistory: (agentId: string, options: { sessionId?: string; cursor?: string; search?: string } = {}) =>
     req<import('@/lib/runtime-history').RuntimeHistoryPage>(`/agents/${agentId}/runtime/history?${new URLSearchParams(options)}`),
 
-  getChatHistory: (agentId: string, sessionId?: string, cursor?: string) =>
+  getChatHistory: (agentId: string, sessionId?: string, cursor?: string, sync?: string) =>
     req<{
       messages: Array<{ id?: string; role: string; content: string; ts: number; metadata?: unknown }>;
       nextCursor?: string | null;
+      syncToken?: string; delta?: boolean;
       context?: { totalMessages: number; includedMessages: number; shortenedMessages: number; limited: boolean };
     }>(`/agents/${agentId}/chat/history?${new URLSearchParams({
-      ...(sessionId ? { sessionId } : {}), ...(cursor ? { cursor } : {}),
+      ...(sessionId ? { sessionId } : {}), ...(cursor ? { cursor } : {}), ...(sync ? { sync } : {}),
     })}`),
 
   /** Save chat messages to history */

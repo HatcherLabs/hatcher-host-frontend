@@ -19,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import { useAgentContext } from "../../AgentContext";
-import { AgentEyesLiveCard } from "./AgentEyesLiveCard";
 import { groupChatSessionsByFolder } from "./chatFolders";
 
 interface AgentPresenceRailProps {
@@ -524,16 +523,6 @@ export function AgentPresenceRail({
         </div>
       </div>
 
-      {viewMode === "advanced" && !compact && (
-        <div className="shrink-0 border-t border-[var(--border-default)] px-3 py-3 md:px-4">
-          <AgentEyesLiveCard
-            agentId={agent.id}
-            agentName={agent.name}
-            framework={agent.framework}
-            status={agent.status}
-          />
-        </div>
-      )}
     </aside>
   );
 }

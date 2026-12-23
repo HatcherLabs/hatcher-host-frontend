@@ -1,5 +1,6 @@
 'use client';
 
+import { visiblePoll } from '@/lib/visible-poll';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -684,8 +685,7 @@ export default function MissionControlPage() {
   const hasActiveTasks = tasks.some((task) => task.status === 'queued' || task.status === 'running');
   useEffect(() => {
     if (!isAuthenticated || !hasActiveTasks) return;
-    const timer = window.setInterval(() => { void loadTasks(true); }, 8000);
-    return () => window.clearInterval(timer);
+    return visiblePoll(() => loadTasks(true), 8000);
   }, [hasActiveTasks, isAuthenticated, loadTasks]);
 
   const filteredTasks = useMemo(() => tasks.filter((task) => (

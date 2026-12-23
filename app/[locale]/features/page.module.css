@@ -616,142 +616,19 @@
   text-align: center;
 }
 
-.eyesPreview {
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background:
-    radial-gradient(
-      circle at 58% 22%,
-      rgba(72, 106, 121, 0.16),
-      transparent 28%
-    ),
-    radial-gradient(
-      circle at 22% 82%,
-      rgba(74, 119, 139, 0.1),
-      transparent 24%
-    ),
-    var(--bg-card);
-}
 
-.eyesScreen {
-  width: min(100%, 430px);
-  min-height: 326px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius);
-  padding: 16px;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--bg-card) 94%, var(--accent) 6%),
-      color-mix(in srgb, var(--bg-card) 86%, var(--bg-base) 14%)
-    ),
-    var(--bg-card);
-  box-shadow:
-    var(--shadow-soft),
-    0 0 34px rgba(72, 106, 121, 0.1);
-}
 
-.eyesScreenTop {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 10px;
-  align-items: center;
-  color: var(--text-secondary);
-  font-family: var(--font-inter), var(--font-body);
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
-}
 
-.eyesScreenTop > span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 16px rgba(74, 119, 139, 0.24);
-}
 
-.eyesScreenTop strong {
-  color: var(--text-primary);
-}
 
-.eyesScreenTop small {
-  color: #486a79;
-  font-size: 10px;
-}
 
-.eyesBrowserFrame {
-  margin-top: 16px;
-  overflow: hidden;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius);
-  background: var(--bg-card);
-}
 
-.eyesBrowserChrome {
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--border-line);
-  color: var(--text-muted);
-  font-family: var(--font-inter), var(--font-body);
-  font-size: 11px;
-}
 
-.eyesBrowserChrome span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(20, 24, 22, 0.18);
-}
 
-.eyesBrowserBody {
-  min-height: 178px;
-  display: grid;
-  grid-template-columns: 0.8fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 10px;
-  padding: 14px;
-  background:
-    linear-gradient(90deg, rgba(72, 106, 121, 0.08) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(72, 106, 121, 0.07) 1px, transparent 1px),
-    var(--bg-surface);
-  background-size: 26px 26px;
-}
 
-.eyesBrowserBody div {
-  min-height: 74px;
-  border: 1px solid rgba(72, 106, 121, 0.18);
-  border-radius: 7px;
-  background:
-    linear-gradient(135deg, rgba(74, 119, 139, 0.12), transparent 42%),
-    var(--bg-card);
-}
 
-.eyesBrowserBody div:first-child {
-  grid-row: span 2;
-}
 
-.eyesStatusRail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 14px;
-}
 
-.eyesStatusRail span {
-  border: 1px solid rgba(72, 106, 121, 0.2);
-  border-radius: var(--radius);
-  padding: 6px 8px;
-  color: var(--text-secondary);
-  font-family: var(--font-inter), var(--font-body);
-  font-size: 11px;
-  letter-spacing: 0;
-  text-transform: none;
-}
 
 .toolGrid {
   height: 100%;

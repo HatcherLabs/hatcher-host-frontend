@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { Bot, LogOut } from 'lucide-react';
@@ -48,20 +47,9 @@ export function Taskbar({ agent }: { agent: Agent }) {
     <div className={`flex flex-shrink-0 items-center gap-1.5 ${styles.taskbar}`}>
       {/* Agent identity */}
       <div className={`min-w-0 flex-shrink-0 ${styles.chip}`}>
-        {agent.avatarUrl ? (
-          <Image
-            src={agent.avatarUrl}
-            alt=""
-            width={20}
-            height={20}
-            unoptimized
-            className={styles.chipAvatar}
-          />
-        ) : (
-          <span className={styles.chipAvatarFallback} aria-hidden>
-            <Bot size={15} />
-          </span>
-        )}
+        <span className={styles.chipAvatarFallback} aria-hidden>
+          <Bot size={15} />
+        </span>
         <span className="max-w-40 truncate">{agent.name}</span>
       </div>
 
