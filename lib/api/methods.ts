@@ -3188,7 +3188,7 @@ export const api = {
       totalFiles: number;
     }>(`/agents/${agentId}/knowledge`),
 
-  uploadKnowledge: (
+  uploadKnowledge: async (
     agentId: string,
     filename: string,
     payload: KnowledgeUploadPayload,
@@ -3198,13 +3198,21 @@ export const api = {
         ? { filename, content: payload }
         : { filename, ...payload };
 
-    return req<{ written: boolean; filename: string; size: number }>(
+    const submit = (reviewDigest?: string) => req<{ written: boolean; filename: string; size: number }>(
       `/agents/${agentId}/knowledge`,
       {
         method: "POST",
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, reviewDigest }),
       },
     );
+    const result = await submit();
+    if (result.success || typeof window === 'undefined') return result;
+    const digest = /^KNOWLEDGE_REVIEW_([a-f0-9]{64})$/.exec(result.code ?? '')?.[1];
+    if (!digest) return result;
+    if (!window.confirm(`Upload "${filename}" to this agent?\n\n${result.error} Only continue if you reviewed the original file and trust its source.`)) {
+      return { success: false as const, error: 'Upload cancelled. The file was not added.' };
+    }
+    return submit(digest);
   },
 
   readKnowledge: (agentId: string, filename: string) =>

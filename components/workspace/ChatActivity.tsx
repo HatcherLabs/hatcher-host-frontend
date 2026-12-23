@@ -69,7 +69,7 @@ export function AgentActivity({agentId}:{agentId:string}){
  <strong>{agent.name}</strong><span>{agent.framework} · {agent.status}</span><span>{activeModelDisplay.name}</span>
  <button type="button" onClick={()=>setTab('overview')}>Full overview →</button>
  </div>}
- {counts && counts.actions>counts.hermes && <div className={styles.cards}><Actions inline scope={agentId}/></div>}
+ {counts && counts.actions>counts.hermes && <div className={styles.cards}><Actions inline scope={agentId} refreshSignal={counts}/></div>}
  </div>;
 }
 export function ChatActivity(){

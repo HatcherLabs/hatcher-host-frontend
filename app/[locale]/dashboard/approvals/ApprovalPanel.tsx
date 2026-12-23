@@ -376,7 +376,7 @@ function CommerceSettingsEditor({ settings, countries, saving, onChange, onCount
   );
 }
 
-export default function ApprovalPanel({scope='',inline=false,advanced=false}:{scope?:string;inline?:boolean;advanced?:boolean}) {
+export default function ApprovalPanel({scope='',inline=false,advanced=false,refreshSignal}:{refreshSignal?:object;scope?:string;inline?:boolean;advanced?:boolean}) {
   const [agentId,setAgentId]=useState(scope);
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -438,9 +438,14 @@ export default function ApprovalPanel({scope='',inline=false,advanced=false}:{sc
   }, [advanced, agentId, isAuthenticated, status]);
 
   useEffect(() => {
-    void load();
-    return visiblePoll(() => load(true), 10000);
-  }, [load]);
+    if (inline) return;
+    return visiblePoll(() => load(true), 30000, true);
+  }, [inline, load]);
+
+  // Inline cards follow the shared, visibility-aware inbox summary.
+  useEffect(() => {
+    if (inline) void load(true);
+  }, [inline, load, refreshSignal]);
 
   useEffect(() => {
     if (!advanced || !isAuthenticated) return;
