@@ -62,7 +62,7 @@ function mapProfile(profile: AuthProfileData): UserProfile {
     walletAddress: profile.walletAddress ?? null,
     isAdmin: profile.isAdmin ?? false,
     tier: profile.tier ?? 'free',
-    avatarUrl: profile.avatarUrl ?? null,
+    avatarUrl: null,
     agentCount: profile.agentCount ?? 0,
     createdAt: profile.createdAt,
     stakerBadge: profile.stakerBadge ?? false,

@@ -273,7 +273,7 @@ describe('Metaplex wallet panel helpers', () => {
     expect(getMetaplexAvatarPreview(READY_CONFIG)).toEqual({
       image: 'https://hatcher.host/hatcher-metaplex-avatar.png',
       label: 'Metaplex profile image',
-      helper: 'Uses the agent avatar when one is set; otherwise Hatcher uses the default agent avatar.',
+      helper: 'Uses the public Metaplex image or the Hatcher default.',
     });
   });
 
