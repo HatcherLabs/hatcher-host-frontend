@@ -11,35 +11,28 @@ describe('dashboard workspace navigation', () => {
   it('keeps the agent workspace surfaces in one ordered contract', () => {
     expect(DASHBOARD_WORKSPACE_ROUTES).toEqual([
       { key: 'agents', href: '/dashboard/agents' },
-      { key: 'missions', href: '/dashboard/missions' },
-      { key: 'approvals', href: '/dashboard/approvals' },
       { key: 'automations', href: '/dashboard/automations' },
-      { key: 'mesh', href: '/dashboard/mesh' },
     ]);
   });
 
   it('selects the correct workspace item for nested dashboard routes', () => {
     expect(isDashboardWorkspaceRouteActive('/dashboard', 'agents')).toBe(true);
     expect(isDashboardWorkspaceRouteActive('/dashboard/agent/agent-1', 'agents')).toBe(true);
-    expect(isDashboardWorkspaceRouteActive('/dashboard/missions', 'missions')).toBe(true);
-    expect(isDashboardWorkspaceRouteActive('/dashboard/approvals', 'approvals')).toBe(true);
     expect(isDashboardWorkspaceRouteActive('/dashboard/automations', 'automations')).toBe(true);
     expect(isDashboardWorkspaceRouteActive('/dashboard/automations/history', 'automations')).toBe(true);
-    expect(isDashboardWorkspaceRouteActive('/dashboard/mesh', 'mesh')).toBe(true);
     expect(isDashboardWorkspaceRouteActive('/dashboard/billing', 'agents')).toBe(false);
   });
 
-  it('surfaces missions, approvals, and automations in every live navigation path', () => {
+  it('keeps automations in navigation and moves tasks and requests to chat', () => {
     const files = [
       'components/marketing/v3/Nav.tsx',
       'components/marketing/v3/NavDrawer.tsx',
-      'components/ui/CommandPalette.tsx',
     ];
 
     for (const file of files) {
       const source = readFileSync(resolve(process.cwd(), file), 'utf8');
-      expect(source, file).toContain('/dashboard/missions');
-      expect(source, file).toContain('/dashboard/approvals');
+      expect(source, file).not.toContain('/dashboard/missions');
+      expect(source, file).not.toContain('/dashboard/approvals');
       expect(source, file).toContain('/dashboard/automations');
     }
   });

@@ -11,8 +11,7 @@ export type WorkspaceSection =
   | "settings"
   | "discover"
   | "website"
-  | "help"
-  | "mesh";
+  | "help";
 
 export function isWorkspacePath(pathname: string): boolean {
   const path = stripLocaleForChrome(pathname);
@@ -31,7 +30,6 @@ export function workspaceSection(
     return mode === "canvas" || mode === "studio" ? "canvas" : "chats";
   if (/^\/(?:explore|traders|agent)(?:\/|$)/.test(path)) return "discover";
   if (/^\/(?:help|support)(?:\/|$)/.test(path)) return "help";
-  if (path === "/dashboard/mesh") return "mesh";
   if (path.includes("/missions") || path.includes("/automations")) return "missions";
   if (path.includes("/approvals")) return "approvals";
   if (path.includes("/analytics")) return "analytics";

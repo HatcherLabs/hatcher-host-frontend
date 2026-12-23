@@ -19,8 +19,6 @@ import type {
   CreateMissionTaskBody,
   MissionTask,
   MissionTasksResponse,
-  NeuralMeshOverview,
-  NeuralMeshPreview,
   AgentCommCallBody,
   AgentCommCallResponse,
   AgentCommDiscoverResponse,
@@ -514,8 +512,14 @@ export const api = {
   getMyAgents: () => req<Agent[]>("/agents"),
 
   /** List account-wide one-shot tasks for Mission Control. */
+  getInboxSummary: (agentId?: string) =>
+    req<{pending:number;actions:number;decisions:number;archived:number;active:number;hermes:number}>(
+      "/agents/inbox/summary" + (agentId ? "?agentId="+encodeURIComponent(agentId) : "")
+    ),
+
   getMissionTasks: (
     params: {
+      view?: "current"|"older"|"decisions"|"active";
       status?: string;
       agentId?: string;
       limit?: number;
@@ -523,11 +527,12 @@ export const api = {
     } = {},
   ) => {
     const qs = new URLSearchParams();
-    if (params.status) qs.set("status", params.status);
-    if (params.agentId) qs.set("agentId", params.agentId);
-    if (params.limit) qs.set("limit", String(params.limit));
-    if (params.cursor) qs.set("cursor", params.cursor);
-    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    if (params.view) qs.set("view",params.view);
+    if (params.status) qs.set("status",params.status);
+    if (params.agentId) qs.set("agentId",params.agentId);
+    if (params.limit) qs.set("limit",String(params.limit));
+    if (params.cursor) qs.set("cursor",params.cursor);
+    const suffix = qs.size ? "?"+qs.toString() : "";
     return req<MissionTasksResponse>(`/agents/tasks${suffix}`);
   },
 
@@ -563,25 +568,6 @@ export const api = {
       { method: "POST" },
     ),
 
-  /** Public product preview; contains no tenant telemetry. */
-  getNeuralMeshPreview: () => req<NeuralMeshPreview>("/mesh/preview"),
-
-  /** Owner-scoped Neural Mesh telemetry and routing decisions. */
-  getNeuralMeshOverview: () => req<NeuralMeshOverview>("/mesh/overview"),
-
-  setNeuralMeshConfig: (config: {
-    enabled: boolean;
-    mode: "shadow" | "live";
-    canaryPercent: number;
-    acknowledgedLiveRouting?: boolean;
-  }) =>
-    req<{ enabled: boolean; mode: string; canaryPercent: number }>(
-      "/mesh/config",
-      {
-        method: "PUT",
-        body: JSON.stringify(config),
-      },
-    ),
 
   /** Resume always creates a new attempt; it never mutates the previous run. */
   resumeMissionTask: (agentId: string, taskId: string) =>

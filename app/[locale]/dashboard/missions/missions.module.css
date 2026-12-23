@@ -734,3 +734,11 @@
   .progressIndeterminate { animation: none; }
   .progressIndeterminate { width: 35%; }
 }
+.compact{font-size:13px;overflow-wrap:anywhere}
+.compact .detail{margin-top:10px;min-width:0}
+.compact .detailHeader,.compact .actions{flex-wrap:wrap}
+.inboxRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:none;text-align:left;color:inherit;cursor:pointer;padding:14px 8px;border:0;border-bottom:1px solid #8884;width:100%}
+.inboxRow:hover{background:#8881}
+.inboxRow strong{flex:1;min-width:100px}
+.inboxRow small{width:100%;color:var(--text-muted)}
+.compact .facts,.compact .evidenceMetrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}

@@ -43,20 +43,6 @@ export const HATCHER_TUTORIALS: readonly HatcherTutorial[] = [
     featureLabel: 'Open My Agents',
   },
   {
-    slug: 'neural-mesh',
-    uploadDate: '2026-09-05T12:53:42+03:00',
-    title: 'Neural Mesh',
-    topic: 'Orchestration',
-    duration: '2:53',
-    durationIso: 'PT2M53S',
-    description:
-      'See agents discover available peers and route a live task across the Neural Mesh with visible results.',
-    videoSrc: '/tutorials/neural-mesh.mp4',
-    posterSrc: '/tutorials/neural-mesh.jpg',
-    featureHref: '/dashboard/mesh',
-    featureLabel: 'Open Neural Mesh',
-  },
-  {
     slug: 'chat-files-attachments',
     uploadDate: '2026-09-05T12:53:42+03:00',
     title: 'Chat files & attachments',

@@ -6,7 +6,7 @@ import { HATCHER_TUTORIALS } from '@/lib/tutorials';
 
 describe('tutorial library', () => {
   it('publishes every tutorial with a local video and poster', () => {
-    expect(HATCHER_TUTORIALS).toHaveLength(10);
+    expect(HATCHER_TUTORIALS).toHaveLength(9);
 
     for (const tutorial of HATCHER_TUTORIALS) {
       expect(TUTORIAL_GUIDES[tutorial.slug].steps.length).toBeGreaterThanOrEqual(3);

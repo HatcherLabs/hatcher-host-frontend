@@ -49,7 +49,6 @@ export function AgentWorkspaceTabs() {
     <WorkspacePortal><nav className={styles.agentNavigation} aria-label={u("agentNavigation")} data-tour="agent-nav">
       {primary.map(renderTab)}
       <details className={styles.group} open={more.some(item => item.id === tab)}><summary>{u("advanced")}<ChevronDown size={15}/></summary>{more.map(renderTab)}<Link className={styles.row} href={agentDesktopHref(agent.id)} onClick={() => workspace?.closeSidebar()}><AppWindow size={18}/><span>{u("desktop")}</span></Link></details>
-      <div className={styles.contextExtras}><Link className={styles.row} href={`/dashboard/missions?agent=${encodeURIComponent(agent.id)}`} onClick={() => workspace?.closeSidebar()}><ListChecks size={18}/><span>{w("missions")}</span></Link><Link className={styles.row} href={`/dashboard/approvals?agent=${encodeURIComponent(agent.id)}`} onClick={() => workspace?.closeSidebar()}><ShieldCheck size={18}/><span>{w("approvals")}</span></Link></div>
     </nav></WorkspacePortal>
     <WorkspacePortal region="settings">
       <button type="button" className={`${styles.row} ${styles.agentModelRow}`} aria-current={modelSettingsActive ? "page" : undefined}

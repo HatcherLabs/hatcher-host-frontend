@@ -20,7 +20,6 @@ import {
   GitBranch,
   HelpCircle,
   LayoutDashboard,
-  ListChecks,
   MessageSquare,
   LogOut,
   Newspaper,
@@ -56,14 +55,11 @@ export function Nav() {
   const tNav = useTranslations('nav');
   const tGroups = useTranslations('nav.groups');
   const tMenu = useTranslations('nav.userMenu');
-  const tMission = useTranslations('missionControl');
 
   const WORKSPACE_MENU = useMemo(() => ([
     { key: 'dashboard', label: tNav('dashboard'), sub: tMenu('sub_dashboard'), href: '/dashboard', Icon: LayoutDashboard },
-    { key: 'missions', label: tMission('title'), sub: tMenu('sub_missionControl'), href: '/dashboard/missions', Icon: ListChecks },
-    { key: 'approvals', label: 'Action approvals', sub: 'Review effectful agent actions', href: '/dashboard/approvals', Icon: ShieldCheck },
     { key: 'automations', label: 'Automation Center', sub: 'Run recurring and event-triggered work', href: '/dashboard/automations', Icon: CalendarClock },
-  ] satisfies ReadonlyArray<{ key: string; label: string; sub: string; href: string; Icon: LucideIcon }>), [tMenu, tMission, tNav]);
+  ] satisfies ReadonlyArray<{ key: string; label: string; sub: string; href: string; Icon: LucideIcon }>), [tMenu, tNav]);
 
   const USER_MENU = useMemo(() => ([
     ...WORKSPACE_MENU,

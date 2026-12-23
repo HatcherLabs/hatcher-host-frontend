@@ -1,12 +1,12 @@
 "use client";
 
-import { watchApprovalBadge } from "@/lib/approval-badge";
+import { ChatActivity } from "./ChatActivity";
 import { FoundersOffer } from "@/components/billing/FoundersOffer";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
-import { Archive, ArrowLeft, BarChart3, Bot, ChevronDown, ChevronRight, CreditCard, Globe, HelpCircle, ListChecks, LogIn, LogOut, Menu, MessageSquare, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, Send, Settings, ShieldCheck, WandSparkles, X, type LucideIcon } from "lucide-react";
+import { Archive, ArrowLeft, BarChart3, Bot, ChevronDown, ChevronRight, CreditCard, Globe, HelpCircle, ListChecks, LogIn, LogOut, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Search, Send, Settings, WandSparkles, X, type LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from "@/lib/mobile-app-links";
 import { loginHrefForReturn } from "@/lib/safe-redirect";
@@ -28,10 +28,10 @@ const NAV: { key: WorkspaceSection; href: string; Icon: LucideIcon }[] = [
   { key: "chats", href: "/", Icon: MessageSquare },
   { key: "agents", href: "/dashboard/agents", Icon: Bot },
   { key: "canvas", href: "/?mode=canvas", Icon: WandSparkles },
-  { key: "missions", href: "/dashboard/missions", Icon: ListChecks },
+  { key: "missions", href: "/dashboard/automations", Icon: ListChecks },
   { key: "website", href: "/platform", Icon: Globe },
 ];
-const AGENT_SECTIONS = new Set<WorkspaceSection>(["agents", "analytics", "mesh"]);
+const AGENT_SECTIONS = new Set<WorkspaceSection>(["agents", "analytics"]);
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -64,7 +64,6 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const backHref = visits.length > 1 ? visits[visits.length - 2] : agentId ? "/dashboard/agents" : section === "plans" ? "/platform" : "/";
   const label = (key: WorkspaceSection) => t.has(key) ? t(key) : u(key);
   const destination = (href: string) => !isAuthenticated && (href.startsWith("/dashboard") || href === "/create") ? loginHrefForReturn(href) : href;
-  const [pendingApprovals, setPendingApprovals] = useState<number | null>(null);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [agentsLoading, setAgentsLoading] = useState(true);
   const [agentsError, setAgentsError] = useState<string | null>(null);
@@ -143,14 +142,6 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     const counter = requestRef;
     return () => { counter.current++; window.removeEventListener("focus", refresh); };
   }, [refreshAgents]);
-  useEffect(() => {
-    setPendingApprovals(null);
-    if (!isAuthenticated) return;
-    return watchApprovalBadge(async () => {
-      const response = await api.getPendingMcpCount();
-      return response.success ? response.data.pending : null;
-    }, setPendingApprovals);
-  }, [isAuthenticated, user?.id]);
   useEffect(() => { setSearch(""); setBrowsingAgents(false); closeSidebar(); mainRef.current?.scrollTo({ top: 0 }); }, [pathname, section, closeSidebar]);
 
   useEffect(() => {
@@ -190,7 +181,6 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const railActive = (key: WorkspaceSection) => key === sidebarSection || (key === "agents" && AGENT_SECTIONS.has(sidebarSection)) || (key === "missions" && sidebarSection === "approvals");
   const contextLinks: Partial<Record<WorkspaceSection, { label: string; href: string; Icon?: LucideIcon }[]>> = {
     canvas: [{ label: t("canvasImages"), href: "/?mode=canvas&kind=image" }, { label: t("canvasVideo"), href: "/?mode=canvas&kind=video" }, { label: t("canvasAudio"), href: "/?mode=canvas&kind=audio" }, { label: t("canvasLibrary"), href: "/?mode=canvas&view=library" }],
-    missions: [{ label: t("allMissions"), href: "/dashboard/missions", Icon: ListChecks }, { label: t("approvals"), href: "/dashboard/approvals", Icon: ShieldCheck }, { label: u("automations"), href: "/dashboard/automations" }],
     plans: [{ label: t("comparePlans"), href: "/pricing" }, ...(isAuthenticated ? [{ label: t("subscription"), href: "/dashboard/billing#subscription" }, { label: "AI Credits", href: "/dashboard/billing#ai-credits" }, { label: t("addons"), href: "/dashboard/billing#addons" }, { label: t("payments"), href: "/dashboard/billing#payments" }] : [])],
     settings: [{ label: backups("title"), href: "/dashboard/backups", Icon: Archive }, { label: t("account"), href: "/dashboard/settings" }, { label: t("apiKeys"), href: "/dashboard/settings/api-keys" }, ...(user?.isAdmin ? [{ label: "Admin", href: "/admin" }] : [])],
     discover: [],
@@ -219,8 +209,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         <nav className={styles.rail} aria-label={t("navigation")} data-dashboard-workspace-nav>
           <Link href="/" className={styles.brand} aria-label="Hatcher" onClick={navigateFromSidebar}>H<span>.</span></Link>
           <div className={styles.railMain}>{NAV.map(({ key, href, Icon }) => key === "agents" ? <button key={key} type="button" className={styles.railLink} aria-pressed={railActive(key)} aria-controls="workspace-sidebar" onClick={showAgents} title={label(key)}><Icon size={21} strokeWidth={1.65}/><span>{label(key)}</span></button> : <Link key={key} href={destination(href)} className={styles.railLink} aria-current={railActive(key) ? "page" : undefined} onClick={() => { setBrowsingAgents(false); if (isMobile) closeSidebar(); else setCollapsed(false); }} title={label(key)}>
-            <Icon size={21} strokeWidth={1.65} /><span>{key === "missions" ? u("railTasks") : label(key)}</span>
-            {key === "missions" && !!pendingApprovals && <i className={styles.navBadge}>{pendingApprovals > 99 ? "99+" : pendingApprovals}</i>}
+            <Icon size={21} strokeWidth={1.65} /><span>{key === "missions" ? u("automations") : label(key)}</span>
           </Link>)}</div>
           <div className={styles.railBottom}>{[{ key: "plans" as const, href: isAuthenticated ? "/dashboard/billing" : "/pricing", Icon: CreditCard }, { key: "settings" as const, href: "/dashboard/settings", Icon: Settings }, { key: "help" as const, href: "/help", Icon: HelpCircle }].map(({key,href,Icon}) => <Link key={key} href={destination(href)} className={styles.railLink} aria-current={sidebarSection === key ? "page" : undefined} onClick={navigateFromSidebar} title={label(key)}><Icon size={20} strokeWidth={1.65} /><span>{key === "plans" ? u("railPlans") : key === "help" ? u("railHelp") : label(key)}</span></Link>)}</div>
         </nav>
@@ -246,7 +235,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               {agentsError && <div role="alert" className={styles.empty}>{t("loadError")}<button onClick={() => void refreshAgents()}>{t("retry")}</button></div>}
               {!agentsLoading && !agentsError && !filteredAgents.length && <p className={styles.empty}>{t(search ? "noResults" : "noAgents")}</p>}
               {filteredAgents.map(a => <Link key={a.id} href={`/dashboard/agent/${encodeURIComponent(a.id)}?tab=chat`} className={styles.agentRow} onClick={navigateFromSidebar}><span className={styles.agentGlyph}><Bot size={18} /></span><span className={styles.rowBody}><strong>{a.name}</strong><small><i className={styles.statusDot} data-status={a.status} />{status.has(a.status) ? status(a.status) : a.status}</small></span></Link>)}
-              <details className={styles.group} open><summary>{u("workspaceTools")}<ChevronDown size={15} /></summary>{contextLink({label:u("manageAgents"),href:"/dashboard/agents",Icon:Bot})}{contextLink({label:backups("title"),href:"/dashboard/backups",Icon:Archive})}{contextLink({label:t("missions"),href:"/dashboard/missions",Icon:ListChecks})}{contextLink({label:t("approvals"),href:"/dashboard/approvals",Icon:ShieldCheck})}{contextLink({label:t("analytics"),href:"/dashboard/analytics",Icon:BarChart3})}{contextLink({label:u("mesh"),href:"/dashboard/mesh",Icon:Network})}</details>
+              <details className={styles.group} open><summary>{u("workspaceTools")}<ChevronDown size={15} /></summary>{contextLink({label:u("manageAgents"),href:"/dashboard/agents",Icon:Bot})}{contextLink({label:backups("title"),href:"/dashboard/backups",Icon:Archive})}{contextLink({label:t("analytics"),href:"/dashboard/analytics",Icon:BarChart3})}</details>
             </>}
             {!contextual && (contextLinks[sidebarSection === "approvals" ? "missions" : sidebarSection] ?? []).map(contextLink)}
             {sidebarSection === "website" && <>
@@ -282,6 +271,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           <div className={styles.headerRight}>
             {pathname === "/" && section === "chats" && <FoundersOffer />}
             <div ref={setActionsTarget} className={styles.actionsTarget}/>
+            {isAuthenticated && <ChatActivity key={user?.id}/> }
             {!agentId && isAuthenticated && <NotificationCenter/>}
             {!isAuthenticated && section !== "chats" && <Link href={loginHrefForReturn(pathname)} className={styles.signIn}>{entry("signIn")}</Link>}
           </div>

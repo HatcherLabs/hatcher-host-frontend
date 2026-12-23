@@ -23,7 +23,6 @@ describe('roadmap content', () => {
   it('surfaces the latest releases', () => {
     expect(latestReleases.map((release) => release.id)).toEqual([
       'automation-center',
-      'neural-mesh',
       'embeddable-agents',
     ]);
   });
@@ -65,7 +64,7 @@ describe('roadmap content', () => {
     expect(roadmapCopy).not.toContain('EquiFold');
     expect(roadmapCopy).toContain('Inference');
     expect(roadmapCopy).not.toContain('BOT Chain');
-    expect(roadmapCopy).toContain('Neural Mesh');
+    expect(roadmapCopy).not.toContain('Neural Mesh');
   });
 
   it('keeps only Hatcher utility visible', () => {

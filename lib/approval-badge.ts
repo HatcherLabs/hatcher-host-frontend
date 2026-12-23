@@ -9,7 +9,7 @@ export function invalidateApprovalBadge() {
   } catch { /* BroadcastChannel is optional. */ }
 }
 
-export function watchApprovalBadge(read: () => Promise<number | null>, update: (value: number) => void) {
+export function watchApprovalBadge<T>(read: () => Promise<T | null>, update: (value: T) => void, delay = 60_000) {
   let disposed = false;
   let loading = false;
   let dirty = false;
@@ -37,7 +37,7 @@ export function watchApprovalBadge(read: () => Promise<number | null>, update: (
     channel.onmessage = invalidate;
   } catch { /* Same-tab updates still work. */ }
   wake();
-  const timer = window.setInterval(wake, 60_000);
+  const timer = window.setInterval(wake, delay);
   document.addEventListener('visibilitychange', wake);
   window.addEventListener('focus', wake);
   window.addEventListener(changed, invalidate);

@@ -11,10 +11,7 @@ describe('agent workspace discovery', () => {
   it('keeps the all-agents dashboard as the primary workspace route', () => {
     expect(DASHBOARD_WORKSPACE_ROUTES).toEqual([
       { key: 'agents', href: '/dashboard/agents' },
-      { key: 'missions', href: '/dashboard/missions' },
-      { key: 'approvals', href: '/dashboard/approvals' },
       { key: 'automations', href: '/dashboard/automations' },
-      { key: 'mesh', href: '/dashboard/mesh' },
     ]);
 
     const source = readFileSync(
@@ -66,13 +63,12 @@ describe('agent workspace discovery', () => {
       resolve(process.cwd(), 'app/[locale]/dashboard/missions/page.tsx'),
       'utf8',
     );
-    expect(missionsPage).toContain('requestedOwnedAgentId');
-    expect(missionsPage).toContain("get('create') === '1'");
-    expect(missionsPage).toContain("params.delete('create')");
-    expect(missionsPage).toContain("params.set('task', task.id)");
-    expect(missionsPage).toContain("updateAgentFilter('all')");
-    expect(missionsPage).toContain("...(scopedAgentId !== 'all' ? { agentId: scopedAgentId } : {})");
-    expect(missionsPage).toContain('void loadTasks(false, nextAgentId)');
+    expect(missionsPage).toContain("['agent','task','create','handoff']");
+    expect(missionsPage).toContain("tab=chat");
+    expect(missionsPage).toContain("inbox:'tasks'");
+    const chat=readFileSync(resolve(process.cwd(),'components/workspace/ChatActivity.tsx'),'utf8');
+    expect(chat).toContain('api.getInboxSummary(scope)');
+    expect(chat).toContain("initialTask={q.get('task')||undefined}");
   });
 
   it('uses server summary totals in the agent Mission Control card', () => {

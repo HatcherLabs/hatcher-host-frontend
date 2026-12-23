@@ -1,5 +1,6 @@
 'use client';
 
+import { AgentActivity } from '@/components/workspace/ChatActivity';
 import { HermesApprovals, useHermesApprovals } from '@/components/agents/HermesApprovals';
 
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
@@ -586,6 +587,7 @@ export function ChatTab({ compact = false }: { compact?: boolean }) {
             }}
           />
 
+          <AgentActivity key={agent.id} agentId={agent.id} />
           <HermesApprovals {...approvals} />
           <ChatErrorBar
             chatError={chatError}

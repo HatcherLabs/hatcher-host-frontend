@@ -55,13 +55,6 @@ export const latestReleases = [
       'One account-wide surface for recurring schedules and authenticated webhook triggers.',
   },
   {
-    id: 'neural-mesh',
-    icon: 'route',
-    title: 'Neural Mesh routing',
-    description:
-      'Measured shadow and guarded live routing across eligible agents in Mission Control.',
-  },
-  {
     id: 'embeddable-agents',
     icon: 'verified',
     title: 'Embeddable agents',

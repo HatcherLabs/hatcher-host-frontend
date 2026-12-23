@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 const pageMetadata: Metadata = {
   title: 'Hatcher Tutorials — Learn to build and operate AI agents',
   description:
-    'Step-by-step Hatcher video tutorials for creating agents, using Neural Mesh, Mission Control, Routines, Skills, files, Agent Mail, GitHub workflows, and image generation.',
+    'Step-by-step Hatcher video tutorials for creating agents, managing tasks in chat, Routines, Skills, files, Agent Mail, GitHub workflows, and image generation.',
   openGraph: {
     title: 'Hatcher Tutorials',
     description:

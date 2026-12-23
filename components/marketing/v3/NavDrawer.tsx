@@ -17,11 +17,9 @@ import {
   LayoutDashboard,
   CalendarClock,
   Cpu,
-  ListChecks,
   MessageSquare,
   Newspaper,
   Plus,
-  ShieldCheck,
   Sparkles,
   TerminalSquare,
 } from 'lucide-react';
@@ -81,7 +79,6 @@ export function NavDrawer({ open, onClose }: Props) {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const tNav = useTranslations('nav');
   const tGroups = useTranslations('nav.groups');
-  const tMission = useTranslations('missionControl');
   const tMenu = useTranslations('nav.userMenu');
   useEffect(() => {
     if (!open) return;
@@ -162,22 +159,10 @@ export function NavDrawer({ open, onClose }: Props) {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/dashboard/missions" className={styles.item} onClick={onClose}>
-                      <span className={styles.glyph}><ListChecks size={17} strokeWidth={1.8} aria-hidden /></span>
-                      <span>
-                        <span className={styles.itemLabel}>{tMission('title')}</span>
-                        <span className={styles.itemSub}>{tMenu('sub_missionControl')}</span>
-                      </span>
-                    </Link>
+
                   </li>
                   <li>
-                    <Link href="/dashboard/approvals" className={styles.item} onClick={onClose}>
-                      <span className={styles.glyph}><ShieldCheck size={17} strokeWidth={1.8} aria-hidden /></span>
-                      <span>
-                        <span className={styles.itemLabel}>Action approvals</span>
-                        <span className={styles.itemSub}>Review effectful agent actions</span>
-                      </span>
-                    </Link>
+
                   </li>
                   <li>
                     <Link href="/dashboard/automations" className={styles.item} onClick={onClose}>

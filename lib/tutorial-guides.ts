@@ -50,28 +50,6 @@ export const TUTORIAL_GUIDES: Record<string, TutorialGuide> = {
     ],
     "note": "A model change does not install skills or grant permissions. With BYOK, provider charges and Hatcher plan entitlements remain separate."
   },
-  "neural-mesh": {
-    "before": "Have agents available for the workflow and decide which responsibility each agent should handle.",
-    "steps": [
-      [
-        "Inspect available peers",
-        "Open Neural Mesh and review which agents are available. Choose peers based on their capabilities and the work they are allowed to do."
-      ],
-      [
-        "Define the handoff",
-        "Describe the task, the expected output, and any relevant constraints so that a receiving agent has enough context."
-      ],
-      [
-        "Run a bounded task",
-        "Start with a small request and follow the routing shown in the interface. Check the response from each participating agent."
-      ],
-      [
-        "Verify the outcome",
-        "Inspect the returned result before relying on it or extending the workflow. A routed request is not proof that the underlying task succeeded."
-      ]
-    ],
-    "note": "Only share the context needed for a handoff. Agent availability and installed tools can affect which tasks a peer can complete."
-  },
   "chat-files-attachments": {
     "before": "Prepare the document or image you want the agent to work with, and remove information that is not needed for the task.",
     "steps": [
