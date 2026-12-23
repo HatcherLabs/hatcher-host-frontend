@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCsp, isAgentDesktopRoute } from '../lib/csp';
-import {
-  QWERTI_WIDGET_ORIGIN,
-  QWERTI_WIDGET_SCRIPT_CSP_HASH,
-} from '../lib/qwerti-widget';
 
 function getDirective(csp: string, name: string): string {
   return csp
@@ -44,23 +40,12 @@ describe('CSP', () => {
     expect(getDirective(csp, 'style-src-elem')).not.toContain("'nonce-testnonce'");
   });
 
-  it('allows only the integrity-pinned Qwerti core on the landing route', () => {
+  it('requires nonced style elements and excludes the retired widget', () => {
     vi.stubEnv('NODE_ENV', 'production');
-    const landingCsp = buildCsp('testnonce', false, true);
-    const otherRouteCsp = buildCsp('testnonce', false);
-
-    expect(getDirective(landingCsp, 'script-src')).not.toContain('blob:');
-    expect(getDirective(landingCsp, 'script-src')).toContain(QWERTI_WIDGET_SCRIPT_CSP_HASH);
-    expect(getDirective(landingCsp, 'script-src')).not.toContain(QWERTI_WIDGET_ORIGIN);
-    expect(getDirective(landingCsp, 'connect-src')).not.toContain(QWERTI_WIDGET_ORIGIN);
-    expect(getDirective(landingCsp, 'connect-src')).toContain('https://api.qwerti.ai');
-    expect(getDirective(landingCsp, 'font-src')).toContain(QWERTI_WIDGET_ORIGIN);
-    expect(getDirective(landingCsp, 'style-src-elem')).toContain("'unsafe-inline'");
-
-    expect(otherRouteCsp).not.toContain(QWERTI_WIDGET_SCRIPT_CSP_HASH);
-    expect(otherRouteCsp).not.toContain(QWERTI_WIDGET_ORIGIN);
-    expect(otherRouteCsp).not.toContain('api.qwerti.ai');
-    expect(getDirective(otherRouteCsp, 'style-src-elem')).not.toContain("'unsafe-inline'");
+    const csp = buildCsp('testnonce', false);
+    expect(csp).not.toContain('qwerti.ai');
+    expect(getDirective(csp, 'style-src-elem')).toContain("'nonce-testnonce'");
+    expect(getDirective(csp, 'style-src-elem')).not.toContain("'unsafe-inline'");
   });
 
   it('does not allow removed Google advertising runtimes', () => {
@@ -106,7 +91,7 @@ describe('CSP', () => {
 
   it('relaxes frame-src to any https origin on the agent desktop route only', () => {
     vi.stubEnv('NODE_ENV', 'production');
-    const desktopCsp = buildCsp('testnonce', false, false, true);
+    const desktopCsp = buildCsp('testnonce', false, true);
 
     // Token-level check: `https:` must be a standalone source, not a
     // substring of the allowlisted https://... origins.
@@ -128,7 +113,7 @@ describe('CSP', () => {
 
   it('changes nothing but frame-src for the desktop route', () => {
     vi.stubEnv('NODE_ENV', 'production');
-    const desktopCsp = buildCsp('testnonce', false, false, true);
+    const desktopCsp = buildCsp('testnonce', false, true);
     const normalCsp = buildCsp('testnonce', false);
 
     const stripFrameSrc = (csp: string) =>
@@ -150,18 +135,16 @@ describe('CSP', () => {
     // (clickjacking exposure) both fail loudly.
     vi.stubEnv('NODE_ENV', 'production');
     const normalCsp = buildCsp('testnonce', false);
-    const landingCsp = buildCsp('testnonce', false, true);
-    const desktopCsp = buildCsp('testnonce', false, false, true);
+    const desktopCsp = buildCsp('testnonce', false, true);
     const embedCsp = buildCsp('testnonce', true);
 
     expect(getDirective(normalCsp, 'frame-ancestors')).toBe("frame-ancestors 'self'");
-    expect(getDirective(landingCsp, 'frame-ancestors')).toBe("frame-ancestors 'self'");
     expect(getDirective(desktopCsp, 'frame-ancestors')).toBe("frame-ancestors 'self'");
     // /embed/* is the one deliberate exception: third-party embeddable.
     expect(getDirective(embedCsp, 'frame-ancestors')).toBe('frame-ancestors *');
     // 'none' must be gone in every variant — it would blank the desktop's
     // same-origin Settings/Preview iframes.
-    for (const csp of [normalCsp, landingCsp, desktopCsp, embedCsp]) {
+    for (const csp of [normalCsp, desktopCsp, embedCsp]) {
       expect(getDirective(csp, 'frame-ancestors')).not.toContain("'none'");
     }
   });

@@ -205,9 +205,8 @@ export default function SettingsPage() {
   const workspace = useWorkspace();
   const [activeTab, setActiveTab] = useState<TabId>('profile');
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('tab') === 'security') {
-      setActiveTab('security');
-    }
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'security' || tab === 'notifications') setActiveTab(tab);
   }, []);
 
   // ── Profile state ─────────────────────────────────────────
@@ -239,6 +238,37 @@ export default function SettingsPage() {
   const [revokingKeyId, setRevokingKeyId] = useState<string | null>(null);
   const [editingKeyId, setEditingKeyId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState('');
+
+  const [digest, setDigest] = useState<boolean | null>(null);
+  const [savingDigest, setSavingDigest] = useState(false);
+  const [digestError, setDigestError] = useState(false);
+  const [retryDigest, setRetryDigest] = useState(0);
+  useEffect(() => {
+    if (!isAuthenticated || activeTab !== 'notifications') return;
+    let current = true;
+    setDigest(null);
+    setDigestError(false);
+    api.getNotificationPreferences().then(res => {
+      if (!current) return;
+      if (res.success) setDigest(res.data.weeklyDigest);
+      else setDigestError(true);
+    }).catch(() => { if (current) setDigestError(true); });
+    return () => { current = false; };
+  }, [activeTab, isAuthenticated, user?.id, retryDigest]);
+
+  async function changeDigest(enabled: boolean) {
+    if (savingDigest || digest === null) return;
+    setSavingDigest(true);
+    try {
+      const res = await api.updateWeeklyDigest(enabled);
+      if (!res.success) throw new Error();
+      setDigest(res.data.weeklyDigest);
+    } catch {
+      toast('error', 'Could not save your weekly email preference');
+    } finally {
+      setSavingDigest(false);
+    }
+  }
 
   // ── Notification prefs (localStorage) ────────────────────
   const [notifPush, setNotifPush] = useState(true);
@@ -942,6 +972,17 @@ export default function SettingsPage() {
                     ════════════════════════════════════════ */}
                 {activeTab === 'notifications' && (
                   <Section title={t('notifications.sectionTitle')} icon={<Bell size={16} />}>
+                    <div className="flex items-center justify-between gap-4 p-3">
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">Weekly Digest</p>
+                        <p className="text-xs mt-0.5 text-[var(--text-muted)]">Get an email on Mondays after weeks when you messaged your agents. Requires a verified email address.</p>
+                      </div>
+                      {digestError ? (
+                        <button type="button" onClick={() => setRetryDigest(n => n + 1)}>Retry</button>
+                      ) : (
+                        <Toggle checked={digest ?? false} disabled={digest === null || savingDigest} onChange={changeDigest} label="Weekly Digest" />
+                      )}
+                    </div>
                     <div className="space-y-1">
                       {[
                         { key: 'push', label: 'Push Notifications', desc: 'Browser push notifications for real-time updates', value: notifPush, onChange: setNotifPush },

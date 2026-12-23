@@ -1,9 +1,3 @@
-import {
-  QWERTI_WIDGET_ORIGIN,
-  QWERTI_WIDGET_SCRIPT_CSP_HASH,
-} from './qwerti-widget';
-
-const QWERTI_API_HOST = 'https://api.qwerti.ai';
 const DEFAULT_LOCAL_API_URL = 'http://localhost:3001';
 
 function isLocalApiUrl(url: URL): boolean {
@@ -35,7 +29,6 @@ export function isAgentDesktopRoute(strippedPathname: string): boolean {
 export function buildCsp(
   nonce: string,
   isEmbedRoute: boolean,
-  isQwertiWidgetRoute = false,
   isDesktopRoute = false,
 ): string {
   const isDev = process.env.NODE_ENV === 'development';
@@ -47,25 +40,20 @@ export function buildCsp(
   const styleSrc = isDev
     ? "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com"
     : `style-src 'self' 'nonce-${nonce}' https://fonts.googleapis.com`;
-  const styleSrcElem = isDev || isQwertiWidgetRoute
+  const styleSrcElem = isDev
     ? "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com"
     : `style-src-elem 'self' 'nonce-${nonce}' https://fonts.googleapis.com`;
-  const qwertiScript = isQwertiWidgetRoute ? ` ${QWERTI_WIDGET_SCRIPT_CSP_HASH}` : '';
-  const qwertiConnect = isQwertiWidgetRoute
-    ? ` ${QWERTI_API_HOST}`
-    : '';
-  const qwertiFont = isQwertiWidgetRoute ? ` ${QWERTI_WIDGET_ORIGIN}` : '';
   const parts = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval' https://s3.tradingview.com https://challenges.cloudflare.com${qwertiScript}${scriptDev}`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval' https://s3.tradingview.com https://challenges.cloudflare.com${scriptDev}`,
     "worker-src 'self' blob:",
     styleSrc,
     styleSrcElem,
     "style-src-attr 'unsafe-inline'",
-    `font-src 'self' https://fonts.gstatic.com${qwertiFont}`,
+    `font-src 'self' https://fonts.gstatic.com`,
     `img-src 'self' data: blob: https:`,
     "media-src 'self' data: blob: https:",
-    `connect-src 'self' https://challenges.cloudflare.com blob: https://api.hatcher.host wss://api.hatcher.host https://*.solana.com wss://*.solana.com https://*.helius-rpc.com wss://*.helius-rpc.com https://api.dexscreener.com${qwertiConnect}${apiConnect}${devConnect}`,
+    `connect-src 'self' https://challenges.cloudflare.com blob: https://api.hatcher.host wss://api.hatcher.host https://*.solana.com wss://*.solana.com https://*.helius-rpc.com wss://*.helius-rpc.com https://api.dexscreener.com${apiConnect}${devConnect}`,
     // The agent desktop's Browser app iframes arbitrary sites, so the desktop
     // route (and ONLY that route) additionally allows any https origin.
     `frame-src 'self' https://challenges.cloudflare.com https://www.tradingview.com https://s.tradingview.com https://tradingview.com https://www.tradingview-widget.com https://www.geckoterminal.com https://geckoterminal.com https://dexscreener.com https://www.dexscreener.com${isDesktopRoute ? ' https:' : ''}`,

@@ -313,6 +313,13 @@ export const api = {
   confirmWalletEmail: (email: string, code: string) =>
     req<{ verified: boolean }>("/auth/wallet-email/confirm", { method: "POST", body: JSON.stringify({ email, code }) }),
 
+  getNotificationPreferences: () => req<{ weeklyDigest: boolean }>("/auth/notification-preferences"),
+  updateWeeklyDigest: (weeklyDigest: boolean) =>
+    req<{ weeklyDigest: boolean }>("/auth/notification-preferences", {
+      method: "PATCH",
+      body: JSON.stringify({ weeklyDigest }),
+    }),
+
   getProfile: () => req<AuthProfileData>("/auth/me"),
 
   /** Browser-safe session bootstrap; anonymous users return success with authenticated=false. */
@@ -966,94 +973,6 @@ export const api = {
     req<AgentEgressEventsResponse>(
       `/agents/${id}/egress-events?limit=${encodeURIComponent(String(limit))}`,
     ),
-
-  /** Get public stats for an agent (no auth required) */
-  getAgentPublicStats: (id: string) =>
-    req<{
-      name: string;
-      description: string | null;
-      framework: string;
-      template: string | null;
-      ownerUsername: string | null;
-      messagesProcessed: number;
-      daysActive: number;
-      uptimePercent: number;
-      status: string;
-      featureCount: number;
-      createdAt: string;
-      lastActiveAt: string;
-    }>(`/agents/${id}/public-stats`),
-
-  /** Get public chat availability for a public agent (no auth required) */
-  getAgentPublicChat: (id: string) =>
-    req<{
-      enabled: boolean;
-      dailyAiCreditsAvailable?: boolean;
-      dailyAiCreditCap?: number | null;
-      dailyAiCreditsSpent?: number | null;
-      dailyAiCreditsRemaining?: number | null;
-      piqueSignalAvailable?: boolean;
-      piqueSignalDailyLimit?: number;
-      piqueSignalSignalsUsed?: number;
-      piqueSignalSignalsRemaining?: number;
-      piqueSignalResetAt?: string;
-      piqueSignalCtaUrl?: string;
-      agent: {
-        id: string;
-        name: string;
-        description: string | null;
-        avatarUrl: string | null;
-        framework: string;
-        status: string;
-      } | null;
-    }>(`/agents/${id}/public-chat`),
-
-  /** Create a browser-scoped public chat session for a public agent */
-  createAgentPublicChatSession: (id: string, username: string) =>
-    req<{
-      sessionId: string;
-      username: string;
-      agent: {
-        id: string;
-        name: string;
-        description: string | null;
-        avatarUrl: string | null;
-        framework: string;
-        status: string;
-      };
-    }>(`/agents/${id}/public-chat/session`, {
-      method: "POST",
-      body: JSON.stringify({ username }),
-    }),
-
-  /** Send a message to a public agent chat session */
-  sendAgentPublicChatMessage: (
-    id: string,
-    data: {
-      sessionId: string;
-      username: string;
-      message: string;
-      history?: Array<{ role: "user" | "assistant"; content: string }>;
-    },
-  ) =>
-    req<{
-      content: string;
-      model: string;
-      starting?: boolean;
-      dailyAiCreditsAvailable?: boolean;
-      dailyAiCreditCap?: number | null;
-      dailyAiCreditsSpent?: number | null;
-      dailyAiCreditsRemaining?: number | null;
-      piqueSignalAvailable?: boolean;
-      piqueSignalDailyLimit?: number;
-      piqueSignalSignalsUsed?: number;
-      piqueSignalSignalsRemaining?: number;
-      piqueSignalResetAt?: string;
-      piqueSignalCtaUrl?: string;
-    }>(`/agents/${id}/public-chat`, {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
 
   /** Create a new agent */
   createAgent: (data: {

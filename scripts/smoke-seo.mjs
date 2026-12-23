@@ -20,7 +20,7 @@ for (const userAgent of ['Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36', 'Googlebo
   for (const path of ['/seo-audit-missing-20261015', '/blog/seo-audit-missing-20261015', '/agent/seo-audit-missing-20261015', '/agent/seo-audit-missing-20261015/trader', '/tutorials/missing-video']) {
     const response = await get(path, { headers: { 'User-Agent': userAgent } });
     assert.equal(response.status, 404, `${path}: ${userAgent}`);
-    assert.match(await response.text(), /<meta[^>]*name="robots"[^>]*content="noindex/, path);
+    if (path.startsWith('/agent/')) assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow', path); else assert.match(await response.text(), /<meta[^>]*name="robots"[^>]*content="noindex/, path);
   }
 }
 const tutorialHtml = await (await get('/tutorials')).text();

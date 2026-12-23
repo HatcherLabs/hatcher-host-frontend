@@ -27,14 +27,14 @@ it("shows missing data and an actual discrepancy independently", () => {
     diem: 0,
   };
   const html = renderToStaticMarkup(
-    <VeniceBilling status={{ report, failed: true }} />,
+    <VeniceBilling onReviewed={() => {}} status={{ report, failed: true }} />,
   );
   expect(html).toContain("Review required");
   expect(html).toContain("additional images ($0.05)");
   expect(html).toContain("without an ID");
   expect(html).toContain("last successful report");
   expect(html).toContain("$1.00");
-  expect(renderToStaticMarkup(<VeniceBilling />)).not.toContain("Costs match");
+  expect(renderToStaticMarkup(<VeniceBilling onReviewed={() => {}} />)).not.toContain("Costs match");
 });
 it("separates chat creation from paid actions and permissions", () => {
   expect(operatorMediaScope("hatcher_create_conversation")).toBe(

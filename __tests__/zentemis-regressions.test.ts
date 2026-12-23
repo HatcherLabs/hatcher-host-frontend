@@ -7,9 +7,9 @@ function source(path: string): string {
 }
 
 describe('Zentemis regression fixes', () => {
-  it('hides the floating Qwerti widget while the mobile drawer is open', () => {
-    expect(source('components/marketing/v3/NavDrawer.tsx')).toContain('qwertiOccluded');
-    expect(source('app/globals.css')).toContain('body[data-qwerti-occluded]');
+  it('keeps the drawer independent of retired widgets', () => {
+    expect(source('components/marketing/v3/NavDrawer.tsx')).not.toContain('qwertiOccluded');
+    expect(source('app/globals.css')).not.toContain('data-qwerti');
   });
 
   it('keeps chat connections active and accepts recovered replies', () => {

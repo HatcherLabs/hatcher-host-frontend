@@ -10,9 +10,6 @@ const pageMetadata: Metadata = {
     'Start with a chat, work with your own AI agents, and create images, video and music in Canvas. One Hatcher workspace with shared AI Credits.',
 };
 
-// The Qwerti widget script is mounted globally by QwertiWidgetGate (root
-// layout), which only loads it on this landing route and hides its floating
-// UI on every other page.
 export default function HomePage() {
   return <ChatEntry introduction={<ChatIntroduction />} />;
 }

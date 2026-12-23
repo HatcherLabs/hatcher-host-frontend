@@ -116,7 +116,6 @@ export default function middleware(req: NextRequest): NextResponse {
     (path) => unprefixedPathname === path || unprefixedPathname.startsWith(`${path}/`),
   );
   const isEmbedRoute = unprefixedPathname.startsWith('/embed');
-  const isQwertiWidgetRoute = unprefixedPathname === '/';
   // Desktop route: the Browser app iframes arbitrary https sites, so only
   // this exact page gets the relaxed frame-src (see lib/csp.ts).
   const isDesktopRoute = isAgentDesktopRoute(unprefixedPathname);
@@ -124,7 +123,6 @@ export default function middleware(req: NextRequest): NextResponse {
     req,
     nonce,
     isEmbedRoute,
-    isQwertiWidgetRoute,
     isDesktopRoute,
   );
   requestHeaders.set(
@@ -144,7 +142,7 @@ export default function middleware(req: NextRequest): NextResponse {
   if (authTokenRedirect) {
     const response = NextResponse.redirect(authTokenRedirect, 303);
     response.headers.set('Cache-Control', 'no-store');
-    return withSecurityHeaders(response, nonce, isEmbedRoute, isQwertiWidgetRoute, isDesktopRoute);
+    return withSecurityHeaders(response, nonce, isEmbedRoute, isDesktopRoute);
   }
 
   // Non-locale paths (admin, legal pages, og, skill) bypass the intl middleware.
@@ -156,7 +154,6 @@ export default function middleware(req: NextRequest): NextResponse {
       response,
       nonce,
       isEmbedRoute,
-      isQwertiWidgetRoute,
       isDesktopRoute,
     );
   }
@@ -167,7 +164,6 @@ export default function middleware(req: NextRequest): NextResponse {
       defaultLocaleRedirect,
       nonce,
       isEmbedRoute,
-      isQwertiWidgetRoute,
       isDesktopRoute,
     );
   }
@@ -212,7 +208,7 @@ export default function middleware(req: NextRequest): NextResponse {
     });
   }
 
-  return withSecurityHeaders(response, nonce, isEmbedRoute, isQwertiWidgetRoute, isDesktopRoute);
+  return withSecurityHeaders(response, nonce, isEmbedRoute, isDesktopRoute);
 }
 
 function createNonce(): string {
@@ -225,14 +221,13 @@ function withCspRequestHeaders(
   req: NextRequest,
   nonce: string,
   isEmbedRoute: boolean,
-  isQwertiWidgetRoute: boolean,
   isDesktopRoute: boolean,
 ): Headers {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set(
     'Content-Security-Policy',
-    buildCsp(nonce, isEmbedRoute, isQwertiWidgetRoute, isDesktopRoute),
+    buildCsp(nonce, isEmbedRoute, isDesktopRoute),
   );
   return requestHeaders;
 }
@@ -250,12 +245,11 @@ function withSecurityHeaders(
   response: NextResponse,
   nonce: string,
   isEmbedRoute: boolean,
-  isQwertiWidgetRoute: boolean,
   isDesktopRoute: boolean,
 ): NextResponse {
   response.headers.set(
     'Content-Security-Policy',
-    buildCsp(nonce, isEmbedRoute, isQwertiWidgetRoute, isDesktopRoute),
+    buildCsp(nonce, isEmbedRoute, isDesktopRoute),
   );
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
