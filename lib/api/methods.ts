@@ -221,6 +221,13 @@ export type KnowledgeUploadPayload =
       sizeBytes?: number;
     };
 
+export type AlertPreferences = {
+  weeklyDigest: boolean;
+  browserAlerts: boolean;
+  billingAlerts: boolean;
+  agentAlerts: boolean;
+};
+
 export const api = {
   /** Submit registration. Acceptance does not disclose whether the email exists. */
   register: (
@@ -313,11 +320,11 @@ export const api = {
   confirmWalletEmail: (email: string, code: string) =>
     req<{ verified: boolean }>("/auth/wallet-email/confirm", { method: "POST", body: JSON.stringify({ email, code }) }),
 
-  getNotificationPreferences: () => req<{ weeklyDigest: boolean }>("/auth/notification-preferences"),
-  updateWeeklyDigest: (weeklyDigest: boolean) =>
-    req<{ weeklyDigest: boolean }>("/auth/notification-preferences", {
+  getNotificationPreferences: () => req<AlertPreferences>("/auth/notification-preferences"),
+  updateNotificationPreferences: (changes: Partial<AlertPreferences>) =>
+    req<AlertPreferences>("/auth/notification-preferences", {
       method: "PATCH",
-      body: JSON.stringify({ weeklyDigest }),
+      body: JSON.stringify(changes),
     }),
 
   getProfile: () => req<AuthProfileData>("/auth/me"),
@@ -3024,6 +3031,8 @@ export const api = {
       `/agents/${agentId}/mcp/connectors/${connectorId}`,
       { method: "DELETE" },
     ),
+
+  getPendingMcpCount: () => req<{ pending: number }>("/agents/mcp/actions/pending-count"),
 
   getMcpActionInbox: (
     params: { agentId?: string; status?: string; limit?: number } = {},

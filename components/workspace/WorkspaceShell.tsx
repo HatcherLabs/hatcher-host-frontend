@@ -1,5 +1,6 @@
 "use client";
 
+import { watchApprovalBadge } from "@/lib/approval-badge";
 import { FoundersOffer } from "@/components/billing/FoundersOffer";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -143,14 +144,13 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     return () => { counter.current++; window.removeEventListener("focus", refresh); };
   }, [refreshAgents]);
   useEffect(() => {
-    if (!isAuthenticated) { setPendingApprovals(null); return; }
-    let disposed = false;
-    const refresh = async () => { try { const r = await api.getMcpActionInbox({}); if (!disposed && r.success) setPendingApprovals(r.data.summary.pending); } catch { /* navigation remains usable */ } };
-    void refresh();
-    const timer = window.setInterval(refresh, 60000);
-    window.addEventListener("focus", refresh);
-    return () => { disposed = true; window.clearInterval(timer); window.removeEventListener("focus", refresh); };
-  }, [isAuthenticated]);
+    setPendingApprovals(null);
+    if (!isAuthenticated) return;
+    return watchApprovalBadge(async () => {
+      const response = await api.getPendingMcpCount();
+      return response.success ? response.data.pending : null;
+    }, setPendingApprovals);
+  }, [isAuthenticated, user?.id]);
   useEffect(() => { setSearch(""); setBrowsingAgents(false); closeSidebar(); mainRef.current?.scrollTo({ top: 0 }); }, [pathname, section, closeSidebar]);
 
   useEffect(() => {

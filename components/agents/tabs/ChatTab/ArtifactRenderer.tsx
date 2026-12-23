@@ -2,26 +2,14 @@
 
 import { memo, useEffect, useRef, useState } from 'react';
 import { Code2, Download, ExternalLink, FileText, Image as ImageIcon } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import ReactMarkdown from 'react-markdown';
 import { API_URL } from '@/lib/config';
 
 type ChartType = 'bar' | 'line' | 'pie';
 type ChartDatum = Record<string, string | number>;
 
-interface ChartArtifact {
+export interface ChartArtifact {
   type: ChartType;
   title?: string;
   xKey: string;
@@ -94,7 +82,10 @@ const ARTIFACT_RE = new RegExp(
   ].join('|'),
   'gi',
 );
-const COLORS = ['#22d3ee', '#a3e635', '#f59e0b', '#f472b6', '#818cf8', '#34d399'];
+const ArtifactPlot = dynamic(() => import('./ArtifactPlot'), {
+  ssr: false,
+  loading: () => <div role="status" className="text-xs text-[var(--text-muted)]">Loading chart…</div>,
+});
 
 interface ArtifactParseOptions {
   agentId?: string;
@@ -1290,15 +1281,6 @@ export function chartValueDomain(data: ChartDatum[], yKey: string): [number, num
   return [lower, max + pad];
 }
 
-function formatChartTick(value: unknown): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return String(value ?? '');
-  const abs = Math.abs(value);
-  if (abs > 0 && abs < 0.01) return value.toPrecision(3);
-  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
-  return Number.isInteger(value) ? String(value) : value.toFixed(abs < 1 ? 4 : 2).replace(/\.?0+$/, '');
-}
-
 const ChartArtifactView = memo(function ChartArtifactView({ artifact }: { artifact: ChartArtifact }) {
   const baseName = slugifyFilename(artifact.title ?? 'chart');
   const jsonHref = makeDataUrl(JSON.stringify(artifact, null, 2), 'application/json');
@@ -1314,41 +1296,7 @@ const ChartArtifactView = memo(function ChartArtifactView({ artifact }: { artifa
       )}
       <div ref={chart.ref} className="h-56 w-full min-w-[260px]">
         {chart.width > 0 && (
-          artifact.type === 'line' ? (
-            <LineChart data={artifact.data} width={chart.width} height={chartHeight}>
-              <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-              <XAxis dataKey={artifact.xKey} tick={{ fill: '#a1a1aa', fontSize: 10 }} />
-              <YAxis
-                tick={{ fill: '#a1a1aa', fontSize: 10 }}
-                tickFormatter={formatChartTick}
-                width={52}
-                domain={lineDomain}
-              />
-              <Tooltip contentStyle={{ background: '#101014', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 6 }} />
-              <Line type="monotone" dataKey={artifact.yKey} stroke={COLORS[0]} strokeWidth={2.25} dot={{ r: 3 }} activeDot={{ r: 4 }} />
-            </LineChart>
-          ) : artifact.type === 'pie' ? (
-            <PieChart width={chart.width} height={chartHeight}>
-              <Tooltip contentStyle={{ background: '#101014', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 6 }} />
-              <Pie data={artifact.data} dataKey={artifact.yKey} nameKey={artifact.xKey} outerRadius={78} innerRadius={38} paddingAngle={2}>
-                {artifact.data.map((_, index) => (
-                  <Cell key={`slice-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-            </PieChart>
-          ) : (
-            <BarChart data={artifact.data} width={chart.width} height={chartHeight}>
-              <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-              <XAxis dataKey={artifact.xKey} tick={{ fill: '#a1a1aa', fontSize: 10 }} />
-              <YAxis tick={{ fill: '#a1a1aa', fontSize: 10 }} width={36} />
-              <Tooltip contentStyle={{ background: '#101014', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 6 }} />
-              <Bar dataKey={artifact.yKey} radius={[4, 4, 0, 0]}>
-                {artifact.data.map((_, index) => (
-                  <Cell key={`bar-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Bar>
-            </BarChart>
-          )
+          <ArtifactPlot artifact={artifact} width={chart.width} chartHeight={chartHeight} lineDomain={lineDomain} />
         )}
       </div>
       <div className="mt-3 flex items-center justify-end gap-2 border-t border-white/10 pt-2">

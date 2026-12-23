@@ -1,5 +1,6 @@
 'use client';
 
+import { invalidateApprovalBadge } from '@/lib/approval-badge';
 import { HermesApprovals, useHermesApprovals } from '@/components/agents/HermesApprovals';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -481,6 +482,7 @@ export default function ActionApprovalsPage() {
       setMessage(result.error ?? 'Action failed.');
       return;
     }
+    invalidateApprovalBadge();
     await load(true);
     setMessage(success);
   };

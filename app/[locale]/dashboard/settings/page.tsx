@@ -1,5 +1,6 @@
 'use client';
 
+import type { AlertPreferences } from '@/lib/api/methods';
 import { KeyAccess, keyAccessLabel } from '@/components/KeyAccess';
 import { WorkspacePortal } from '@/components/workspace/WorkspacePortal';
 import { useWorkspace } from '@/components/workspace/WorkspaceContext';
@@ -239,41 +240,53 @@ export default function SettingsPage() {
   const [editingKeyId, setEditingKeyId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState('');
 
-  const [digest, setDigest] = useState<boolean | null>(null);
-  const [savingDigest, setSavingDigest] = useState(false);
-  const [digestError, setDigestError] = useState(false);
-  const [retryDigest, setRetryDigest] = useState(0);
+  const [alerts, setAlerts] = useState<AlertPreferences | null>(null);
+  const [savingAlert, setSavingAlert] = useState(false);
+  const [alertError, setAlertError] = useState(false);
+  const [retryAlerts, setRetryAlerts] = useState(0);
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
+  const alertVersion = useRef(0);
+
   useEffect(() => {
     if (!isAuthenticated || activeTab !== 'notifications') return;
-    let current = true;
-    setDigest(null);
-    setDigestError(false);
+    const version = ++alertVersion.current;
+    const checkPermission = () => setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+    checkPermission();
+    window.addEventListener('focus', checkPermission);
+    setAlerts(null);
+    setSavingAlert(false);
+    setAlertError(false);
     api.getNotificationPreferences().then(res => {
-      if (!current) return;
-      if (res.success) setDigest(res.data.weeklyDigest);
-      else setDigestError(true);
-    }).catch(() => { if (current) setDigestError(true); });
-    return () => { current = false; };
-  }, [activeTab, isAuthenticated, user?.id, retryDigest]);
+      if (version !== alertVersion.current) return;
+      if (res.success) setAlerts(res.data);
+      else setAlertError(true);
+    }).catch(() => { if (version === alertVersion.current) setAlertError(true); });
+    return () => { alertVersion.current++; window.removeEventListener('focus', checkPermission); };
+  }, [activeTab, isAuthenticated, user?.id, retryAlerts]);
 
-  async function changeDigest(enabled: boolean) {
-    if (savingDigest || digest === null) return;
-    setSavingDigest(true);
+  async function changeAlert(key: keyof AlertPreferences, enabled: boolean) {
+    if (savingAlert || !alerts) return;
+    const version = alertVersion.current;
+    setSavingAlert(true);
     try {
-      const res = await api.updateWeeklyDigest(enabled);
+      if (key === 'browserAlerts' && enabled) {
+        const result = await Notification.requestPermission();
+        if (version !== alertVersion.current) return;
+        setPermission(result);
+        if (result !== 'granted') {
+          toast('info', 'Allow notifications in your browser settings to receive alerts here.');
+          return;
+        }
+      }
+      const res = await api.updateNotificationPreferences({ [key]: enabled });
       if (!res.success) throw new Error();
-      setDigest(res.data.weeklyDigest);
+      if (version === alertVersion.current) setAlerts(res.data);
     } catch {
-      toast('error', 'Could not save your weekly email preference');
+      if (version === alertVersion.current) toast('error', 'Could not save your notification preference');
     } finally {
-      setSavingDigest(false);
+      if (version === alertVersion.current) setSavingAlert(false);
     }
   }
-
-  // ── Notification prefs (localStorage) ────────────────────
-  const [notifPush, setNotifPush] = useState(true);
-  const [notifAgentAlerts, setNotifAgentAlerts] = useState(true);
-  const [notifTransactions, setNotifTransactions] = useState(true);
 
   // ── Privacy prefs ─────────────────────────────────────────
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
@@ -339,21 +352,6 @@ export default function SettingsPage() {
       if (res.success) setReferralStats(res.data);
     });
   }, [isAuthenticated]);
-
-  // ── Load notification prefs ───────────────────────────────
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const p = localStorage.getItem('hatcher:pref:notifPush');
-    const a = localStorage.getItem('hatcher:pref:agentAlerts');
-    const b = localStorage.getItem('hatcher:pref:notifBilling');
-    if (p !== null) setNotifPush(p === 'true');
-    if (a !== null) setNotifAgentAlerts(a === 'true');
-    if (b !== null) setNotifTransactions(b === 'true');
-  }, []);
-
-  useEffect(() => { localStorage.setItem('hatcher:pref:notifPush', String(notifPush)); }, [notifPush]);
-  useEffect(() => { localStorage.setItem('hatcher:pref:agentAlerts', String(notifAgentAlerts)); }, [notifAgentAlerts]);
-  useEffect(() => { localStorage.setItem('hatcher:pref:notifBilling', String(notifTransactions)); }, [notifTransactions]);
 
   useEffect(() => {
     const syncConsent = () => {
@@ -972,35 +970,35 @@ export default function SettingsPage() {
                     ════════════════════════════════════════ */}
                 {activeTab === 'notifications' && (
                   <Section title={t('notifications.sectionTitle')} icon={<Bell size={16} />}>
-                    <div className="flex items-center justify-between gap-4 p-3">
-                      <div>
-                        <p className="text-sm font-medium text-[var(--text-primary)]">Weekly Digest</p>
-                        <p className="text-xs mt-0.5 text-[var(--text-muted)]">Get an email on Mondays after weeks when you messaged your agents. Requires a verified email address.</p>
-                      </div>
-                      {digestError ? (
-                        <button type="button" onClick={() => setRetryDigest(n => n + 1)}>Retry</button>
-                      ) : (
-                        <Toggle checked={digest ?? false} disabled={digest === null || savingDigest} onChange={changeDigest} label="Weekly Digest" />
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      {[
-                        { key: 'push', label: 'Push Notifications', desc: 'Browser push notifications for real-time updates', value: notifPush, onChange: setNotifPush },
-                        { key: 'agents', label: 'Agent Alerts', desc: 'Get notified when agents change status, crash, or need attention', value: notifAgentAlerts, onChange: setNotifAgentAlerts },
-                        { key: 'billing', label: 'Billing Alerts', desc: 'Payment confirmations, subscription renewals, and credits', value: notifTransactions, onChange: setNotifTransactions },
-                      ].map(({ key, label, desc, value, onChange }, i, arr) => (
-                        <div key={key}>
-                          <div className="flex items-center justify-between p-3 rounded-xl transition-colors hover:bg-[var(--bg-card)]">
-                            <div>
-                              <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
-                              <p className="text-xs mt-0.5 text-[var(--text-muted)]">{desc}</p>
-                            </div>
-                            <Toggle checked={value} onChange={onChange} label={`Toggle ${label}`} />
-                          </div>
-                          {i < arr.length - 1 && <div className="mx-3 h-px bg-[var(--bg-card)]" />}
+                    {alertError ? (
+                      <button type="button" onClick={() => setRetryAlerts(n => n + 1)}>Retry loading notifications</button>
+                    ) : ([
+                      ['weeklyDigest', 'Weekly Digest', 'Get a Monday summary of last week’s agent messages at your verified email address.'],
+                      ['browserAlerts', 'Browser Notifications', 'Get an alert when your agent replies while the chat is open in a background tab.'],
+                      ['agentAlerts', 'Agent Alerts', 'Receive agent emails and mobile notifications for replies and changes in status.'],
+                      ['billingAlerts', 'Billing Alerts', 'Show optional subscription expiry reminders in Hatcher. This does not change receipts or payment failure notices.'],
+                    ] as const).map(([key, label, description]) => (
+                      <div key={key} className="flex items-center justify-between gap-4 p-3">
+                        <div>
+                          <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
+                          <p className="text-xs mt-0.5 text-[var(--text-muted)]">{description}</p>
+                          {key === 'browserAlerts' && alerts?.browserAlerts && permission === 'default' && (
+                            <button type="button" className="text-xs underline" disabled={savingAlert}
+                              onClick={() => changeAlert('browserAlerts', true)}>Allow on this device</button>
+                          )}
+                          {key === 'browserAlerts' && permission !== 'granted' && (
+                            <p className="text-xs mt-1 text-[var(--text-secondary)]">
+                              {permission === 'unsupported' ? 'Unavailable in this browser.' :
+                                permission === 'denied' ? 'Blocked here. Allow notifications in your browser settings.' :
+                                'Permission is required on each device.'}
+                            </p>
+                          )}
                         </div>
-                      ))}
-                    </div>
+                        <Toggle checked={!!alerts?.[key]} label={label}
+                          disabled={!alerts || savingAlert || (key === 'browserAlerts' && !alerts.browserAlerts && (permission === 'unsupported' || permission === 'denied'))}
+                          onChange={value => changeAlert(key, value)} />
+                      </div>
+                    ))}
                   </Section>
                 )}
 

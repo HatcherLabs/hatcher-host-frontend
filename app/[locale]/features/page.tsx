@@ -378,7 +378,7 @@ function StorePhone() {
             width={1672}
             height={941}
             className={styles.storeHeroImage}
-            priority
+            sizes="290px"
           />
         </div>
         <div className={styles.storeListing}>

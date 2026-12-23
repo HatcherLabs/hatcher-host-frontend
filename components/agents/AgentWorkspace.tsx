@@ -1,5 +1,6 @@
 'use client';
 
+import { alertAgentReply } from '@/lib/browser-alerts';
 import { mergeChatHistory } from '@/components/agents/tabs/ChatTab/chatHistoryPagination';
 
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
@@ -1233,6 +1234,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
       window.setTimeout(() => void loadChatSessions(), 500);
     },
     onDone: (_content, _model) => {
+      if (_content) void alertAgentReply();
       wsStreamingMsgRef.current = false;
       chatAbortControllerRef.current = null;
       setInflightTools([]);
@@ -1420,6 +1422,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
           });
         },
         () => {
+          void alertAgentReply();
           setChatError(null);
           setChatErrorType(null);
           setMessages((prev) => {
