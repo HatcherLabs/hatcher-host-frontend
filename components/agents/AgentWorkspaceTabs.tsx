@@ -11,7 +11,7 @@ import { buildAgentNavigationTabs, agentDesktopHref, EASY_AGENT_TABS } from "./n
 import { useAgentContext, type Tab } from "./AgentContext";
 
 const ICONS: Partial<Record<Tab, LucideIcon>> = { backups:Archive, chat:MessageSquare, overview:LayoutDashboard, files:Folder, knowledge:BookOpen, integrations:Plug, config:Settings, logs:FileText, terminal:Terminal, wallet:Wallet, mail:Mail, stats:BarChart3, connectors:Network, schedules:ListChecks };
-const PRIMARY: Tab[] = ["chat", "overview", "files", "knowledge", "integrations", "agentpit"];
+const PRIMARY: Tab[] = ["chat", "files", "knowledge", "wallet"];
 
 export function AgentWorkspaceTabs() {
   const { agent, tab, setTab, viewMode, setViewMode, activeModelDisplay, openModelSettings } = useAgentContext();
@@ -30,7 +30,8 @@ export function AgentWorkspaceTabs() {
     return t(id);
   }, "advanced");
   const primary = PRIMARY.flatMap(id => allTabs.filter(item => item.id === id));
-  const more = allTabs.filter(item => !PRIMARY.includes(item.id) && item.id !== "config");
+  const integrations = allTabs.filter(item => (["integrations","mail","connectors","plugins","agentpit"] as Tab[]).includes(item.id));
+  const more = allTabs.filter(item => !PRIMARY.includes(item.id) && !integrations.includes(item) && !["config","schedules","overview"].includes(item.id));
   const renderTab = (item: typeof allTabs[number]) => {
     const Icon = ICONS[item.id] ?? Plug;
     return <button key={item.id} type="button" className={styles.row} aria-current={tab === item.id && !(item.id === "config" && modelSettingsActive) ? "page" : undefined} data-tour={`agent-tab-${item.id}`} onClick={() => {
@@ -42,12 +43,18 @@ export function AgentWorkspaceTabs() {
         window.history.replaceState({}, "", url.pathname + url.search);
       }
       workspace?.closeSidebar();
-    }}><Icon size={18} strokeWidth={1.7}/><span>{item.label}</span></button>;
+    }}><Icon size={18} strokeWidth={1.7}/><span>{item.id==="integrations"?"Channels":item.id==="plugins" && agent.framework!=="ironclaw"?"Skills & Plugins":item.label}</span></button>;
   };
   return <>
     <WorkspacePortal region="header"><div className={styles.agentHeadline}><i className={styles.statusDot} data-status={agent.status}/><strong>{agent.name}</strong><span>/ {modelSettingsActive ? "Model & Provider" : allTabs.find(item => item.id === tab)?.label ?? t("chat")}</span></div></WorkspacePortal>
     <WorkspacePortal><nav className={styles.agentNavigation} aria-label={u("agentNavigation")} data-tour="agent-nav">
       {primary.map(renderTab)}
+      <details className={styles.group} open={integrations.some(item=>item.id===tab)}>
+        <summary>{t("integrations")}<ChevronDown size={15}/></summary>
+        {integrations.map(renderTab)}
+      </details>
+      {allTabs.filter(item => item.id === "config").map(renderTab)}
+
       <details className={styles.group} open={more.some(item => item.id === tab)}><summary>{u("advanced")}<ChevronDown size={15}/></summary>{more.map(renderTab)}<Link className={styles.row} href={agentDesktopHref(agent.id)} onClick={() => workspace?.closeSidebar()}><AppWindow size={18}/><span>{u("desktop")}</span></Link></details>
     </nav></WorkspacePortal>
     <WorkspacePortal region="settings">
@@ -55,7 +62,6 @@ export function AgentWorkspaceTabs() {
         data-testid="agent-model-settings" onClick={() => { openModelSettings(); workspace?.closeSidebar(); }}>
         <Brain size={18} strokeWidth={1.7}/><span>Model &amp; Provider<small>{activeModelDisplay.name}<br/>{activeModelDisplay.provider}</small></span>
       </button>
-      {allTabs.filter(item => item.id === "config").map(renderTab)}
     </WorkspacePortal>
   </>;
 }

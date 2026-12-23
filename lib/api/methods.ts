@@ -609,6 +609,12 @@ export const api = {
     ),
 
   /** Get the agent's platform-owned mailbox, runtime hints, and mail settings. */
+  mailReviews: (agentId?:string) => req<{items:Array<{
+    id:string;agentId:string;agentName:string;expires:number;reason:string;subject:string;to:string[];text?:string;html?:string;
+    files:Array<{filename:string;bytes:number;sha256:string}>
+  }>}>('/agents/mail/reviews'+(agentId?'?agentId='+encodeURIComponent(agentId):'')),
+  decideMail: (id:string, approve:boolean)=>req<{status:string}>('/agents/mail/reviews/'+encodeURIComponent(id),{method:'POST',body:JSON.stringify({approve})}),
+  adminMailAudit:(day:string)=>req<{events:Array<{at:string;id:string;agentId:string;result:{reason:string;reference?:string}}>}>('/admin/mail-audit?day='+encodeURIComponent(day)),
   getAgentMailbox: (id: string) =>
     req<GetAgentMailboxResponse>(`/agents/${id}/mailbox`),
 

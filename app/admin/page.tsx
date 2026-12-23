@@ -59,6 +59,7 @@ import VeniceBilling from '@/components/admin/VeniceBilling';
 import VeniceRetirements from '@/components/admin/VeniceRetirements';
 import type { AdminOverviewExtras } from '@/lib/api/types';
 import { paymentAmount } from '@/lib/payment-display';
+import MailAudit from '@/components/admin/MailAudit';
 import RuntimeReliabilityPanel from '@/components/admin/RuntimeReliabilityPanel';
 
 
@@ -3078,6 +3079,7 @@ export default function AdminPage() {
                   </div>
                 </div>
 
+                <MailAudit />
                 <RuntimeReliabilityPanel
                   emailOutbox={health.emailOutbox}
                   externalServices={health.externalServices}

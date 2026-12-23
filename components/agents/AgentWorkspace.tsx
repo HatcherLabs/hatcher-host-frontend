@@ -247,7 +247,7 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
   const searchParams = useSearchParams();
   const rawTab = searchParams.get('tab');
   const normalizeTab = (t: string | null): Tab => {
-    if (!t) return 'overview';
+    if (!t) return 'chat';
     if (t === 'robinhood') return 'wallet';
     if (t === 'wallet' && searchParams.get('walletSection') === 'providers') return 'providers';
     if (t === 'workspace') return 'files';

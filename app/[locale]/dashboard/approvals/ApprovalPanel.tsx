@@ -385,6 +385,7 @@ export default function ApprovalPanel({scope='',inline=false,advanced=false}:{sc
   const [commerceInbox, setCommerceInbox] = useState<CommerceActionInboxResponse>(EMPTY_COMMERCE_INBOX);
   const [status, setStatus] = useState<'all' | McpActionStatus>(advanced?'all':'pending');
   const [loading, setLoading] = useState(true);
+  const [emails,setEmails]=useState<Extract<Awaited<ReturnType<typeof api.mailReviews>>,{success:true}>['data']['items']>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [policy, setPolicy] = useState<AutomationPolicy>(DEFAULT_POLICY);
@@ -402,7 +403,7 @@ export default function ApprovalPanel({scope='',inline=false,advanced=false}:{sc
       setLoading(true);
       setMessage(null);
     }
-    const [agentsResult, inboxResult, operatorResult, commerceResult] = await Promise.all([
+    const [agentsResult, inboxResult, operatorResult, commerceResult,mailResult] = await Promise.all([
       advanced ? api.getMyAgents() : {success:true as const,data:[]},
       api.getMcpActionInbox({
         ...(agentId ? { agentId } : {}),
@@ -419,7 +420,10 @@ export default function ApprovalPanel({scope='',inline=false,advanced=false}:{sc
         ...(status !== 'all' ? { status } : {}),
         limit: 75,
       }),
+      api.mailReviews(agentId),
     ]);
+    if(mailResult.success)setEmails(mailResult.data.items);
+    else setMessage(mailResult.error||'Unable to load email reviews.');
     if (agentsResult.success) setAgents(agentsResult.data);
     if (inboxResult.success) {
       setInbox(inboxResult.data);
@@ -534,8 +538,23 @@ export default function ApprovalPanel({scope='',inline=false,advanced=false}:{sc
   return (
 
 <div className={styles.compact}>
+{emails.map(mail=><article className={styles.mailReview} key={mail.id}>
+ <strong>{mail.agentName} · Review outgoing email</strong>
+ <p>{mail.reason.replaceAll('_',' ')} · Expires {formatDate(new Date(mail.expires).toISOString())}</p>
+ <p>To <bdi>{mail.to.join(', ')}</bdi></p>
+ <p>Subject <bdi>{mail.subject}</bdi></p>
+ <details>
+  <summary>Review message and files ({mail.files.length})</summary>
+  {mail.text&&<pre>{mail.text}</pre>}
+  {mail.html&&<><strong>HTML source</strong><pre>{mail.html}</pre></>}
+  {mail.files.map((file,i)=><div key={i}><bdi>{file.filename}</bdi> · {file.bytes} bytes<small> SHA-256 {file.sha256}</small></div>)}
+  <p>Approval sends this exact email once. Only approve files you recognize.</p>
+  <button type="button" className={styles.primaryButton} disabled={!!busy||mail.expires<=Date.now()} onClick={()=>void run(mail.id,()=>api.decideMail(mail.id,true),'Mail request processed. Check Sent for delivery status.')}>Approve and send once</button>
+ </details>
+ <button type="button" className={styles.secondaryButton} disabled={!!busy} onClick={()=>void run(mail.id,()=>api.decideMail(mail.id,false),'Email rejected.')}>Reject email</button>
+</article>)}
 {!inline && <HermesApprovals {...approvals}/>}
-{!inline && !advanced && !approvals.prompts.length && !inbox.actions.length && !operatorInbox.actions.length && !commerceInbox.actions.length && !message && <p>No pending actions</p>}
+{!inline && !advanced && !approvals.prompts.length && !inbox.actions.length && !operatorInbox.actions.length && !commerceInbox.actions.length && !emails.length && !message && <p>No pending actions</p>}
 {advanced && <>
           <button type="button" className={styles.refreshButton} onClick={() => { approvals.refresh(); void load(); }} disabled={busy !== null}>
             <RefreshCw size={14} /> Refresh

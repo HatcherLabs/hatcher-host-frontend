@@ -491,7 +491,12 @@ export function MailTab() {
                     </dd>
                   </div>
                 </dl>
-                {selectedMessage.errorMessage && (
+                {selectedMessage.security && <div className="rounded-lg border border-[var(--border-default)] p-3 text-xs">
+  <strong>{selectedMessage.security.reason ? 'Review required · '+selectedMessage.security.reason.replaceAll('_',' ') : 'External message'}</strong>
+  <p>Reported checks do not authorize actions or verify the sender’s identity.</p>
+  <p>{Object.entries(selectedMessage.security.authentication).map(([k,v])=>k.toUpperCase()+' '+v.replaceAll('_',' ')).join(' · ')}</p>
+</div>}
+{selectedMessage.errorMessage && (
                   <div className="rounded-[3px] border border-[rgba(255,107,107,0.25)] bg-[rgba(255,107,107,0.07)] p-2 text-xs text-[#ff8a8a]">
                     {selectedMessage.errorMessage}
                   </div>

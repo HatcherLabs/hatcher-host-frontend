@@ -1,8 +1,9 @@
 'use client';
+import {useAgentContext} from '@/components/agents/AgentContext';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ListChecks, Plus, X } from 'lucide-react';
+import { Info, ListChecks, Plus, X } from 'lucide-react';
 import { api, type MissionTask } from '@/lib/api';
 import { watchApprovalBadge } from '@/lib/approval-badge';
 import { normalizeMissionTaskList, missionTaskProgress } from '@/lib/mission-control';
@@ -31,6 +32,8 @@ function open(tab?:string,scope?:string,task?:string,create?:boolean){
 }
 export function AgentActivity({agentId}:{agentId:string}){
  const counts=useCounts(agentId);
+ const {agent,setTab,activeModelDisplay}=useAgentContext();
+ const [expanded,setExpanded]=useState(false);
  const [task,setTask]=useState<MissionTask>();
  useEffect(()=>{
    if(!counts)return;
@@ -43,6 +46,7 @@ export function AgentActivity({agentId}:{agentId:string}){
  const progress=task && missionTaskProgress(task).value;
  return <div className={styles.inline}>
  <div className={styles.strip}>
+ <button onClick={()=>setExpanded(value=>!value)} aria-expanded={expanded} aria-label="Agent overview" title="Agent overview"><Info size={15}/></button>
  <button onClick={()=>open('tasks',agentId)}><ListChecks size={15}/> Tasks</button>
  <button aria-label="New task" onClick={()=>open('tasks',agentId,undefined,true)}><Plus size={16}/></button>
  {task && <button className={styles.latest} onClick={()=>open('tasks',agentId,task.id)}>
@@ -50,6 +54,10 @@ export function AgentActivity({agentId}:{agentId:string}){
  </button>}
  {!!counts?.decisions && <button onClick={()=>open('decisions',agentId)}>Review ({counts.decisions})</button>}
  </div>
+ {expanded && <div className={styles.overview}>
+ <strong>{agent.name}</strong><span>{agent.framework} · {agent.status}</span><span>{activeModelDisplay.name}</span>
+ <button type="button" onClick={()=>setTab('overview')}>Full overview →</button>
+ </div>}
  {counts && counts.actions>counts.hermes && <div className={styles.cards}><Actions inline scope={agentId}/></div>}
  </div>;
 }

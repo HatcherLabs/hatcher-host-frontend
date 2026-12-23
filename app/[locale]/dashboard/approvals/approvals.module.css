@@ -115,3 +115,8 @@
 .compact .policyGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
 .compact .empty{min-height:90px}
 .compact pre{white-space:pre-wrap;overflow:auto;max-height:30dvh}
+.mailReview{border:1px solid var(--border-default);background:var(--bg-surface);border-radius:12px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:10px;font-size:13px}
+.mailReview p{margin:0;color:var(--text-secondary)}
+.mailReview summary{cursor:pointer;color:var(--accent);padding-block:6px}
+.mailReview pre{unicode-bidi:plaintext;padding:10px;background:var(--bg-elevated)}
+.mailReview button{justify-self:start;margin-top:8px}

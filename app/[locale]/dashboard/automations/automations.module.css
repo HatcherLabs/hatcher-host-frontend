@@ -293,3 +293,7 @@
   .routineFacts div:last-child { border-bottom: 0; }
   .twoColumns { grid-template-columns: 1fr; gap: 0; }
 }
+.advanced{padding:10px 0;font-size:13px;color:var(--text-secondary)}
+.advanced summary{cursor:pointer;font-weight:600}
+.advanced[open] summary{margin-bottom:10px}
+.advanced .agentLink{display:flex;width:fit-content;padding:6px 0}

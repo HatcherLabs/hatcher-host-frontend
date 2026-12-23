@@ -337,6 +337,7 @@ function CreateAutomationDrawer({
 }
 
 function ManagedRoutinesPanel({ agents, refreshKey, onMessage }: { agents: Agent[]; refreshKey: number; onMessage: (message: string) => void }) {
+  const [showInactive,setShowInactive]=useState(false);
   const [routines, setRoutines] = useState<AgentRoutine[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -366,11 +367,13 @@ function ManagedRoutinesPanel({ agents, refreshKey, onMessage }: { agents: Agent
     onMessage(action === 'run' ? `Test run for “${routine.name}” is queued.` : `“${routine.name}” updated.`);
   };
 
+  const inactive=routines.filter(item=>item.status!=='active').length;
   return (
     <section className={styles.routinesPanel} aria-labelledby="managed-routines-title">
-      <div className={styles.routinesHeading}><div><span>Routines v2</span><h2 id="managed-routines-title">Managed routines</h2><p>Framework-independent schedules with budgets, approvals, artifacts, and run history.</p></div><strong>{routines.filter((routine) => routine.status === 'active').length} active</strong></div>
+      <div className={styles.routinesHeading}><h2 id="managed-routines-title">Routines · {routines.length-inactive} active</h2>
+      {!!inactive && <button className={styles.refreshButton} aria-expanded={showInactive} onClick={()=>setShowInactive(v=>!v)}>{showInactive?'Hide inactive':'Show inactive'} ({inactive})</button>}</div>
       {loading ? <div className={styles.routineEmpty}><Loader2 size={18} className={styles.spin} /> Loading routines</div> : routines.length === 0 ? <div className={styles.routineEmpty}><CalendarClock size={22} /><strong>No managed routines yet</strong><p>Use “New routine” to automate recurring work without writing cron syntax.</p></div> : <div className={styles.routineGrid}>
-        {routines.map((routine) => {
+        {routines.filter(r=>showInactive||r.status==='active').map((routine) => {
           const latest = routine.recentRuns[0];
           const rowBusy = busy?.startsWith(`${routine.id}:`) ?? false;
           return <article className={styles.routineCard} key={routine.id}>
@@ -380,7 +383,7 @@ function ManagedRoutinesPanel({ agents, refreshKey, onMessage }: { agents: Agent
             <div className={styles.routineActions}>
               <button type="button" disabled={rowBusy} onClick={() => void mutate(routine, 'run')}>{busy === `${routine.id}:run` ? <Loader2 size={13} className={styles.spin} /> : <Play size={13} />} Test run</button>
               <button type="button" disabled={rowBusy} onClick={() => void mutate(routine, routine.status === 'paused' ? 'resume' : 'pause')}>{routine.status === 'paused' ? <Play size={13} /> : <Pause size={13} />}{routine.status === 'paused' ? 'Resume' : 'Pause'}</button>
-              {latest && <Link href={`/dashboard/missions?task=${latest.taskId}`}>History <ExternalLink size={12} /></Link>}
+              {latest && <Link href={`/dashboard/missions?agent=${routine.agentId}&task=${latest.taskId}`}>History <ExternalLink size={12} /></Link>}
               <button type="button" className={styles.archiveButton} disabled={rowBusy} onClick={() => void mutate(routine, 'archive')} aria-label={`Archive ${routine.name}`}><Trash2 size={13} /></button>
             </div>
           </article>;
@@ -494,13 +497,10 @@ export default function AutomationCenterPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div><h1>Automation Center</h1><p>Create safe recurring work, test it, and review every result in one place.</p></div>
+        <div><h1>Automations</h1><p>Create safe recurring work, test it, and review every result in one place.</p></div>
         <div className={styles.headerActions}>
           <button type="button" className={styles.refreshButton} onClick={() => void load(true)} disabled={refreshing}>
             <RefreshCw size={15} className={refreshing ? styles.spin : ''} /> Refresh
-          </button>
-          <button type="button" className={styles.refreshButton} onClick={() => setTriggerDrawerOpen(true)}>
-            <Zap size={16} /> New trigger
           </button>
           <button type="button" className={styles.createButton} onClick={() => setDrawerOpen(true)}>
             <Plus size={16} /> New routine
@@ -514,9 +514,18 @@ export default function AutomationCenterPage() {
       )}
 
       <ManagedRoutinesPanel agents={eligibleAgents} refreshKey={routineRefreshKey} onMessage={handleRoutineMessage} />
-      <ManagedTriggersPanel refreshKey={triggerRefreshKey} onMessage={handleRoutineMessage} />
+      <details className={styles.advanced}>
+        <summary>Advanced · Triggers</summary>
+          <button type="button" className={styles.refreshButton} onClick={() => setTriggerDrawerOpen(true)}>
+            <Zap size={16} /> New trigger
+          </button>
+        <ManagedTriggersPanel refreshKey={triggerRefreshKey} onMessage={handleRoutineMessage} />
+      </details>
 
-      <div className={styles.legacyHeading}><div><span>Runtime sources</span><h2>Agent-native automations</h2><p>Existing framework schedules, webhooks, and IronClaw automations remain available below.</p></div></div>
+      <div className={styles.legacyHeading}><h2>Agent schedules</h2>
+      <details className={styles.advanced}><summary>Manage schedules by agent</summary>
+      {agents.map(a=><Link className={styles.agentLink} key={a.id} href={`/dashboard/agent/${a.id}?tab=schedules&view=advanced`}>{a.name} <ExternalLink size={14}/></Link>)}
+      </details></div>
       <SummaryRail items={items} />
 
       <div className={styles.workspace}>

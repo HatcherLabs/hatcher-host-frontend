@@ -1004,6 +1004,7 @@ export interface AgentMailRuntime {
 export type AgentMailDirection = "inbound" | "outbound";
 
 export interface AgentMailMessage {
+  security?: {reason:string|null;authentication:{spf:string;dkim:string;dmarc:string}};
   id: string;
   agentId?: string;
   mailboxId?: string;
