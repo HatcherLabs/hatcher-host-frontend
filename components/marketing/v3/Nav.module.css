@@ -347,13 +347,6 @@
   box-shadow: none;
 }
 
-.userAvatar {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
 
 .userName {
   max-width: 120px;
@@ -420,14 +413,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.userMetaAvatar {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius);
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid var(--border-default);
 }
 .userMetaInitial {
   width: 36px;

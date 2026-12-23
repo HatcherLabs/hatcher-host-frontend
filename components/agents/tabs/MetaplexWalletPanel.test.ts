@@ -217,8 +217,8 @@ describe('Metaplex wallet panel helpers', () => {
   it('blocks registration while a custom avatar is still uploading', () => {
     expect(buildMetaplexRegistrationButtonState(READY_CONFIG, true, true, true)).toEqual({
       disabled: true,
-      label: 'Uploading avatar',
-      reason: 'Wait for the avatar upload to finish before registering on Metaplex.',
+      label: 'Uploading image',
+      reason: 'Wait for the image upload to finish before registering on Metaplex.',
     });
   });
 
@@ -277,7 +277,7 @@ describe('Metaplex wallet panel helpers', () => {
     });
   });
 
-  it('only accepts image files for custom Metaplex avatars', () => {
+  it('only accepts image files for custom Metaplex images', () => {
     expect(validateMetaplexAvatarFile({ type: 'image/png', size: 128_000 })).toBeNull();
     expect(validateMetaplexAvatarFile({ type: 'image/jpeg', size: 128_000 })).toBeNull();
     expect(validateMetaplexAvatarFile({ type: 'image/webp', size: 128_000 })).toBeNull();

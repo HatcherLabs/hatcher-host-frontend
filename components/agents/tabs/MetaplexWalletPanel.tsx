@@ -218,8 +218,8 @@ export function buildMetaplexRegistrationButtonState(
   if (avatarUploading) {
     return {
       disabled: true,
-      label: 'Uploading avatar',
-      reason: 'Wait for the avatar upload to finish before registering on Metaplex.',
+      label: 'Uploading image',
+      reason: 'Wait for the image upload to finish before registering on Metaplex.',
     };
   }
   if (!walletConnected) {
@@ -1329,7 +1329,7 @@ export function MetaplexWalletPanel({
     try {
       const res = await api.updateAgent(agentId, { avatarUrl });
       if (!res.success) {
-        const message = res.error || 'Could not update this avatar.';
+        const message = res.error || 'Could not update this image.';
         setError(message);
         toast.error(message);
         return;
@@ -1338,7 +1338,7 @@ export function MetaplexWalletPanel({
       toast.success(successMessage);
       await load();
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Could not update this avatar.';
+      const message = e instanceof Error ? e.message : 'Could not update this image.';
       setError(message);
       toast.error(message);
     } finally {
@@ -1736,7 +1736,7 @@ export function MetaplexWalletPanel({
     try {
       const res = await api.uploadAgentMetaplexAvatar(agentId, file);
       if (!res.success) {
-        const message = res.error || 'Could not upload this avatar.';
+        const message = res.error || 'Could not upload this image.';
         setError(message);
         toast.error(message);
         return;
@@ -1745,7 +1745,7 @@ export function MetaplexWalletPanel({
       toast.success('Metaplex image uploaded to Irys');
       await load();
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Could not upload this avatar.';
+      const message = e instanceof Error ? e.message : 'Could not upload this image.';
       setError(message);
       toast.error(message);
     } finally {
@@ -1792,7 +1792,7 @@ export function MetaplexWalletPanel({
       return;
     }
     if (avatarUploading) {
-      const message = 'Wait for the avatar upload to finish before registering on Metaplex.';
+      const message = 'Wait for the image upload to finish before registering on Metaplex.';
       setError(message);
       toast.error(message);
       return;
@@ -1857,7 +1857,7 @@ export function MetaplexWalletPanel({
           </h3>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--text-muted)]">
             {registeredAsset
-              ? 'Manage the public profile, avatar, and identity metadata links.'
+              ? 'Manage the public profile, image, and identity metadata links.'
               : 'Publish a Solana mainnet agent identity with a public profile and Hatcher metadata.'}
           </p>
         </div>
@@ -1962,7 +1962,7 @@ export function MetaplexWalletPanel({
                 {avatarPreview?.image ? (
                   <Image
                     src={avatarPreview.image}
-                    alt={`${config?.registrationDocument.name ?? 'Agent'} Metaplex avatar`}
+                    alt={`${config?.registrationDocument.name ?? 'Agent'} Metaplex image`}
                     width={64}
                     height={64}
                     className="h-full w-full object-cover"
@@ -2060,12 +2060,12 @@ export function MetaplexWalletPanel({
             <div className="mt-3 space-y-2 text-xs text-[var(--text-muted)]">
               {(registeredAsset
                 ? [
-                    'Open the Metaplex profile and confirm the name, avatar, and Services tab.',
+                    'Open the Metaplex profile and confirm the name, image, and Services tab.',
                     'Copy the profile link for partners or community posts.',
                     'Use the public metadata links below when another service asks for agent metadata.',
                   ]
                 : [
-                    'Review the avatar, name, and description that will appear publicly.',
+                    'Review the image, name, and description that will appear publicly.',
                     'Open both metadata URLs below and confirm they load before submitting.',
                     'Confirm mainnet only when the public profile is ready to share.',
                   ]

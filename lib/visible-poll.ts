@@ -1,5 +1,5 @@
 /** Pause background work and catch up once when the page becomes visible. */
-export function visiblePoll(run: () => void | Promise<unknown>, delay: number) {
+export function visiblePoll(run: () => void | Promise<unknown>, delay: number, immediate = false) {
   let timer: number | undefined;
   let busy = false;
   async function tick() {
@@ -14,7 +14,8 @@ export function visiblePoll(run: () => void | Promise<unknown>, delay: number) {
     void tick();
     timer = window.setInterval(tick, delay);
   }
-  if (!document.hidden) timer = window.setInterval(tick, delay);
+  if (immediate) resume();
+  else if (!document.hidden) timer = window.setInterval(tick, delay);
   document.addEventListener('visibilitychange', resume);
   window.addEventListener('online', resume);
   return () => {

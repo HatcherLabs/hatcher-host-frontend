@@ -91,7 +91,7 @@ export default function PrivacyPolicyPage() {
 
             <h3 className="text-base font-medium text-[var(--text-primary)] mt-4 mb-2">Agent Data</h3>
             <ul className="list-disc pl-6 space-y-1.5">
-              <li>Agent configurations — name, description, avatar, prompts, personality, plugin list</li>
+              <li>Agent configurations — name, description, legacy profile images, prompts, personality, plugin list</li>
               <li>Agent creation descriptions, voice transcripts, session context, and tool-call content you provide</li>
               <li>Chat history with your agents (PostgreSQL, scoped to your account)</li>
               <li>Voice input transcripts and speech-related request metadata when you use voice features</li>

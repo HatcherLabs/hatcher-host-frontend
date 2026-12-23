@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { visiblePoll } from '@/lib/visible-poll';
 import { req } from '@/lib/api';
 import styles from './HermesApprovals.module.css';
 
@@ -23,16 +24,14 @@ export function useHermesApprovals(enabled: boolean, agentId?: string, roomId?: 
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       const result = await req<{ prompts: HermesPrompt[] }>(path, { cache: 'no-store' }).catch(() => null);
       if (!live) return;
       setUnavailable(!result?.success);
       setItems(result?.success ? result.data.prompts : []);
-      timer = setTimeout(poll, interval);
     }
-    void poll();
-    return () => { live = false; clearTimeout(timer); };
+    const stop = visiblePoll(poll, interval, true);
+    return () => { live = false; stop(); };
   }, [enabled, interval, revision, agentId, roomId]);
   return {
     prompts: enabled ? items.filter(p => (!agentId || p.agentId === agentId)
