@@ -180,6 +180,10 @@ const nextConfig = {
       },
     ];
   },
+  async rewrites() {
+    // Keep both public URLs and one copy of the Metaplex image.
+    return [{ source: '/img/hatcher_logo.png', destination: '/hatcher-metaplex-avatar.png' }];
+  },
   async redirects() {
     // Hatcher City, the 3D agent room, and their V1 ancestors were
     // retired on 2026-08-01. These 301s keep old backlinks, search

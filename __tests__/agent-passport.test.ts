@@ -31,7 +31,7 @@ describe('agent passport helpers', () => {
         usdc: '0xdc25597B19799010047F17e9591EFE08EFd40077',
       },
     });
-    expect(networkById(passport, 'botchain')).toBeNull();
+    expect(passport.identity.networks.map(n => n.id)).not.toContain('botchain');
     expect(networkById(passport, 'solana')?.caip2).toBe('solana:mainnet-beta');
     expect(networkById(passport, 'base')?.agentId).toBeNull();
     expect(networkById(passport, 'cyberia')?.agentId).toBeNull();

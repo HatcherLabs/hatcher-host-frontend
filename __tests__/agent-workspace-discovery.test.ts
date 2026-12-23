@@ -53,16 +53,12 @@ describe('agent workspace discovery', () => {
       resolve(process.cwd(), 'components/agents/AgentWorkspace.tsx'),
       'utf8',
     );
-    const workspaceNavigation = readFileSync(
-      resolve(process.cwd(), 'components/dashboard/DashboardWorkspaceNavigation.tsx'),
-      'utf8',
-    );
 
     expect(agentsPage).toContain('/dashboard/missions');
     expect(dashboardTab).toContain('AgentOperationsCard');
     expect(agentPage).toContain('/dashboard/missions');
-    expect(workspaceNavigation).toContain("searchParams.get('agent')");
-    expect(workspaceNavigation).toContain('agentWorkspaceHref(route.href, agentId)');
+    expect(agentsPage).toContain("agentWorkspaceHref('/dashboard/approvals', selectedAgent.id)");
+    expect(agentsPage).toContain("agentWorkspaceHref('/dashboard/missions', selectedAgent.id)");
   });
 
   it('consumes and preserves agent context in Mission Control', () => {

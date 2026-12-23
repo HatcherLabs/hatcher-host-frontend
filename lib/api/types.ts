@@ -1804,7 +1804,7 @@ export interface MetaplexRegistrationResponse {
 }
 
 
-export type AgentPassportNetworkId = "skale" | "base" | "cyberia" | "botchain" | "robinhood" | "solana";
+export type AgentPassportNetworkId = "skale" | "base" | "cyberia" | "robinhood" | "solana";
 export type AgentPassportChainType = "evm" | "solana";
 export type AgentPassportSignerMode =
   "receive-only" | "runtime-signing" | "planned";
