@@ -7,7 +7,7 @@ export async function startIncentivCheckout(target: {
   billingPeriod: 'monthly' | 'annual';
   agentId?: string | null;
   quantity?: number;
-} | {kind: "hosting"; projectId:string}) {
+}) {
   const token = getToken();
   const response = await fetch(API_URL + '/payments/incentiv-x402/orders', {
     method: 'POST', credentials: 'include',
