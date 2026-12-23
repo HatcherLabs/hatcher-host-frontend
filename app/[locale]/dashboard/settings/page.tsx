@@ -261,7 +261,7 @@ export default function SettingsPage() {
       if (res.success) setAlerts(res.data);
       else setAlertError(true);
     }).catch(() => { if (version === alertVersion.current) setAlertError(true); });
-    return () => { alertVersion.current++; window.removeEventListener('focus', checkPermission); };
+    return () => { alertVersion.current = version + 1; window.removeEventListener('focus', checkPermission); };
   }, [activeTab, isAuthenticated, user?.id, retryAlerts]);
 
   async function changeAlert(key: keyof AlertPreferences, enabled: boolean) {
