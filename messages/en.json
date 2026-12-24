@@ -1378,6 +1378,7 @@
       },
       "mail": {
         "title": "Agent Mail",
+        "historyOnly": "History only. Sending and receiving requires Starter or higher and an agent that is not archived.",
         "subtitle": "Manage the agent mailbox, auto-reply mode, message history, and manual outbound email.",
         "mailbox": "Mailbox address",
         "copy": "Copy",

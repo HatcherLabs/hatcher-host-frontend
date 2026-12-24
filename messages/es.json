@@ -1412,6 +1412,7 @@
       },
       "mail": {
         "title": "Correo del agente",
+        "historyOnly": "Solo historial. Para enviar y recibir necesitas Starter o superior y un agente sin archivar.",
         "subtitle": "Administre el buzón del agente, el modo de respuesta automática, el historial de mensajes y el correo electrónico saliente manual.",
         "mailbox": "dirección del buzón",
         "copy": "Copiar",

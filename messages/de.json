@@ -1412,6 +1412,7 @@
       },
       "mail": {
         "title": "Agent Mail",
+        "historyOnly": "Nur Verlauf. Senden und Empfangen erfordern mindestens Starter und einen nicht archivierten Agenten.",
         "subtitle": "Mailbox, Auto-Antworten, Nachrichtenverlauf und manuelle ausgehende E-Mails verwalten.",
         "mailbox": "Mailbox-Adresse",
         "copy": "Kopieren",

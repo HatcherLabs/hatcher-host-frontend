@@ -1412,6 +1412,7 @@
       },
       "mail": {
         "title": "Ajan Posta",
+        "historyOnly": "Yalnızca geçmiş. Gönderme ve alma için en az Starter planı ve arşivlenmemiş bir ajan gerekir.",
         "subtitle": "Temsilci posta kutusunu, otomatik yanıt modunu, mesaj geçmişini ve manuel giden e-postayı yönetin.",
         "mailbox": "Posta kutusu adresi",
         "copy": "Anlaşıldı",

@@ -1412,6 +1412,7 @@
       },
       "mail": {
         "title": "Thư tác nhân",
+        "historyOnly": "Chỉ xem lịch sử. Để gửi và nhận thư, cần gói Starter trở lên và tác nhân chưa lưu trữ.",
         "subtitle": "Quản lý hộp thư tác nhân, chế độ trả lời tự động, lịch sử tin nhắn và email gửi đi thủ công.",
         "mailbox": "Địa chỉ hộp thư",
         "copy": "Sao chép",

@@ -1412,6 +1412,7 @@
       },
       "mail": {
         "title": "Correio do Agente",
+        "historyOnly": "Apenas histórico. Para enviar e receber, é necessário ter o plano Starter ou superior e um agente não arquivado.",
         "subtitle": "Gerencie a caixa de correio do agente, o modo de resposta automática, o histórico de mensagens e os e-mails enviados manualmente.",
         "mailbox": "Endereço da caixa postal",
         "copy": "Copiar",

@@ -1377,6 +1377,7 @@
       },
       "mail": {
         "title": "Mail agent",
+        "historyOnly": "Doar istoric. Pentru a trimite și primi mesaje ai nevoie de Starter sau superior și de un agent nearhivat.",
         "subtitle": "Gestionează mailbox-ul agentului, răspunsurile automate, istoricul mesajelor și emailurile trimise manual.",
         "mailbox": "Adresă mailbox",
         "copy": "Copiază",

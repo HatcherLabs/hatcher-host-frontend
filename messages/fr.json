@@ -1412,6 +1412,7 @@
       },
       "mail": {
         "title": "Mail de l'agent",
+        "historyOnly": "Historique uniquement. L’envoi et la réception nécessitent Starter ou supérieur et un agent non archivé.",
         "subtitle": "Gérez la boîte mail de l'agent, le mode réponse automatique, l'historique et les envois manuels.",
         "mailbox": "Adresse de boîte mail",
         "copy": "Copier",

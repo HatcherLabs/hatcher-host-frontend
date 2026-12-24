@@ -239,6 +239,7 @@ export function MailTab() {
   };
 
   const autoSendEnabled = settings?.autoSendEnabled ?? false;
+  const historyOnly = mailbox?.status === 'history_only';
   const filters: Array<{ id: MailFilter; label: string }> = [
     { id: 'all', label: t('filters.all') },
     { id: 'inbound', label: t('filters.inbound') },
@@ -263,7 +264,7 @@ export function MailTab() {
               {t('title')}
             </h1>
           </div>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">{t('subtitle')}</p>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">{historyOnly ? t('historyOnly') : t('subtitle')}</p>
         </div>
         <button
           onClick={refreshAll}
@@ -285,6 +286,7 @@ export function MailTab() {
 
       <div className="grid min-w-0 grid-cols-1 gap-4 min-[1400px]:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
+          {!historyOnly && <>
           <GlassCard>
             <div className="grid min-w-0 grid-cols-1 gap-4 min-[1700px]:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0">
@@ -365,6 +367,7 @@ export function MailTab() {
           </GlassCard>
 
           <TrustedContacts key={agent.id} agentId={agent.id}/>
+          </>}
           <GlassCard className="p-0 overflow-hidden">
             <div className="flex flex-col gap-3 border-b border-[var(--border-default)] p-4 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
@@ -515,7 +518,7 @@ export function MailTab() {
             )}
           </GlassCard>
 
-          <GlassCard>
+          {!historyOnly && <GlassCard>
             <div className="mb-4 flex items-start gap-2">
               <Send size={16} className="mt-0.5 text-[var(--accent)]" />
               <div className="min-w-0">
@@ -584,7 +587,7 @@ export function MailTab() {
                 {sendState === 'sending' ? t('composer.sending') : t('composer.send')}
               </button>
             </form>
-          </GlassCard>
+          </GlassCard>}
         </div>
       </div>
     </motion.div>
