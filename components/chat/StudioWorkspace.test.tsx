@@ -40,7 +40,8 @@ it("animates a library image in portrait with a separately uploaded character sh
   };
   request.mockImplementation(async (path) => {
     if (path.startsWith("/create/config")) return config;
-    if (path === "/studio/library") return { assets: [source], nextCursor: null };
+    if (path === "/studio/library")
+      return { assets: [source], nextCursor: null };
     if (path === "/account") return { walletBalance: 150 };
     if (path === "/models") return { models: [{ id: "chat" }] };
     if (path === "/conversations") return { id: "conversation" };
@@ -69,16 +70,15 @@ it("animates a library image in portrait with a separately uploaded character sh
     );
     await act(async () => button("Animate image").click());
     const inputs = rootNode.querySelectorAll("input[type=file]");
-    expect(inputs).toHaveLength(2);
+    expect(inputs).toHaveLength(3);
     const loaded = new Promise<void>((resolve) => {
       const real = FileReader.prototype.readAsDataURL;
-      vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (
-        this: FileReader,
-        blob,
-      ) {
-        this.addEventListener("loadend", () => resolve(), { once: true });
-        real.call(this, blob);
-      });
+      vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(
+        function (this: FileReader, blob) {
+          this.addEventListener("loadend", () => resolve(), { once: true });
+          real.call(this, blob);
+        },
+      );
     });
     Object.defineProperty(inputs[1], "files", {
       value: [new File(["sheet"], "character.png", { type: "image/png" })],
@@ -87,6 +87,9 @@ it("animates a library image in portrait with a separately uploaded character sh
       inputs[1]!.dispatchEvent(new Event("change", { bubbles: true }));
       await loaded;
     });
+    expect(button("Remove library frame")).toBeTruthy();
+    expect(rootNode.textContent).toContain("@Element1");
+    expect(rootNode.textContent).toContain("Scene references");
     await act(async () => button("Try an example").click());
     await act(async () => button("Generate video").click());
     const call = request.mock.calls.find(([path]) => path === "/create");
@@ -95,6 +98,15 @@ it("animates a library image in portrait with a separately uploaded character sh
       aspectRatio: "9:16",
       characterImage: "data:image/png;base64,c2hlZXQ=",
     });
+    await act(async () => button("Remove library frame").click());
+    expect(button("Generate video").disabled).toBe(false);
+    await act(async () => button("Generate video").click());
+    const characterOnly = JSON.parse(
+      request.mock.calls.filter(([path]) => path === "/create").at(-1)![1].body,
+    );
+    expect(characterOnly.characterImage).toBe("data:image/png;base64,c2hlZXQ=");
+    expect(characterOnly.sourceAssetId).toBeUndefined();
+    expect(characterOnly.sourceImage).toBeUndefined();
   } finally {
     await act(async () => root.unmount());
     vi.restoreAllMocks();

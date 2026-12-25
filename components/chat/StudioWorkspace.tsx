@@ -89,6 +89,49 @@ export default function StudioWorkspace({
 
   const [sourceAssetId, setSourceAssetId] = useState("");
   const [characterImage, setCharacterImage] = useState("");
+  const [angles, setAngles] = useState<string[]>([]);
+  const [extras, setExtras] = useState<string[][]>([]);
+  const [scenes, setScenes] = useState<string[]>([]);
+  async function readGroup(
+    input: HTMLInputElement,
+    max: number,
+    save: (urls: string[]) => void,
+  ) {
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (!files.length) return;
+    if (
+      files.length > max ||
+      files.some(
+        (file) =>
+          file.size > 2097152 ||
+          !["image/png", "image/jpeg"].includes(file.type),
+      )
+    ) {
+      setError("Choose up to " + max + " JPEG or PNG files, each up to 2 MiB.");
+      return;
+    }
+    setReadingImage(true);
+    setError("");
+    try {
+      const data = await Promise.all(
+        files.map(
+          (file) =>
+            new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = () => reject(new Error());
+              reader.readAsDataURL(file);
+            }),
+        ),
+      );
+      save(data);
+    } catch {
+      setError("Could not read the reference images.");
+    } finally {
+      setReadingImage(false);
+    }
+  }
   const [styleImage, setStyleImage] = useState("");
   const [startingImage, setStartingImage] = useState("");
   const sourceImage = kind === "image" ? styleImage : startingImage;
@@ -134,7 +177,9 @@ export default function StudioWorkspace({
   const imageVideo =
     availableModels.find(
       (item) =>
-        item.configured && item.requiresImage && item.id === tool?.id + "-image-to-video",
+        item.configured &&
+        item.requiresImage &&
+        item.id === tool?.id + "-image-to-video",
     ) ??
     availableModels.find(
       (item) =>
@@ -143,12 +188,40 @@ export default function StudioWorkspace({
         item.id === tool?.id.replace("-text-to-video", "-image-to-video"),
     ) ??
     availableModels.find(
-      (item) => item.configured && item.requiresImage && item.provider === tool?.provider,
+      (item) =>
+        item.configured &&
+        item.requiresImage &&
+        item.provider === tool?.provider,
     ) ??
     availableModels.find((item) => item.configured && item.requiresImage);
   const aspectRatio = tool?.aspectRatios?.includes(ratio) ? ratio : undefined;
-  const missingImage = Boolean(tool?.requiresImage && !sourceImage && !sourceAssetId);
-  const maxPromptChars = tool?.maxPromptChars ?? (kind === "audio" ? 2000 : 4000);
+  const referenceData = tool?.characterReference
+    ? {
+        ...(characterImage && (angles.length || extras.length)
+          ? {
+              elements: [[characterImage, ...angles], ...extras].map(
+                ([front, ...views]) => ({
+                  frontal_image_url: front,
+                  ...(views.length ? { reference_image_urls: views } : {}),
+                }),
+              ),
+            }
+          : { characterImage: characterImage || undefined }),
+        ...(scenes.length ? { sceneImageUrls: scenes } : {}),
+      }
+    : {};
+  const missingImage = Boolean(
+    tool?.requiresImage &&
+    !sourceImage &&
+    !sourceAssetId &&
+    !(tool.characterReference && (characterImage || scenes.length)),
+  );
+  const tooLarge =
+    !!tool?.characterReference &&
+    JSON.stringify([referenceData, sourceImage]).length >
+      6 * 1024 * 1024 - 50000;
+  const maxPromptChars =
+    tool?.maxPromptChars ?? (kind === "audio" ? 2000 : 4000);
   const [count, setCount] = useState(1);
   const [style, setStyle] = useState("");
   type Options = {
@@ -166,20 +239,26 @@ export default function StudioWorkspace({
     }));
   }
   const resolution =
-    selected.resolution ?? tool?.parameters?.resolution ?? tool?.resolutions?.[0];
+    selected.resolution ??
+    tool?.parameters?.resolution ??
+    tool?.resolutions?.[0];
   const seconds =
     selected.seconds ??
     tool?.parameters?.duration_seconds ??
     (parseInt(tool?.parameters?.duration ?? "") || tool?.durations?.[0]);
   const audio = tool?.audioConfigurable ? (selected.audio ?? false) : undefined;
-  const instrumental = tool?.instrumental ? (selected.instrumental ?? false) : undefined;
+  const instrumental = tool?.instrumental
+    ? (selected.instrumental ?? false)
+    : undefined;
   const settings = useMemo(
     () => ({ resolution, seconds, audio, instrumental }),
     [resolution, seconds, audio, instrumental],
   );
   const custom = tool?.provider === "venice" || !!tool?.audioConfigurable;
   const voiceOptions = tool?.voices ?? [];
-  const chosenVoice = voiceOptions.includes(voice) ? voice : (tool?.defaultVoice ?? "");
+  const chosenVoice = voiceOptions.includes(voice)
+    ? voice
+    : (tool?.defaultVoice ?? "");
   const dialogue = dialogueCast(prompt, voiceOptions, cast);
   const scriptError = spoken && audioMode === "dialogue" ? dialogue.error : "";
   const speechArgs = spoken
@@ -198,16 +277,23 @@ export default function StudioWorkspace({
   const quoteBody =
     custom &&
     !missingImage &&
+    !tooLarge &&
     !guest &&
     tool?.configured &&
-    (!spoken || (prompt.trim() && !scriptError && prompt.trim().length <= maxPromptChars))
+    (!spoken ||
+      (prompt.trim() && !scriptError && prompt.trim().length <= maxPromptChars))
       ? JSON.stringify({
           model: tool.id,
           ...(speechArgs ? { ...speechArgs, prompt: prompt.trim() } : {}),
           settings,
           aspectRatio,
-          sourceImage: tool.requiresImage ? sourceImage || undefined : undefined,
-          sourceAssetId: tool.requiresImage ? sourceAssetId || undefined : undefined,
+          ...referenceData,
+          sourceImage: tool.requiresImage
+            ? sourceImage || undefined
+            : undefined,
+          sourceAssetId: tool.requiresImage
+            ? sourceAssetId || undefined
+            : undefined,
         })
       : "";
   const [quote, setQuote] = useState<{
@@ -251,7 +337,8 @@ export default function StudioWorkspace({
   const requiredCredits = (hold ?? Infinity) * count;
   const estimated = custom ? price?.estimated : tool?.estimatedAiCredits;
   const finalPrompt =
-    prompt.trim() + (kind === "image" && style ? "\nVisual style: " + style : "");
+    prompt.trim() +
+    (kind === "image" && style ? "\nVisual style: " + style : "");
   const referenceModel = availableModels.find(
     (item) => item.configured && item.supportsReference,
   );
@@ -311,6 +398,7 @@ export default function StudioWorkspace({
       locked.current ||
       balance < requiredCredits ||
       missingImage ||
+      tooLarge ||
       readingImage ||
       !tool?.configured ||
       !prompt.trim() ||
@@ -350,8 +438,7 @@ export default function StudioWorkspace({
                   : undefined,
               sourceAssetId:
                 tool.requiresImage && sourceAssetId ? sourceAssetId : undefined,
-              characterImage:
-                tool.characterReference && characterImage ? characterImage : undefined,
+              ...referenceData,
               prompt: finalPrompt,
             }),
           },
@@ -381,6 +468,11 @@ export default function StudioWorkspace({
       setError(
         `${(e as Error).message} Check your library before starting another generation.`,
       );
+      // A stale price needs a fresh quote and a new user decision, never an automatic retry.
+      if (custom) {
+        setQuote(null);
+        setQuoteRetry((previous) => previous + 1);
+      }
       await Promise.allSettled([reloadLibrary(), reloadBalance()]);
     } finally {
       locked.current = false;
@@ -451,7 +543,11 @@ export default function StudioWorkspace({
   return (
     <section className={styles.studio} aria-label="Hatcher Canvas">
       <header className={styles.header}>
-        <button className={styles.mobile} onClick={onMenu} aria-label="Open navigation">
+        <button
+          className={styles.mobile}
+          onClick={onMenu}
+          aria-label="Open navigation"
+        >
           <Menu size={20} />
         </button>
         <div className={styles.identity}>
@@ -470,10 +566,16 @@ export default function StudioWorkspace({
           <p>Make an image. Set a scene in motion. Find its sound.</p>
         </div>
         <div className={styles.tabs} aria-label="Canvas views">
-          <button aria-pressed={tab === "create"} onClick={() => setTab("create")}>
+          <button
+            aria-pressed={tab === "create"}
+            onClick={() => setTab("create")}
+          >
             Create
           </button>
-          <button aria-pressed={tab === "library"} onClick={() => setTab("library")}>
+          <button
+            aria-pressed={tab === "library"}
+            onClick={() => setTab("library")}
+          >
             Your library
           </button>
         </div>
@@ -513,7 +615,11 @@ export default function StudioWorkspace({
                 ))}
               </div>
               {kind === "audio" && (
-                <div className={styles.modeTabs} role="group" aria-label="Audio type">
+                <div
+                  className={styles.modeTabs}
+                  role="group"
+                  aria-label="Audio type"
+                >
                   {(["music", "speech", "dialogue"] as const).map((item) => (
                     <button
                       type="button"
@@ -564,7 +670,10 @@ export default function StudioWorkspace({
                     id="generation-model"
                     value={tool?.id ?? ""}
                     disabled={
-                      loading || busy || Boolean(checking) || !availableModels.length
+                      loading ||
+                      busy ||
+                      Boolean(checking) ||
+                      !availableModels.length
                     }
                     onChange={(event) =>
                       spoken
@@ -579,19 +688,29 @@ export default function StudioWorkspace({
                       <option value="">No models available</option>
                     )}
                     {availableModels.map((item) => (
-                      <option key={item.id} value={item.id} disabled={!item.configured}>
+                      <option
+                        key={item.id}
+                        value={item.id}
+                        disabled={!item.configured}
+                      >
                         {item.label}
                         {" · Venice "}
-                        {spoken ? "· MP3" : "· ~" + item.estimatedAiCredits + " credits"}
+                        {spoken
+                          ? "· MP3"
+                          : "· ~" + item.estimatedAiCredits + " credits"}
                         {!item.configured ? " (unavailable)" : ""}
                       </option>
                     ))}
                   </select>
                 )}
               </div>
-              {kind === "video" && tool?.requiresImage && !tool.aspectRatios?.length && (
-                <p className={styles.hint}>Video format follows the starting image.</p>
-              )}
+              {kind === "video" &&
+                tool?.requiresImage &&
+                !tool.aspectRatios?.length && (
+                  <p className={styles.hint}>
+                    Video format follows the starting image.
+                  </p>
+                )}
               {Boolean(tool?.aspectRatios && tool.aspectRatios.length > 1) && (
                 <label>
                   {kind === "video" ? "Video format" : "Aspect ratio"}
@@ -664,7 +783,10 @@ export default function StudioWorkspace({
                   {kind === "image" && (
                     <label>
                       Style
-                      <select value={style} onChange={(e) => setStyle(e.target.value)}>
+                      <select
+                        value={style}
+                        onChange={(e) => setStyle(e.target.value)}
+                      >
                         <option value="">From prompt</option>
                         {[
                           "Photographic",
@@ -700,7 +822,9 @@ export default function StudioWorkspace({
                       Duration
                       <select
                         value={seconds}
-                        onChange={(e) => choose({ seconds: Number(e.target.value) })}
+                        onChange={(e) =>
+                          choose({ seconds: Number(e.target.value) })
+                        }
                       >
                         {tool.durations.map((v) => (
                           <option key={v} value={v}>
@@ -715,7 +839,9 @@ export default function StudioWorkspace({
                       Video sound
                       <select
                         value={String(audio)}
-                        onChange={(e) => choose({ audio: e.target.value === "true" })}
+                        onChange={(e) =>
+                          choose({ audio: e.target.value === "true" })
+                        }
                       >
                         <option value="false">Off</option>
                         <option value="true">On</option>
@@ -738,88 +864,211 @@ export default function StudioWorkspace({
                   )}
                 </fieldset>
               )}
-              {kind === "image" && !tool?.supportsReference && referenceModel && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    setSelectedModels((prev) => ({ ...prev, image: referenceModel.id }))
-                  }
-                >
-                  Use a style reference with {referenceModel.label}
-                </button>
-              )}
+              {kind === "image" &&
+                !tool?.supportsReference &&
+                referenceModel && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      setSelectedModels((prev) => ({
+                        ...prev,
+                        image: referenceModel.id,
+                      }))
+                    }
+                  >
+                    Use a style reference with {referenceModel.label}
+                  </button>
+                )}
               {(tool?.supportsReference ||
                 tool?.requiresImage ||
                 (kind === "video" && imageVideo)) &&
-                (tool?.characterReference ? ["start", "character"] : ["start"]).map(
-                  (role) => (
-                    <label key={role}>
-                      {tool?.supportsReference
-                        ? "Style reference · optional PNG or JPEG"
-                        : role === "start"
-                          ? sourceAssetId
-                            ? "Starting image selected from library"
-                            : tool?.requiresImage
-                              ? "Starting image"
-                              : `Upload a starting image with ${imageVideo?.label}`
-                          : "Character sheet (optional)"}
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg"
-                        disabled={busy || readingImage}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (role === "start" && kind === "video") setSourceAssetId("");
-                          const setImage =
-                            role === "start" ? setSourceImage : setCharacterImage;
-                          setImage("");
-                          if (!file) return;
+                (tool?.characterReference
+                  ? ["start", "character"]
+                  : ["start"]
+                ).map((role) => (
+                  <label key={role}>
+                    {tool?.supportsReference
+                      ? "Style reference · optional PNG or JPEG"
+                      : role === "start"
+                        ? sourceAssetId
+                          ? "Starting image selected from library"
+                          : tool?.requiresImage
+                            ? tool.characterReference
+                              ? "Starting image (optional)"
+                              : "Starting image"
+                            : `Upload a starting image with ${imageVideo?.label}`
+                        : "Character sheet (optional)"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      disabled={busy || readingImage}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (role === "start" && kind === "video")
+                          setSourceAssetId("");
+                        if (role === "character") {
+                          setAngles([]);
+                          setExtras([]);
+                        }
+                        const setImage =
+                          role === "start" ? setSourceImage : setCharacterImage;
+                        setImage("");
+                        if (!file) return;
+                        if (
+                          file.size > 2097152 ||
+                          !["image/jpeg", "image/png"].includes(file.type)
+                        ) {
+                          setError("Choose a JPEG or PNG up to 2 MiB.");
+                          return;
+                        }
+                        setError("");
+                        setReadingImage(true);
+                        const reader = new FileReader();
+                        reader.onload = () => {
                           if (
-                            file.size > 2097152 ||
-                            !["image/jpeg", "image/png"].includes(file.type)
+                            role === "start" &&
+                            !tool?.requiresImage &&
+                            imageVideo
                           ) {
-                            setError("Choose a JPEG or PNG up to 2 MiB.");
-                            return;
+                            setSelectedModels((previous) => ({
+                              ...previous,
+                              video: imageVideo.id,
+                            }));
                           }
-                          setError("");
-                          setReadingImage(true);
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            if (role === "start" && !tool?.requiresImage && imageVideo) {
-                              setSelectedModels((previous) => ({
-                                ...previous,
-                                video: imageVideo.id,
-                              }));
-                            }
-                            setImage(String(reader.result));
-                          };
-                          reader.onerror = () => setError("Could not read the image.");
-                          reader.onloadend = () => setReadingImage(false);
-                          reader.readAsDataURL(file);
+                          setImage(String(reader.result));
+                        };
+                        reader.onerror = () =>
+                          setError("Could not read the image.");
+                        reader.onloadend = () => setReadingImage(false);
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                    {role === "start" && sourceImage && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setSourceImage("")}
+                      >
+                        Remove selected image
+                      </button>
+                    )}
+                    {role === "character" && characterImage && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setCharacterImage("");
+                          setAngles([]);
+                          setExtras([]);
                         }}
-                      />
-                      {role === "start" && sourceImage && (
+                      >
+                        Remove character sheet
+                      </button>
+                    )}
+                  </label>
+                ))}
+              {tool?.characterReference && (
+                <>
+                  <p className={styles.hint}>
+                    Choose a starting frame, a character or a scene. Refer to
+                    characters as @Element1 and scenes as @Image1 in your
+                    prompt.
+                  </p>
+                  {sourceAssetId && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setSourceAssetId("")}
+                    >
+                      Remove library frame
+                    </button>
+                  )}
+                  {characterImage && (
+                    <>
+                      <label>
+                        Extra views of @Element1 (up to 3)
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg"
+                          multiple
+                          disabled={busy || readingImage}
+                          onChange={(e) =>
+                            void readGroup(e.currentTarget, 3, setAngles)
+                          }
+                        />
+                      </label>
+                      {angles.length > 0 && (
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => setSourceImage("")}
+                          onClick={() => setAngles([])}
                         >
-                          Remove selected image
+                          Remove extra views ({angles.length})
                         </button>
                       )}
-                      {role === "character" && characterImage && (
+                      {extras.map((group, index) => (
                         <button
                           type="button"
+                          key={index}
                           disabled={busy}
-                          onClick={() => setCharacterImage("")}
+                          onClick={() =>
+                            setExtras((items) =>
+                              items.filter((_, i) => i !== index),
+                            )
+                          }
                         >
-                          Remove character sheet
+                          Remove @Element{index + 2} ({group.length} images)
                         </button>
+                      ))}
+                      {extras.length < 3 && (
+                        <label>
+                          Add @Element{extras.length + 2} (front first, then up
+                          to 3 views)
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg"
+                            multiple
+                            disabled={busy || readingImage}
+                            onChange={(e) =>
+                              void readGroup(e.currentTarget, 4, (urls) =>
+                                setExtras((items) => [...items, urls]),
+                              )
+                            }
+                          />
+                        </label>
                       )}
-                    </label>
-                  ),
-                )}
+                    </>
+                  )}
+                  <label>
+                    Scene references (up to 4)
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      multiple
+                      disabled={busy || readingImage}
+                      onChange={(e) =>
+                        void readGroup(e.currentTarget, 4, setScenes)
+                      }
+                    />
+                  </label>
+                  {scenes.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setScenes([])}
+                    >
+                      Remove scenes ({scenes.length})
+                    </button>
+                  )}
+                  {tooLarge && (
+                    <p role="alert">
+                      Use smaller references or remove images to fit the 6 MiB
+                      request limit.
+                    </p>
+                  )}
+                </>
+              )}
               {spoken && (
                 <p className={styles.hint}>
                   {audioMode === "dialogue"
@@ -827,11 +1076,14 @@ export default function StudioWorkspace({
                     : "Enter the exact words to speak in your chosen language. The output is an MP3."}
                 </p>
               )}
-              {scriptError && prompt.trim() && <p role="alert">{scriptError}</p>}
+              {scriptError && prompt.trim() && (
+                <p role="alert">{scriptError}</p>
+              )}
               {kind === "audio" && !spoken && (
                 <p className={styles.hint}>
-                  Choose a model and describe the musical style and mood. You can include
-                  original lyrics where supported.
+                  {tool?.id === "venice/elevenlabs-sound-effects-v2"
+                    ? "Describe the sound, setting and timing of your effect."
+                    : "Choose a model and describe the musical style and mood. You can include original lyrics where supported."}
                 </p>
               )}
               {finalPrompt.length > maxPromptChars && (
@@ -839,21 +1091,29 @@ export default function StudioWorkspace({
                   Shorten the prompt or choose a model with a larger limit.
                 </p>
               )}
-              {tool?.description && <p className={styles.hint}>{tool.description}</p>}
+              {tool?.description && (
+                <p className={styles.hint}>{tool.description}</p>
+              )}
               {!guest &&
                 !loading &&
-                availableModels.filter((item) => item.configured).length === 1 && (
+                availableModels.filter((item) => item.configured).length ===
+                  1 && (
                   <p className={styles.hint}>
                     One model is available for this format right now.
                   </p>
                 )}
               {quoteBody && quoteError && (
-                <button type="button" onClick={() => setQuoteRetry((v) => v + 1)}>
+                <button
+                  type="button"
+                  onClick={() => setQuoteRetry((v) => v + 1)}
+                >
                   {quoteError} Retry
                 </button>
               )}
               {tool?.minPromptChars && tool.minPromptChars > 1 && (
-                <p className={styles.hint}>Minimum {tool.minPromptChars} characters</p>
+                <p className={styles.hint}>
+                  Minimum {tool.minPromptChars} characters
+                </p>
               )}
               <div className={styles.cost}>
                 <span>
@@ -881,7 +1141,10 @@ export default function StudioWorkspace({
                 </p>
               )}
               {guest ? (
-                <Link className={styles.primary} href="/login?return=%2F%3Fmode%3Dcanvas">
+                <Link
+                  className={styles.primary}
+                  href="/login?return=%2F%3Fmode%3Dcanvas"
+                >
                   Sign in to create <ArrowUpRight size={16} />
                 </Link>
               ) : (
@@ -898,6 +1161,7 @@ export default function StudioWorkspace({
                     finalPrompt.length < (tool.minPromptChars ?? 1) ||
                     !model ||
                     missingImage ||
+                    tooLarge ||
                     readingImage ||
                     balance < requiredCredits
                   }
@@ -926,8 +1190,8 @@ export default function StudioWorkspace({
                 </button>
               )}
               <p className={styles.hint}>
-                Canvas uses the same account AI Credits as Chat and your agents. No
-                separate Canvas subscription.
+                Canvas uses the same account AI Credits as Chat and your agents.
+                No separate Canvas subscription.
               </p>
             </section>
             <div className={styles.direction}>
@@ -983,7 +1247,9 @@ export default function StudioWorkspace({
             {!guest && (
               <button
                 disabled={loading || busy || Boolean(checking)}
-                onClick={() => void reloadLibrary().catch((e) => setError(e.message))}
+                onClick={() =>
+                  void reloadLibrary().catch((e) => setError(e.message))
+                }
               >
                 <RefreshCw size={15} />
                 Refresh library
@@ -1108,7 +1374,8 @@ export default function StudioWorkspace({
                             setAssets((prev) =>
                               prev.filter((item) => item.id !== asset.id),
                             );
-                            if (sourceAssetId === asset.id) setSourceAssetId("");
+                            if (sourceAssetId === asset.id)
+                              setSourceAssetId("");
                             await reloadLibrary();
                           } catch (e) {
                             setError((e as Error).message);
@@ -1139,8 +1406,13 @@ export default function StudioWorkspace({
                             const video =
                               tools.find(
                                 (t) =>
-                                  t.requiresImage && t.configured && t.characterReference,
-                              ) ?? tools.find((t) => t.requiresImage && t.configured)!;
+                                  t.requiresImage &&
+                                  t.configured &&
+                                  t.characterReference,
+                              ) ??
+                              tools.find(
+                                (t) => t.requiresImage && t.configured,
+                              )!;
                             setStartingImage("");
                             setSourceAssetId(asset.id);
                             setKind("video");
@@ -1168,7 +1440,8 @@ export default function StudioWorkspace({
                             }));
                         }
                         const nextAudio =
-                          asset.speech?.kind ?? (statusTool?.voices ? "speech" : "music");
+                          asset.speech?.kind ??
+                          (statusTool?.voices ? "speech" : "music");
                         if (assetKind === "audio") {
                           setAudioMode(nextAudio);
                           if (nextAudio !== "music")
@@ -1177,14 +1450,18 @@ export default function StudioWorkspace({
                           if (asset.speech?.speakers)
                             setCast(
                               new Map(
-                                asset.speech.speakers.map((s) => [s.name, s.voice]),
+                                asset.speech.speakers.map((s) => [
+                                  s.name,
+                                  s.voice,
+                                ]),
                               ),
                             );
                         }
                         setDrafts((prev) => ({
                           ...prev,
-                          [assetKind === "audio" ? nextAudio : (assetKind ?? draftKey)]:
-                            asset.prompt,
+                          [assetKind === "audio"
+                            ? nextAudio
+                            : (assetKind ?? draftKey)]: asset.prompt,
                         }));
                         setTab("create");
                       }}
