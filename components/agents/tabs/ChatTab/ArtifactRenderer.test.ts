@@ -603,3 +603,32 @@ describe('splitMessageArtifacts', () => {
     ]);
   });
 });
+
+describe('workspace download recovery', () => {
+  const agentId = 'synthetic';
+  const base = 'MEDIA:/home/hermes/.hermes/workspace/';
+  const spec = (filename: string) => 'hatcher-file\n' + JSON.stringify({ filename, url: base + filename });
+  it.each([10,22])('recovers all %i unfenced blocks, including the archive', count => {
+    const raw = Array.from({length:count}, (_,i) => spec(i ? 'file '+i+'.txt' : 'a #1.zip')).join('\n\n');
+    const parts = splitMessageArtifacts('Start\n'+raw+'\nEnd', { agentId });
+    const files = parts.filter(p => p.kind === 'file');
+    expect(files).toHaveLength(count);
+    expect(files[0]?.artifact.downloadUrl).toContain('/agents/synthetic/container-files/media?');
+    expect(files[0]?.artifact.downloadUrl).toContain('download=1');
+    expect(new URL(files[0]!.artifact.downloadUrl!, 'https://test.invalid').searchParams.get('path')).toBe(base.slice(6)+'a #1.zip');
+    expect(parts[0]).toMatchObject({kind:'markdown',content:'Start\n'});
+    expect(parts.at(-1)).toMatchObject({kind:'markdown',content:'\nEnd'});
+  });
+  it('accepts CRLF, standalone and linked document directives, preserves proper fences', () => {
+    const text = [spec('a.pdf'),'MEDIA:/home/hermes/.hermes/workspace/b.zip',
+      '[Report](MEDIA:/home/node/.openclaw/workspace/c.docx)','```'+spec('d.csv')+'\n```'].join('\n').replaceAll('\n','\r\n');
+    expect(splitMessageArtifacts(text,{agentId}).filter(p=>p.kind==='file')).toHaveLength(4);
+  });
+  it('keeps examples, unrelated text, invalid paths and external lookalikes inert', () => {
+    for(const text of ['```text\n'+spec('a.zip')+'\n```', 'hatcher-file\n{bad json}', spec('../escape.zip'),
+      spec('a.zip').replace(base,'https://example.org/'), 'Mention '+spec('a.zip'), spec('a.zip').replace(base,'MEDIA:/etc/')]) {
+      expect(splitMessageArtifacts(text,{agentId}).filter(p=>p.kind==='file')).toHaveLength(0);
+    }
+    expect(splitMessageArtifacts(spec('a.zip')).filter(p=>p.kind==='file')).toHaveLength(0);
+  });
+});

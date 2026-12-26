@@ -280,6 +280,7 @@ export function useWebSocketChat({
           }
           break;
         case 'chat_message':
+          if (msg.payload.sessionId && msg.payload.sessionId !== sessionIdRef.current) break;
           if ((msg.payload.metadata as Record<string, unknown> | undefined)?.turnId === resumedTurnIdRef.current) break;
           if (onMessageRef.current) {
             onMessageRef.current(msg.payload as unknown as LiveChatMessage);

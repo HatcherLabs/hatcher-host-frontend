@@ -77,8 +77,11 @@ const ARTIFACT_RE = new RegExp(
     String.raw`\[([^\]\n]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)`,
     String.raw`\[File:\s*([^\]\n]+?)\]`,
     String.raw`<iframe\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*(?:<\/iframe>)?`,
-    String.raw`(^|\n)[ \t]*(MEDIA:[^\s<>)]+)[ \t]*(?=\n|$)`,
+    String.raw`(^|\n)[ \t]*(MEDIA:[^\s<>)]+)[ \t]*(?=\r?\n|$)`,
     String.raw`((?:https?:\/\/|\/|\./|[A-Za-z0-9_-])[\w./~:%@?&=+#-]*\.${MEDIA_EXT_PATTERN}(?:[?#][^\s<>)]*)?)`,
+    // Some agent replies preserve the hatcher-file header and one-line JSON
+    // but omit the backticks. Match only a complete, standalone pair of lines.
+    String.raw`(?<![^\n])[ \t]*hatcher-file[ \t]*\r?\n[ \t]*(\{[^\r\n]*\})[ \t]*(?=\r?\n|$)`,
   ].join('|'),
   'gi',
 );
@@ -530,6 +533,28 @@ function normalizeFileArtifact(raw: unknown, options: ArtifactParseOptions = {})
     ...(mediaType ? { mediaType } : {}),
     ...(sizeBytes !== undefined ? { sizeBytes } : {}),
   };
+}
+
+// Keep legacy recovery narrower than the explicit fenced artifact format.
+// Only a workspace path is eligible, never an arbitrary URL or embedded HTML.
+function workspaceFile(raw: unknown, options: ArtifactParseOptions): FileArtifact | null {
+  if (!options.agentId || typeof raw !== 'string') return null;
+  if (!/^MEDIA:\/home\/(?:hermes\/\.hermes|node\/\.openclaw|ironclaw\/\.ironclaw\/reborn)\/workspace\/.+/i.test(raw)) return null;
+  const path = normalizeContainerMediaPath(raw.slice(6), false);
+  if (!path || path.endsWith('/') || /\p{Cc}/u.test(path)) return null;
+  const url = proxiedContainerMediaUrl(path, options.agentId);
+  const filename = path.split('/').pop()!;
+  return { title: filename, filename, url, downloadUrl: artifactDownloadUrl(url, filename) };
+}
+
+function recoverFileBlock(json: string, options: ArtifactParseOptions): FileArtifact | null {
+  try {
+    const value = JSON.parse(json);
+    if (typeof value?.filename !== 'string' || !value.filename.trim()) return null;
+    return workspaceFile(value.url, options);
+  } catch {
+    return null;
+  }
 }
 
 function parseFile(rawJson: string, options: ArtifactParseOptions = {}): FileArtifact | null {
@@ -1044,7 +1069,10 @@ export function splitMessageArtifacts(content: string, options: ArtifactParseOpt
       Math.min(content.length, index + match[0].length + 800),
     );
 
-    if (fenceType === 'hatcher-file' || fenceType === 'file') {
+    if (match[12]) {
+      const file = recoverFileBlock(match[12], options);
+      parts.push(file ? { kind: 'file', artifact: file } : { kind: 'markdown', content: match[0] });
+    } else if (fenceType === 'hatcher-file' || fenceType === 'file') {
       const artifact = parseFile(fenceBody, options);
       if (artifact) {
         parts.push(mediaPartFromFileArtifact(artifact) ?? { kind: 'file', artifact });
@@ -1131,7 +1159,8 @@ export function splitMessageArtifacts(content: string, options: ArtifactParseOpt
           artifact: playbackArtifactFromUrl(linkUrl, linkText || 'Audio', mediaType),
         });
       } else {
-        parts.push({ kind: 'markdown', content: match[0] });
+        const file = workspaceFile(match[6], options);
+        parts.push(file ? { kind: 'file', artifact: file } : { kind: 'markdown', content: match[0] });
       }
     } else if (fileUrl) {
       const artifact = fileArtifactFromUrl(fileUrl, options);
@@ -1158,7 +1187,8 @@ export function splitMessageArtifacts(content: string, options: ArtifactParseOpt
       } else if (mediaKind === 'audio') {
         parts.push({ kind: 'audio', artifact: playbackArtifactFromUrl(url, filenameFromUrl(url), mediaType) });
       } else {
-        parts.push({ kind: 'markdown', content: match[0] });
+        const file = workspaceFile(match[10], options);
+        parts.push(file ? { kind: 'file', artifact: file } : { kind: 'markdown', content: match[0] });
       }
     } else {
       parts.push({ kind: 'markdown', content: match[0] });

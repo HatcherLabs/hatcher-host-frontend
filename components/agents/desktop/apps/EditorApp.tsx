@@ -98,6 +98,7 @@ export function EditorApp({ agent, windowId, path }: EditorAppProps) {
   return (
     <div className="h-full p-4">
       <FileEditor
+        agentId={agent.id}
         fill
         file={file}
         value={value}

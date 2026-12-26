@@ -123,6 +123,7 @@ export function FilesTab() {
   if (editingFile) {
     return (
       <FileEditor
+        agentId={agentId}
         file={editingFile}
         value={editContent}
         onChange={setEditContent}

@@ -2,7 +2,7 @@
 
 import { visiblePoll } from '@/lib/visible-poll';
 import { alertAgentReply } from '@/lib/browser-alerts';
-import { mergeChatHistory } from '@/components/agents/tabs/ChatTab/chatHistoryPagination';
+import { insertLiveMessage, mergeChatHistory } from '@/components/agents/tabs/ChatTab/chatHistoryPagination';
 
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -1212,15 +1212,12 @@ export default function AgentWorkspace({ id, embedded = false, onAgentChange, on
             }
           }
         }
-        return [
-          ...prev,
-          {
-            id: message.id,
-            role: 'assistant',
-            content: message.content,
-            timestamp: new Date(message.ts),
-          },
-        ];
+        return insertLiveMessage(prev, {
+          id: message.id,
+          role: 'assistant',
+          content: message.content,
+          timestamp: new Date(message.ts),
+        });
       });
       if (recoveredFromDisconnect) {
         wsStreamingMsgRef.current = false;

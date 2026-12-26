@@ -1,12 +1,16 @@
 'use client';
 
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { downloadFile } from './download';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ChevronRight, Loader2, Save, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Download, Loader2, Save, X } from 'lucide-react';
 import { CodeEditor } from '@/components/ui/CodeEditor';
 import { shouldUseCodeEditor } from '@/components/ui/code-editor-utils';
 import { getFileIcon } from './FileExplorer';
 
 export interface FileEditorProps {
+  agentId: string;
   /** The opened file; `content` is the last saved content. */
   file: { path: string; name: string; content: string };
   value: string;
@@ -26,6 +30,7 @@ export interface FileEditorProps {
  * the tab keeps its exact behavior; the agent desktop reuses it in windows.
  */
 export function FileEditor({
+  agentId,
   file,
   value,
   onChange,
@@ -37,6 +42,20 @@ export function FileEditor({
   accentColor,
   fill = false,
 }: FileEditorProps) {
+  const t = useTranslations('dashboard.agentDetail.files');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadFailed, setDownloadFailed] = useState(false);
+  const download = async () => {
+    setDownloadFailed(false);
+    setDownloading(true);
+    try {
+      await downloadFile(agentId, file);
+    } catch {
+      setDownloadFailed(true);
+    } finally {
+      setDownloading(false);
+    }
+  };
   const isModified = value !== file.content;
   const isEnvFile = /^\.env/i.test(file.name);
   // Very large or binary-looking files fall back to the plain textarea —
@@ -54,12 +73,12 @@ export function FileEditor({
     >
       {/* Editor header */}
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <button onClick={onClose} className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors">
             <ArrowLeft size={16} />
           </button>
           {getFileIcon(file.name, 'file')}
-          <span className="text-sm font-medium text-[var(--text-primary)] font-mono">{file.name}</span>
+          <span className="truncate text-sm font-medium text-[var(--text-primary)] font-mono">{file.name}</span>
           {isModified && <span className="text-[10px] text-[var(--color-warning)] ml-1">Modified</span>}
           {isEnvFile && (
             <span className="text-[10px] text-[var(--color-destructive)] bg-[var(--color-destructive-bg)] border border-[var(--color-destructive-border)] rounded px-1.5 py-0.5 ml-1">
@@ -69,6 +88,16 @@ export function FileEditor({
         </div>
         <div className="flex items-center gap-2">
           {saveMessage && <span className="text-xs text-[var(--color-success)]">{saveMessage}</span>}
+          <button
+            type="button"
+            onClick={download}
+            title={isModified ? 'Download the last saved version' : t('download')}
+            aria-label={t('download') + ' ' + file.name}
+            disabled={saving || downloading}
+            className="rounded-lg p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] disabled:opacity-50"
+          >
+            {downloading ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+          </button>
           <button
             onClick={onSave}
             disabled={saving || !isModified}
@@ -94,6 +123,7 @@ export function FileEditor({
         ))}
       </div>
 
+      {downloadFailed && <p role="alert" className="mb-3 text-xs text-[var(--color-destructive)]">Download failed. Check the saved file and try again.</p>}
       {error && <div className="mb-3 text-xs text-[var(--color-destructive)] bg-[var(--color-destructive-bg)] border border-[var(--color-destructive-border)] rounded-lg px-3 py-2">{error}</div>}
       {useRichEditor ? (
         <div

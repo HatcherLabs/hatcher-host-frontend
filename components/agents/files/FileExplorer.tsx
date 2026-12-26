@@ -2,9 +2,11 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { downloadFile, isBinaryFile } from './download';
 import { api } from '@/lib/api';
 import { motion } from 'framer-motion';
 import {
+  Download,
   File,
   Folder,
   FolderOpen,
@@ -186,12 +188,27 @@ export function FileExplorer({
     }
   };
 
+  const [downloading, setDownloading] = useState<string | null>(null);
+  const download = async (entry: FileEntry) => {
+    if (downloading) return;
+    setError(null);
+    setDownloading(entry.path);
+    try {
+      await downloadFile(agentId, entry);
+    } catch {
+      setError('Download failed. Check that the file is available and the agent is running.');
+    } finally {
+      setDownloading(null);
+    }
+  };
+
   const openFile = async (entry: FileEntry) => {
     if (entry.type === 'directory') {
       navigateTo(entry.path);
       return;
     }
     setError(null);
+    if (isBinaryFile(entry.name)) return download(entry);
     const result = await onOpenFile(entry);
     if (typeof result === 'string') setError(result);
   };
@@ -424,12 +441,24 @@ export function FileExplorer({
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-1 sm:gap-3">
                   {entry.type === 'file' && (
                     <span className="text-[10px] text-[var(--text-muted)] tabular-nums">{formatBytes(entry.size)}</span>
                   )}
                   {entry.type === 'directory' && (
                     <span className="text-[10px] text-[var(--text-muted)]">DIR</span>
+                  )}
+                  {entry.type === 'file' && (
+                    <button
+                      type="button"
+                      title={t('download')}
+                      aria-label={t('download') + ' ' + entry.name}
+                      disabled={downloading !== null}
+                      onClick={(event) => { event.stopPropagation(); void download(entry); }}
+                      className="shrink-0 rounded-md p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] disabled:opacity-50"
+                    >
+                      {downloading === entry.path ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                    </button>
                   )}
                   {rowActions?.(entry)}
                   {entry.type === 'file' && (
