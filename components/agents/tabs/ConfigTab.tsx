@@ -58,6 +58,7 @@ import {
   parseModelPricingPayload,
   type ModelPricingPayload,
 } from '@/lib/model-pricing';
+import { MARKETS } from '@/lib/markets-provider';
 import { resolveLoadedModelConfig, resolveSavedModel } from '@/hooks/useAgentConfig';
 import {
   buildAgentEmbedSnippet,
@@ -340,6 +341,7 @@ export function ConfigTab() {
   const presetImportRef = useRef<HTMLInputElement | null>(null);
   const modelNetworkAgentIdRef = useRef(agent.id);
 
+  const isMarkets = configProvider === MARKETS.key;
   const isHostedMode = configProvider === hostedProvider;
   const embedPublicId = agent.id;
   const embedSnippet = useMemo(
@@ -464,6 +466,7 @@ export function ConfigTab() {
         ],
       });
     }
+    providers.push(MARKETS);
     providers.push({ key: 'custom', name: 'Custom (OpenAI-compatible)',
       description: 'Connect a public HTTPS Chat Completions endpoint with your provider API key.',
       requiresApiKey: true, requiresBaseUrl: true, models: [] });
@@ -555,6 +558,8 @@ export function ConfigTab() {
 
   const applyModelPreset = useCallback((preset: ModelPreset) => {
     setConfigProvider(preset.provider);
+    if (preset.provider === MARKETS.key) setByokBaseUrl(MARKETS.defaultBaseUrl);
+    else if (byokBaseUrl === MARKETS.defaultBaseUrl) setByokBaseUrl('');
     setConfigModel(preset.model);
     setUseCustomModel(preset.useCustomModel);
     setCustomModelInput(preset.customModelInput);
@@ -563,7 +568,7 @@ export function ConfigTab() {
       setModelPrivacyFilter(hostedModelPrivacy(getHostedModelOption(preset.model, availableHostedModels)));
       setSelectedProviderFilters([]);
     }
-  }, [availableHostedModels, setByokKeyInput, setConfigModel, setConfigProvider, setCustomModelInput, setUseCustomModel]);
+  }, [availableHostedModels, byokBaseUrl, setByokBaseUrl, setByokKeyInput, setConfigModel, setConfigProvider, setCustomModelInput, setUseCustomModel]);
 
   const updateModelPreset = useCallback((presetId: string, patch: Partial<ModelPreset>) => {
     persistModelPresets(modelPresets.map((preset) => (
@@ -1559,6 +1564,8 @@ export function ConfigTab() {
                     const provider = e.target.value;
                     const providerMeta = byokProvidersFiltered.find((candidate) => candidate.key === provider);
                     setConfigProvider(provider);
+                    if (provider === MARKETS.key) setByokBaseUrl(MARKETS.defaultBaseUrl);
+                    else if (isMarkets) setByokBaseUrl('');
                     setConfigModel(providerMeta?.models[0]?.id ?? '');
                     setUseCustomModel(false);
                     setCustomModelInput('');
@@ -1588,7 +1595,8 @@ export function ConfigTab() {
             <label className="block">
               <span className="block text-sm font-medium text-[var(--text-secondary)] mb-2">Provider model ID</span>
               <input
-                value={useCustomModel ? customModelInput : configModel}
+                readOnly={isMarkets}
+                value={isMarkets ? MARKETS.models[0].id : useCustomModel ? customModelInput : configModel}
                 onChange={(e) => {
                   setUseCustomModel(true);
                   setCustomModelInput(e.target.value);
@@ -1672,14 +1680,20 @@ export function ConfigTab() {
                 </p>
               )}
             </label>
-            {configProvider === 'custom' && (
-              <button type="button" className="config-input" disabled={testingConnection || !byokBaseUrl.trim() || !byokKeyInput.trim() || !selectedByokModelName}
+            {isMarkets && (
+              <p className="text-sm text-[var(--text-secondary)]">
+                <a className="underline" target="_blank" rel="noopener noreferrer" href="https://hatcher.markets/#payments">Create a Markets project key ↗</a>
+                {' · '}Testing sends a short prompt and uses test USDC. Keep tools and context within the Devnet limits.
+              </p>
+            )}
+            {(isMarkets || configProvider === 'custom') && (
+              <button type="button" className="config-input" disabled={testingConnection || (isMarkets && !/^hm_live_[A-Za-z0-9_-]{32,100}$/.test(byokKeyInput.trim())) || (!isMarkets && !byokBaseUrl.trim()) || !byokKeyInput.trim() || !selectedByokModelName}
                 onClick={async () => {
                   setTestingConnection(true);
                   try {
                     const result = await req<{ valid: boolean; error?: string }>('/agents/validate-key', {
-                      method: 'POST', body: JSON.stringify({ provider: 'custom', baseUrl: byokBaseUrl.trim(),
-                        model: (useCustomModel ? customModelInput : configModel).trim(), apiKey: byokKeyInput.trim() }),
+                      method: 'POST', body: JSON.stringify({ provider: 'custom', baseUrl: isMarkets ? MARKETS.defaultBaseUrl : byokBaseUrl.trim(),
+                        model: isMarkets ? MARKETS.models[0].id : (useCustomModel ? customModelInput : configModel).trim(), apiKey: byokKeyInput.trim() }),
                     });
                     if (result.success && result.data.valid) toast.success('The provider returned a chat completion.');
                     else toast.error(result.success ? result.data.error ?? 'Connection test failed.' : result.error);

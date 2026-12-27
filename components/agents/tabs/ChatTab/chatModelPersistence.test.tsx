@@ -52,3 +52,27 @@ describe('chat model persistence', () => {
     }) }));
   });
 });
+describe('Hatcher Markets Devnet', () => {
+  it('pins the endpoint and free model and restores the named provider', async () => {
+    const key = 'hm_live_' + 't'.repeat(43);
+    await act(async () => {
+      config.setConfigProvider('hatcher-markets');
+      config.setConfigModel('other');
+      config.setByokBaseUrl('https://other.example/v1');
+      config.setByokKeyInput(key);
+    });
+    const byok = { provider: 'custom', model: 'openrouter/free', apiKey: key, baseUrl: 'https://hatcher.markets/openai/v1' };
+    const current = { ...agent, config: { provider: 'custom', model: byok.model, byok: { ...byok, apiKey: '***' } } } as unknown as Agent;
+    vi.mocked(api.updateAgent).mockResolvedValue({ success: true, data: current });
+    await act(async () => { expect(await config.saveConfig()).toBe(true); });
+    expect(api.updateAgent).toHaveBeenCalledWith(agent.id, expect.objectContaining({ config: expect.objectContaining({ provider: 'custom', model: byok.model, byok }) }));
+    await act(async () => root.render(<Harness current={current} />));
+    expect(config.configProvider).toBe('hatcher-markets');
+    expect(config.hasApiKey).toBe(true);
+  });
+  it('does not send an unrelated provider key to Markets', async () => {
+    await act(async () => { config.setConfigProvider('hatcher-markets'); config.setByokKeyInput('different'); });
+    await act(async () => { expect(await config.saveConfig()).toBe(false); });
+    expect(api.updateAgent).not.toHaveBeenCalled();
+  });
+});
