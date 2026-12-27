@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import type { Agent } from '@/lib/api';
 import { getLegacyHostedProxyProviderPrefix } from '@/lib/legacy-hosted-model';
+import { MARKETS, isMarketsConfig } from '@/lib/markets-provider';
 import { getBYOKProvider } from '@hatcher/shared';
 
 export const HOSTED_PROVIDER = 'openrouter';
@@ -92,10 +93,9 @@ export function resolveLoadedModelConfig(config: Record<string, unknown>): Loade
   const topLevelProvider = typeof config.provider === 'string' ? config.provider : '';
   const settingsProvider = typeof settings?.modelProvider === 'string' ? settings.modelProvider : '';
 
-  return {
-    provider: normalizeConfigProvider(topLevelProvider || settingsProvider || HOSTED_PROVIDER),
-    model: topLevelModel || settingsModel,
-  };
+  const provider = normalizeConfigProvider(topLevelProvider || settingsProvider || HOSTED_PROVIDER);
+  const model = topLevelModel || settingsModel;
+  return { provider: isMarketsConfig(provider, model, config.byok) ? MARKETS.key : provider, model };
 }
 
 export function resolveInitialCustomModelState(
@@ -201,6 +201,7 @@ export function useAgentConfig(
   const hasApiKey = (() => {
     const char = agent?.config ?? {};
     const byok = (char as Record<string, unknown>).byok as Record<string, unknown> | undefined;
+    if (configProvider === MARKETS.key) return isMarketsConfig('custom', MARKETS.models[0].id, byok) && Boolean(byok?.apiKey);
     if (configProvider === 'custom' || byok?.provider === 'custom') {
       return byok?.provider === configProvider && byok?.baseUrl === byokBaseUrl.trim() && Boolean(byok?.apiKey);
     }
@@ -223,7 +224,12 @@ export function useAgentConfig(
       setSaveMsg('Error: Name can only contain letters, numbers, spaces, and hyphens');
       return false;
     }
-    const normalizedProvider = normalizeConfigProvider(configProvider);
+    const markets = configProvider === MARKETS.key;
+    const normalizedProvider = markets ? 'custom' : normalizeConfigProvider(configProvider);
+    if (markets && byokKeyInput.trim() && !/^hm_live_[A-Za-z0-9_-]{32,100}$/.test(byokKeyInput.trim())) {
+      setSaveMsg('Error: Enter a Markets project key from USDC payments.');
+      return false;
+    }
     const isHostedProvider = normalizedProvider === HOSTED_PROVIDER;
     if (!isHostedProvider) {
       const hasExistingKey = hasApiKey;
@@ -234,7 +240,7 @@ export function useAgentConfig(
         return false;
       }
     }
-    if (normalizedProvider === 'custom' && (!byokBaseUrl.trim() || !(useCustomModel ? customModelInput : configModel).trim())) {
+    if (!markets && normalizedProvider === 'custom' && (!byokBaseUrl.trim() || !(useCustomModel ? customModelInput : configModel).trim())) {
       setSaveMsg('Error: Enter a public HTTPS Base URL and provider model ID.');
       return false;
     }
@@ -251,7 +257,7 @@ export function useAgentConfig(
       publicChatDailyAiCreditCap: configPublicChatDailyAiCreditCap,
     });
     updateData.isPublic = publicChatPatch.isPublic;
-    const savedModel = resolveSavedModel({
+    const savedModel = markets ? MARKETS.models[0].id : resolveSavedModel({
       configProvider: normalizedProvider,
       configModel,
       useCustomModel,
@@ -269,7 +275,7 @@ export function useAgentConfig(
         byok: {
           provider: normalizedProvider,
           ...(byokKeyInput.trim() ? { apiKey: byokKeyInput.trim() } : {}),
-          ...(normalizedProvider === 'custom' ? { baseUrl: byokBaseUrl.trim() } : {}),
+          ...(normalizedProvider === 'custom' ? { baseUrl: markets ? MARKETS.defaultBaseUrl : byokBaseUrl.trim() } : {}),
           model: savedModel,
         },
       } : {}),
