@@ -1681,10 +1681,13 @@ export function ConfigTab() {
               )}
             </label>
             {isMarkets && (
-              <p className="text-sm text-[var(--text-secondary)]">
+              <div className="space-y-2 text-sm text-[var(--text-secondary)]">
+                {agent.framework === 'hermes' && (
+                  <p><strong>Markets Lite</strong> · Compact dashboard chat with a read-only UTC clock. Start a new chat after saving. Workspace files and integrations stay out of Lite requests.</p>
+                )}
+                <p>Only seller offers supply inference. Without an eligible seller, chat pauses. Host credits are never used as a fallback.</p>
                 <a className="underline" target="_blank" rel="noopener noreferrer" href="https://hatcher.markets/#payments">Create a Markets project key ↗</a>
-                {' · '}Testing sends a short prompt and uses test USDC. Keep tools and context within the Devnet limits.
-              </p>
+              </div>
             )}
             {(isMarkets || configProvider === 'custom') && (
               <button type="button" className="config-input" disabled={testingConnection || (isMarkets && !/^hm_live_[A-Za-z0-9_-]{32,100}$/.test(byokKeyInput.trim())) || (!isMarkets && !byokBaseUrl.trim()) || !byokKeyInput.trim() || !selectedByokModelName}
@@ -1695,14 +1698,14 @@ export function ConfigTab() {
                       method: 'POST', body: JSON.stringify({ provider: 'custom', baseUrl: isMarkets ? MARKETS.defaultBaseUrl : byokBaseUrl.trim(),
                         model: isMarkets ? MARKETS.models[0].id : (useCustomModel ? customModelInput : configModel).trim(), apiKey: byokKeyInput.trim() }),
                     });
-                    if (result.success && result.data.valid) toast.success('The provider returned a chat completion.');
+                    if (result.success && result.data.valid) toast.success(isMarkets ? 'Markets returned a seller quote. No test USDC spent.' : 'The provider returned a chat completion.');
                     else toast.error(result.success ? result.data.error ?? 'Connection test failed.' : result.error);
                   } catch {
                     toast.error('Could not complete the connection test.');
                   } finally {
                     setTestingConnection(false);
                   }
-                }}>{testingConnection ? 'Testing…' : 'Test connection'}</button>
+                }}>{testingConnection ? 'Testing…' : isMarkets ? 'Check seller quote' : 'Test connection'}</button>
             )}
           </div>
         )}
