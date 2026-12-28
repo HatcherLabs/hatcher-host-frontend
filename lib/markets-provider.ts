@@ -2,7 +2,7 @@
 export const MARKETS = {
   key: 'hatcher-markets',
   name: 'Hatcher Markets · Devnet',
-  description: 'OpenRouter Free via community sellers. Requires a Markets project key and test USDC on Solana Devnet. Prompts and function results go to third-party models.',
+  description: 'Only seller offers supply inference. Devnet currently lists OpenRouter Free. Use a Markets project key and test USDC. Prompts and tool results go to third-party models.',
   requiresApiKey: true,
   requiresBaseUrl: false,
   defaultBaseUrl: 'https://hatcher.markets/openai/v1',
