@@ -169,6 +169,8 @@
       "roadmapSub": "Was wir als Nächstes shippen.",
       "usageLabel": "Plattformnutzung",
       "usageSub": "Tägliches und gesamtes Tokenvolumen.",
+      "openSourceLabel": "Open Source",
+      "openSourceSub": "Relay, Agent Skills, Hatcher CI",
       "changelogLabel": "Changelog",
       "changelogSub": "Was sich wann geändert hat."
     },
@@ -230,6 +232,7 @@
     "itemTutorials": "Tutorials",
     "itemRoadmap": "Roadmap",
     "itemUsage": "Plattformnutzung",
+    "itemOpenSource": "Open Source",
     "itemChangelog": "Changelog",
     "itemSecurity": "Sicherheit",
     "itemPrivacy": "Datenschutz",

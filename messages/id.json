@@ -169,6 +169,8 @@
       "roadmapSub": "Apa yang kami kirimkan selanjutnya.",
       "usageLabel": "Penggunaan platform",
       "usageSub": "Volume token harian dan sepanjang waktu.",
+      "openSourceLabel": "Sumber terbuka",
+      "openSourceSub": "Relay, Agent Skills, Hatcher CI",
       "changelogLabel": "log perubahan",
       "changelogSub": "Apa yang berubah dan kapan."
     },
@@ -230,6 +232,7 @@
     "itemTutorials": "Tutorial",
     "itemRoadmap": "Peta jalan",
     "itemUsage": "Penggunaan platform",
+    "itemOpenSource": "Sumber terbuka",
     "itemChangelog": "log perubahan",
     "itemSecurity": "Keamanan",
     "itemPrivacy": "Privasi",

@@ -169,6 +169,8 @@
       "roadmapSub": "Sırada ne göndereceğimiz.",
       "usageLabel": "Platform kullanımı",
       "usageSub": "Günlük ve toplam token hacmi.",
+      "openSourceLabel": "Açık kaynak",
+      "openSourceSub": "Relay, Agent Skills, Hatcher CI",
       "changelogLabel": "Değişiklik Günlüğü",
       "changelogSub": "Ne değişti ve ne zaman."
     },
@@ -230,6 +232,7 @@
     "itemTutorials": "Eğitimler",
     "itemRoadmap": "Yol haritası",
     "itemUsage": "Platform kullanımı",
+    "itemOpenSource": "Açık kaynak",
     "itemChangelog": "Değişiklik Günlüğü",
     "itemSecurity": "Güvenlik",
     "itemPrivacy": "Gizlilik",

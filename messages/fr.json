@@ -169,6 +169,8 @@
       "roadmapSub": "Ce qui arrive ensuite.",
       "usageLabel": "Utilisation de la plateforme",
       "usageSub": "Volume quotidien et total de jetons.",
+      "openSourceLabel": "Open source",
+      "openSourceSub": "Relay, Agent Skills, Hatcher CI",
       "changelogLabel": "Changelog",
       "changelogSub": "Ce qui a changé et quand."
     },
@@ -230,6 +232,7 @@
     "itemTutorials": "Tutoriels",
     "itemRoadmap": "Roadmap",
     "itemUsage": "Utilisation de la plateforme",
+    "itemOpenSource": "Open source",
     "itemChangelog": "Changelog",
     "itemSecurity": "Sécurité",
     "itemPrivacy": "Confidentialité",

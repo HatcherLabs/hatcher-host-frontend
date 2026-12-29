@@ -169,6 +169,8 @@
       "roadmapSub": "Những gì chúng tôi gửi tiếp theo.",
       "usageLabel": "Mức sử dụng nền tảng",
       "usageSub": "Lượng token hàng ngày và trọn đời.",
+      "openSourceLabel": "Mã nguồn mở",
+      "openSourceSub": "Relay, Agent Skills, Hatcher CI",
       "changelogLabel": "Nhật ký thay đổi",
       "changelogSub": "Điều gì đã thay đổi và khi nào."
     },
@@ -230,6 +232,7 @@
     "itemTutorials": "Hướng dẫn",
     "itemRoadmap": "Lộ trình",
     "itemUsage": "Mức sử dụng nền tảng",
+    "itemOpenSource": "Mã nguồn mở",
     "itemChangelog": "Nhật ký thay đổi",
     "itemSecurity": "Bảo mật",
     "itemPrivacy": "Quyền riêng tư",

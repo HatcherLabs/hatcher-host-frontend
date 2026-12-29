@@ -121,6 +121,8 @@
       "roadmapSub": "Ce lansăm în continuare.",
       "usageLabel": "Utilizare platformă",
       "usageSub": "Volum zilnic și total de tokeni.",
+      "openSourceLabel": "Open source",
+      "openSourceSub": "Relay, Agent Skills, Hatcher CI",
       "changelogLabel": "Changelog",
       "changelogSub": "Ce s-a schimbat și când."
     },
@@ -182,6 +184,7 @@
     "itemTutorials": "Tutoriale",
     "itemRoadmap": "Roadmap",
     "itemUsage": "Utilizare platformă",
+    "itemOpenSource": "Open source",
     "itemChangelog": "Changelog",
     "itemSecurity": "Securitate",
     "itemPrivacy": "Confidențialitate",

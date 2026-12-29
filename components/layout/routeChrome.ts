@@ -8,7 +8,7 @@ const IMMERSIVE_PATTERNS: RegExp[] = [
   /^\/agents(?:\/|$)/,
   /^\/platform\/?$/,
   /^\/$/,
-  /^\/(?:explore|traders|features|compute|pricing|frameworks|token|roadmap|usage|blog|tutorials|changelog|help|support|security|whitepaper)(?:\/|$)/,
+  /^\/(?:explore|traders|features|compute|pricing|frameworks|token|roadmap|usage|blog|tutorials|opensource|changelog|help|support|security|whitepaper)(?:\/|$)/,
   /^\/(?:login|register|forgot-password|reset-password|verify-email)(?:\/|$)/,
   /^\/(?:privacy|terms|cookies|impressum)(?:\/|$)/,
   /^\/embed(?:\/|$)/,
