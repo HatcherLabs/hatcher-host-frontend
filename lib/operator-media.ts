@@ -4,6 +4,8 @@ export function operatorMediaScope(
   tool: string,
   kind?: string,
 ): OperatorMediaScope | null {
+  if (tool === "hatcher_refresh_media_status") return "status";
+  if (tool === "hatcher_transcribe_media") return "transcription";
   if (tool === "hatcher_create_conversation") return "conversation";
   if (tool === "hatcher_upload_media_reference") return "reference";
   if (tool === "hatcher_create_media_download") return "download";
@@ -14,10 +16,23 @@ export function operatorMediaScope(
 }
 
 export const mediaPermissions = {
+  status: {
+    label: "free status checks",
+    models: null,
+    description:
+      "Allow this client to refresh your existing Venice jobs without paying for another generation. Paid legacy checks still require individual approval.",
+  },
+  transcription: {
+    label: "transcriptions",
+    models: "Both transcription models",
+    description:
+      "This client can send your Canvas audio to Venice and spend AI Credits on transcription.",
+  },
   conversation: {
     label: "empty conversations",
     models: null,
-    description: "This client can create empty chats with any available model. This does not allow sending messages, generating media or spending AI Credits.",
+    description:
+      "This client can create empty chats with any available model. This does not allow sending messages, generating media or spending AI Credits.",
   },
   visual: {
     label: "images and videos",

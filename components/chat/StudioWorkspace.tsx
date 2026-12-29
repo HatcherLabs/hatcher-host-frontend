@@ -32,6 +32,7 @@ import {
   type StudioAsset,
 } from "@/lib/studio";
 import { dialogueCast, type AudioMode } from "@/lib/canvas-speech";
+import CanvasTranscription from "./CanvasTranscription";
 import CanvasMedia from "./CanvasMedia";
 import styles from "./StudioWorkspace.module.css";
 
@@ -75,7 +76,7 @@ export default function StudioWorkspace({
 }) {
   const routeParams = useSearchParams();
   const [kind, setKind] = useState<ChatCreateKind>("image");
-  const [tab, setTab] = useState<"create" | "library">("create");
+  const [tab, setTab] = useState<"create" | "library" | "transcribe">("create");
   useEffect(() => {
     const nextKind = routeParams.get("kind");
     if (nextKind === "speech" || nextKind === "dialogue") {
@@ -87,7 +88,12 @@ export default function StudioWorkspace({
     setTab(routeParams.get("view") === "library" ? "library" : "create");
   }, [routeParams]);
 
-  const [sourceAssetId, setSourceAssetId] = useState("");
+  const [mountedTranscript, mountTranscript] = useState(false);
+  const [editImage, setEditImage] = useState("");
+  const [photoId, setPhotoId] = useState("");
+  const [frameId, setFrameId] = useState("");
+  const sourceAssetId = kind === "image" ? photoId : frameId;
+  const setSourceAssetId = kind === "image" ? setPhotoId : setFrameId;
   const [characterImage, setCharacterImage] = useState("");
   const [angles, setAngles] = useState<string[]>([]);
   const [extras, setExtras] = useState<string[][]>([]);
@@ -134,8 +140,7 @@ export default function StudioWorkspace({
   }
   const [styleImage, setStyleImage] = useState("");
   const [startingImage, setStartingImage] = useState("");
-  const sourceImage = kind === "image" ? styleImage : startingImage;
-  const setSourceImage = kind === "image" ? setStyleImage : setStartingImage;
+
   const [ratio, setRatio] = useState("");
   const [readingImage, setReadingImage] = useState(false);
   const [audioMode, setAudioMode] = useState<AudioMode>("music");
@@ -174,6 +179,32 @@ export default function StudioWorkspace({
     availableModels.find((item) => item.default && item.configured) ??
     availableModels.find((item) => item.configured) ??
     availableModels[0];
+  const editor = tools.find(
+    (t) => t.kind === "image" && t.requiresImage && t.configured,
+  );
+  const editing = kind === "image" && !!tool?.requiresImage;
+  const sourceImage = editing
+    ? editImage
+    : kind === "image"
+      ? styleImage
+      : startingImage;
+  const setSourceImage = editing
+    ? setEditImage
+    : kind === "image"
+      ? setStyleImage
+      : setStartingImage;
+  function editPhoto(id = "") {
+    if (!editor) return;
+    setPhotoId(id);
+    setEditImage("");
+    setStyle("");
+    setCount(1);
+    setKind("image");
+    setSelectedModels((prev) => ({ ...prev, image: editor.id }));
+    setTab("create");
+    setError("");
+    setNotice("");
+  }
   const imageVideo =
     availableModels.find(
       (item) =>
@@ -238,10 +269,11 @@ export default function StudioWorkspace({
       [tool.id]: { ...previous[tool.id], ...change },
     }));
   }
-  const resolution =
-    selected.resolution ??
-    tool?.parameters?.resolution ??
-    tool?.resolutions?.[0];
+  const resolution = editing
+    ? undefined
+    : (selected.resolution ??
+      tool?.parameters?.resolution ??
+      tool?.resolutions?.[0]);
   const seconds =
     selected.seconds ??
     tool?.parameters?.duration_seconds ??
@@ -269,11 +301,13 @@ export default function StudioWorkspace({
           : { voice: chosenVoice }),
       }
     : undefined;
-  const example = spoken
-    ? audioMode === "dialogue"
-      ? "Mira: Did you hear that?\nLeo: It came from the attic.\nMira: Let's take a look."
-      : "Welcome aboard. Our next stop is Porto, just in time for sunset."
-    : MODES.find((item) => item.id === kind)!.prompt;
+  const example = editing
+    ? "Turn this photo into a cartoon. Keep the pose and the background."
+    : spoken
+      ? audioMode === "dialogue"
+        ? "Mira: Did you hear that?\nLeo: It came from the attic.\nMira: Let's take a look."
+        : "Welcome aboard. Our next stop is Porto, just in time for sunset."
+      : MODES.find((item) => item.id === kind)!.prompt;
   const quoteBody =
     custom &&
     !missingImage &&
@@ -567,12 +601,26 @@ export default function StudioWorkspace({
         </div>
         <div className={styles.tabs} aria-label="Canvas views">
           <button
+            disabled={busy}
             aria-pressed={tab === "create"}
             onClick={() => setTab("create")}
           >
             Create
           </button>
+          {!guest && (
+            <button
+              disabled={busy}
+              aria-pressed={tab === "transcribe"}
+              onClick={() => {
+                mountTranscript(true);
+                setTab("transcribe");
+              }}
+            >
+              Transcribe
+            </button>
+          )}
           <button
+            disabled={busy}
             aria-pressed={tab === "library"}
             onClick={() => setTab("library")}
           >
@@ -594,6 +642,19 @@ export default function StudioWorkspace({
           <p role="status" className={styles.notice}>
             {notice}
           </p>
+        )}
+        {!guest && mountedTranscript && (
+          <div hidden={tab !== "transcribe"}>
+            <CanvasTranscription
+              assets={assets}
+              balance={balance}
+              onComplete={reloadBalance}
+              onBusy={(v) => {
+                setBusy(v);
+                onBusyChange(v);
+              }}
+            />
+          </div>
         )}
         {tab === "create" && (
           <div className={styles.createGrid}>
@@ -637,12 +698,67 @@ export default function StudioWorkspace({
                   ))}
                 </div>
               )}
+              {kind === "image" && editor && (
+                <div className={styles.modeTabs}>
+                  <button
+                    type="button"
+                    disabled={busy || readingImage}
+                    aria-pressed={!editing}
+                    onClick={() =>
+                      setSelectedModels((prev) => ({ ...prev, image: "" }))
+                    }
+                  >
+                    New image
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || readingImage}
+                    aria-pressed={editing}
+                    onClick={() => {
+                      if (!editing) editPhoto();
+                    }}
+                  >
+                    Edit image
+                  </button>
+                </div>
+              )}
+              {editing && (
+                <>
+                  <p className={styles.hint}>
+                    Upload a JPEG or PNG up to 2 MiB below, or edit a photo from
+                    your library. Your original stays unchanged.
+                  </p>
+                  {sourceImage && (
+                    // eslint-disable-next-line @next/next/no-img-element -- Local photo preview
+                    <img
+                      alt="Photo to edit"
+                      src={sourceImage}
+                      style={{
+                        width: "100%",
+                        maxHeight: 180,
+                        objectFit: "contain",
+                      }}
+                    />
+                  )}
+                  {photoId && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setPhotoId("")}
+                    >
+                      Remove library photo
+                    </button>
+                  )}
+                </>
+              )}
               <label className={styles.label} htmlFor="studio-prompt">
-                {spoken
-                  ? audioMode === "speech"
-                    ? "Text to read aloud"
-                    : "Dialogue script"
-                  : "Describe your " + (kind === "audio" ? "music" : kind)}
+                {editing
+                  ? "Describe your changes"
+                  : spoken
+                    ? audioMode === "speech"
+                      ? "Text to read aloud"
+                      : "Dialogue script"
+                    : "Describe your " + (kind === "audio" ? "music" : kind)}
               </label>
               <textarea
                 id="studio-prompt"
@@ -865,6 +981,7 @@ export default function StudioWorkspace({
                 </fieldset>
               )}
               {kind === "image" &&
+                !editing &&
                 !tool?.supportsReference &&
                 referenceModel && (
                   <button
@@ -888,25 +1005,28 @@ export default function StudioWorkspace({
                   : ["start"]
                 ).map((role) => (
                   <label key={role}>
-                    {tool?.supportsReference
-                      ? "Style reference · optional PNG or JPEG"
-                      : role === "start"
-                        ? sourceAssetId
-                          ? "Starting image selected from library"
-                          : tool?.requiresImage
-                            ? tool.characterReference
-                              ? "Starting image (optional)"
-                              : "Starting image"
-                            : `Upload a starting image with ${imageVideo?.label}`
-                        : "Character sheet (optional)"}
+                    {editing
+                      ? photoId
+                        ? "Replace library photo"
+                        : "Upload photo to edit"
+                      : tool?.supportsReference
+                        ? "Style reference · optional PNG or JPEG"
+                        : role === "start"
+                          ? sourceAssetId
+                            ? "Starting image selected from library"
+                            : tool?.requiresImage
+                              ? tool.characterReference
+                                ? "Starting image (optional)"
+                                : "Starting image"
+                              : `Upload a starting image with ${imageVideo?.label}`
+                          : "Character sheet (optional)"}
                     <input
                       type="file"
                       accept="image/png,image/jpeg"
                       disabled={busy || readingImage}
                       onChange={(e) => {
                         const file = e.target.files?.[0];
-                        if (role === "start" && kind === "video")
-                          setSourceAssetId("");
+                        if (role === "start") setSourceAssetId("");
                         if (role === "character") {
                           setAngles([]);
                           setExtras([]);
@@ -1174,7 +1294,9 @@ export default function StudioWorkspace({
                   ) : (
                     <>
                       <Sparkles size={17} />
-                      Generate {kind === "audio" ? audioMode : kind}
+                      {editing
+                        ? "Apply changes"
+                        : "Generate " + (kind === "audio" ? audioMode : kind)}
                     </>
                   )}
                 </button>
@@ -1374,8 +1496,8 @@ export default function StudioWorkspace({
                             setAssets((prev) =>
                               prev.filter((item) => item.id !== asset.id),
                             );
-                            if (sourceAssetId === asset.id)
-                              setSourceAssetId("");
+                            if (photoId === asset.id) setPhotoId("");
+                            if (frameId === asset.id) setFrameId("");
                             await reloadLibrary();
                           } catch (e) {
                             setError((e as Error).message);
@@ -1399,7 +1521,20 @@ export default function StudioWorkspace({
                     )}
                     {assetKind === "image" &&
                       asset.status === "completed" &&
-                      tools.some((t) => t.requiresImage && t.configured) && (
+                      editor && (
+                        <button
+                          disabled={busy}
+                          onClick={() => editPhoto(asset.id)}
+                        >
+                          Edit image
+                        </button>
+                      )}
+                    {assetKind === "image" &&
+                      asset.status === "completed" &&
+                      tools.some(
+                        (t) =>
+                          t.kind === "video" && t.requiresImage && t.configured,
+                      ) && (
                         <button
                           disabled={busy}
                           onClick={() => {
@@ -1411,10 +1546,13 @@ export default function StudioWorkspace({
                                   t.characterReference,
                               ) ??
                               tools.find(
-                                (t) => t.requiresImage && t.configured,
+                                (t) =>
+                                  t.kind === "video" &&
+                                  t.requiresImage &&
+                                  t.configured,
                               )!;
                             setStartingImage("");
-                            setSourceAssetId(asset.id);
+                            setFrameId(asset.id);
                             setKind("video");
                             setRatio("9:16");
                             setSelectedModels((previous) => ({

@@ -776,7 +776,7 @@ export interface OperatorActionRequest {
   agent: McpActionActor | null;
 }
 
-export type OperatorMediaScope = 'visual' | 'music' | 'speech' | 'dialogue' | 'reference' | 'download' | 'conversation';
+export type OperatorMediaScope = 'visual' | 'music' | 'speech' | 'dialogue' | 'reference' | 'download' | 'conversation' | 'status' | 'transcription';
 
 export interface OperatorMediaRules {
   scope: OperatorMediaScope;

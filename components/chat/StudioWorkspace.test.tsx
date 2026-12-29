@@ -207,3 +207,77 @@ it("requires a current quote and submits distinct priced video variations", asyn
     params.set("view", "library");
   }
 });
+it("quotes and edits the original library image, keeping its ID out of the video workflow", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const node = document.createElement("div"),
+    root = createRoot(node);
+  params.set("view", "library");
+  params.set("kind", "image");
+  request.mockReset();
+  const source = {
+    id: "owned-photo",
+    prompt: "Photo",
+    status: "completed",
+    model: "media/seedream_image",
+    response: "",
+  };
+  const editor = {
+    kind: "image",
+    provider: "venice",
+    requiresImage: true,
+    id: "venice/grok-imagine-edit",
+    label: "Grok",
+    parameters: { resolution: "1K" },
+    configured: true,
+    estimatedAiCredits: 33,
+  };
+  request.mockImplementation(async (path) => {
+    if (path.startsWith("/create/config")) return { models: [editor] };
+    if (path === "/studio/library")
+      return { assets: [source], nextCursor: null };
+    if (path === "/models") return { models: [{ id: "chat" }] };
+    if (path === "/account") return { walletBalance: 100 };
+    if (path === "/create/quote") return { estimated: 33, required: 33 };
+    if (path === "/conversations") return { id: "conversation" };
+    if (path === "/create")
+      return { turn: { ...source, id: "edit" }, done: true };
+    throw Error(path);
+  });
+  const button = (label: string) =>
+    Array.from(node.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === label,
+    )!;
+  try {
+    await act(async () =>
+      root.render(
+        <StudioWorkspace
+          guest={false}
+          onMenu={vi.fn()}
+          onPlans={vi.fn()}
+          onBusyChange={vi.fn()}
+          onAccountChange={vi.fn()}
+        />,
+      ),
+    );
+    expect(button("Animate image")).toBeUndefined();
+    await act(async () => button("Edit image").click());
+    await act(async () => button("Try an example").click());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 450));
+    });
+    await act(async () => button("Apply changes").click());
+    for (const path of ["/create/quote", "/create"]) {
+      const body = JSON.parse(
+        request.mock.calls.find((c) => c[0] === path)![1].body,
+      );
+      expect(body).toMatchObject({
+        model: editor.id,
+        sourceAssetId: source.id,
+      });
+      expect(body.settings.resolution).toBeUndefined();
+    }
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
