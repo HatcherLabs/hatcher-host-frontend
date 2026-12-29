@@ -8,6 +8,11 @@ import {
 } from "@/components/marketing/v3/links";
 
 describe("marketing navigation", () => {
+  it("links to the open source catalog from resources and the footer", () => {
+    expect(NAV_GROUPS.find(group => group.key === "resources")?.items.some(item => item.href === "/opensource")).toBe(true);
+    expect(FOOTER_COLUMNS.some(group => group.items.some(item => item.href === "/opensource"))).toBe(true);
+  });
+
   it("promotes pricing to the primary menu instead of a submenu", () => {
     expect(PRIMARY_NAV_LINKS).toContainEqual({
       key: "pricing",

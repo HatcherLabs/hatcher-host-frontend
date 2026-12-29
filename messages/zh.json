@@ -169,6 +169,8 @@
       "roadmapSub": "接下来要发布什么。",
       "usageLabel": "平台用量",
       "usageSub": "每日及累计 Token 用量。",
+      "openSourceLabel": "开源",
+      "openSourceSub": "Relay, Agent Skills, Hatcher CI",
       "changelogLabel": "更新日志",
       "changelogSub": "什么变了，何时变的。"
     },
@@ -230,6 +232,7 @@
     "itemTutorials": "教程",
     "itemRoadmap": "路线图",
     "itemUsage": "平台用量",
+    "itemOpenSource": "开源",
     "itemChangelog": "更新日志",
     "itemSecurity": "安全",
     "itemPrivacy": "隐私",

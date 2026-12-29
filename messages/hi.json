@@ -169,6 +169,8 @@
       "roadmapSub": "हम आगे क्या भेजते हैं।",
       "usageLabel": "प्लेटफ़ॉर्म उपयोग",
       "usageSub": "दैनिक और कुल टोकन मात्रा।",
+      "openSourceLabel": "ओपन सोर्स",
+      "openSourceSub": "Relay, Agent Skills, Hatcher CI",
       "changelogLabel": "चैंज",
       "changelogSub": "क्या बदल गया और कब।"
     },
@@ -230,6 +232,7 @@
     "itemTutorials": "ट्यूटोरियल",
     "itemRoadmap": "रोडमैप",
     "itemUsage": "प्लेटफ़ॉर्म उपयोग",
+    "itemOpenSource": "ओपन सोर्स",
     "itemChangelog": "चैंज",
     "itemSecurity": "प्रतिभूति",
     "itemPrivacy": "गोपनीयता",
