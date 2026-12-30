@@ -1,7 +1,9 @@
 'use client';
-import { useState } from 'react';
-import { ArrowUpRight, ArrowRightLeft, Blocks, Check, Copy, Download, GitFork, Star, Terminal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowUpRight, ArrowRightLeft, Blocks, Brain, Check, Copy, Download, GitFork, Star, Terminal } from 'lucide-react';
 import s from './catalog.module.css';
+
+import { Community, useSnapshot } from './Community';
 
 const github='https://github.com/HatcherLabs';
 const projects=[
@@ -10,7 +12,7 @@ const projects=[
    action:'Get offline HTML',link:'/releases/latest/download/Hatcher-Relay.html',
    command:'node relay.mjs preview examples/claude.jsonl --to codex --smart',
    tip:'After cloning hatcher-relay, run this example with Node 22 or newer.'},
-  {id:'agent-skills',name:'Agent Skills',icon:Blocks,tag:'10 portable skills',headline:'Give your agent a repeatable task.',
+  {id:'agent-skills',name:'Agent Skills',icon:Blocks,tag:'15 portable skills',headline:'Give your agent a repeatable task.',
    body:'Recover a lost workflow, map a new codebase or draft a changelog. Each skill includes a small Node.js helper and instructions for Codex and Claude Code.',
    action:'Browse skills',link:'/tree/main/skills',
    command:'npx skills add HatcherLabs/agent-skills --skill check-commit-status --agent codex claude-code --copy',
@@ -20,6 +22,11 @@ const projects=[
    action:'Installation guide',link:'#try-it',
    command:'sudo bash install.sh HatcherLabs agent-skills hatcher-relay',
    tip:'Review the installer in a clone of hatcher-ci on a dedicated Linux worker with Docker and systemd.'},
+  {id:'HatchAI',name:'HatchAI',icon:Brain,tag:'Local memory',headline:'Decide what your assistant remembers.',
+   body:'Keep preferences between sessions, approve project rules and review draft actions before they run. Try the offline CLI or the Windows desktop app.',
+   action:'Desktop guide',link:'/blob/main/docs/desktop.md',
+   command:'npm run demo:memory',
+   tip:'Clone HatchAI and run this in the repository with Node 24.12 or newer. No model key required.'},
 ];
 const lines=['Keep the CSV headers on empty downloads.', 'Unit tests passed. The browser test failed.', 'Next, reproduce with an empty report.'];
 const destinations=['Codex','Claude Code','Cursor','Gemini CLI','OpenCode'];
@@ -34,10 +41,16 @@ const skills=[
   ['recover-github-run','Two jobs have the same SHA','Ambiguous · check the original run ID'],
   ['save-task-state','A planned handoff','Review the draft before writing handoff.json'],
   ['resume-task','A branch changed during handoff','Workspace changed · review before continuing'],
+  ['fix-failing-tests','A failing test run','Inspect the failure and rerun the smallest affected suite.'],
+  ['merge-conflict-helper','Two edits to one file','Review both sides before resolving the conflict.'],
+  ['oss-contributor','Your first patch','Check the contribution guide and run the project tests.'],
+  ['pr-inbox','An open pull request','Review comments and checks before following up.'],
+  ['pr-reviewer','A proposed change','Compare the diff with the requested behavior.'],
 ];
-type Metric={stars:number;forks:number}|null;
 
 function Demo({index}:{index:number}) {
+  const [remember,setRemember]=useState(true);
+  const [approved,setApproved]=useState(false);
   const [picked,setPicked]=useState([true,true,true]);
   const [to,setTo]=useState('Codex');
   const [task,setTask]=useState(0);
@@ -52,42 +65,60 @@ function Demo({index}:{index:number}) {
       <label className={s.label}>Choose a skill<select value={task} onChange={e=>setTask(Number(e.target.value))}>{skills.map(([name],i)=><option key={name} value={i}>{name}</option>)}</select></label>
       <p>{skills[task][1]}</p><output>{skills[task][2]}</output>
       <a href={github+'/agent-skills/tree/main/skills/'+skills[task][0]}>Read this skill <ArrowUpRight size={16}/></a>
-    </> : <>
+    </> : index===2 ? <>
       <label className={s.label}>Simulate a branch check<select value={scenario} onChange={e=>setScenario(Number(e.target.value))}>
         <option value="0">New commit</option><option value="1">Same commit</option><option value="2">Test failure</option></select></label>
       <p>main · isolated Linux worker</p>
       <output>{['Fetch revision → offline tests → PASS\nPublish success if enabled.','SKIP · this revision already passed.\nNo test container needed.','FAIL · command exited with code 1.\nRetry at the next poll.'][scenario]}</output>
+    </> : <>
+      <p>What should carry over to the next session?</p>
+      <label className={s.line}><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>Remember my preference for Romanian</label>
+      <label className={s.line}><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>Approve the project rule to run tests before a release</label>
+      <output>{'Next session\nLanguage · '+(remember?'Romanian':'No saved preference')+'\nProject rule · '+(approved?'Run tests before release':'Waiting for approval')}</output>
     </>}
   </section>;
 }
 
-export default function Catalog({metrics}:{metrics:Metric[]}) {
+export default function Catalog() {
   const [index,setIndex]=useState(0);
   const [copy,setCopy]=useState('');
   const project=projects[index];
   const repo=github+'/'+project.id;
-  const metric=metrics[index];
+  const snapshot=useSnapshot();
+  const metric=snapshot?.projects[project.id];
+  useEffect(()=>{
+    function selectProject(){
+      const i=projects.findIndex(p=>p.id===window.location.hash.slice(1));
+      if(i>=0){setIndex(i);setCopy('');}
+    }
+    selectProject();
+    window.addEventListener('hashchange',selectProject);
+    return ()=>window.removeEventListener('hashchange',selectProject);
+  },[]);
   return <article className={s.wrap}>
     <header className={s.hero}>
       <div><p className={s.kicker}>Hatcher Labs / Open source</p>
       <h1>Tools for working<br/>with coding agents.</h1>
-      <p>Switch agents, save context and test changes on your own infrastructure. All three projects are MIT licensed.</p>
-      <a href={github}>HatcherLabs on GitHub <ArrowUpRight size={17}/></a></div>
+      <p>Switch agents, save context and test changes on your own infrastructure. Explore four projects with interactive examples.</p>
+      <div className={s.links}><a href="#contribute">Find a first issue ↓</a><a href="https://hatcher.host/opensource/ci/">CI dashboard <ArrowUpRight size={17}/></a></div></div>
       <div className={s.art} aria-hidden="true"/>
     </header>
     <div className={s.tabs} aria-label="Choose a project" role="group">
-      {projects.map(({name,icon:Icon,tag},i)=><button type="button" key={name} aria-pressed={i===index} onClick={()=>{setIndex(i);setCopy('');}}>
+      {projects.map(({name,icon:Icon,tag},i)=><button type="button" key={name} aria-pressed={i===index} onClick={()=>{setIndex(i);setCopy('');window.history.replaceState(null,'','#'+projects[i].id);}}>
         <Icon size={20}/><span>{name}<small>{tag}</small></span></button>)}
     </div>
     <div className={s.detail}>
       <section>
         <div className={s.metrics}>
           <a href={repo}>{project.id}<ArrowUpRight size={14}/></a>
-          {metric&&<><span><Star size={15}/>{metric.stars} stars</span><span><GitFork size={15}/>{metric.forks} forks</span></>}
+          <span>{index===3?'Apache-2.0':'MIT'}</span>
+          {metric&&<><span><Star size={15}/>{metric.stars} stars</span><span><GitFork size={15}/>{metric.forks} forks</span><span>{metric.contributors} contributor{metric.contributors===1?'':'s'}</span></>}
         </div>
         <h2>{project.headline}</h2><p>{project.body}</p>
         <div className={s.actions}><a href={repo+project.link}>{index===0?<Download size={17}/>:<ArrowUpRight size={17}/>}{project.action}</a>
-        <a href={repo+'/releases/latest'}>Latest release <ArrowUpRight size={16}/></a></div>
+        <a href={repo}><Star size={16}/>Star on GitHub</a>
+        <a href={repo+'/blob/main/CONTRIBUTING.md'}>Contribute <ArrowUpRight size={16}/></a>
+        {index!==3&&<a href={repo+'/releases/latest'}>Latest release <ArrowUpRight size={16}/></a>}</div>
       </section>
       <Demo index={index} key={index}/>
     </div>
@@ -95,6 +126,7 @@ export default function Catalog({metrics}:{metrics:Metric[]}) {
       <div><code>{project.command}</code><button onClick={async()=>{try{await navigator.clipboard.writeText(project.command);setCopy('Copied');}catch{setCopy('Select text to copy');}}}>
         {copy==='Copied'?<Check size={16}/>:<Copy size={16}/>}{copy||'Copy'}</button></div>
     </section>
-    <div className={s.end}><span>Have a reproducible example? Keep private logs out of public issues.</span><a href={repo+'/issues'}>View issues <ArrowUpRight size={16}/></a></div>
+    <Community snapshot={snapshot} />
+    <div className={s.end}><span>Have a reproducible example? Keep private logs out of public issues.</span><a href={repo+'/issues'}>View {project.name} issues <ArrowUpRight size={16}/></a></div>
   </article>;
 }
