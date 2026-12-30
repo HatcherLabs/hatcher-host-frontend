@@ -71,6 +71,10 @@ it("animates a library image in portrait with a separately uploaded character sh
     await act(async () => button("Animate image").click());
     const inputs = rootNode.querySelectorAll("input[type=file]");
     expect(inputs).toHaveLength(3);
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn().mockResolvedValue({ width: 64, height: 64, close: vi.fn() }),
+    );
     const loaded = new Promise<void>((resolve) => {
       const real = FileReader.prototype.readAsDataURL;
       vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(
@@ -110,6 +114,7 @@ it("animates a library image in portrait with a separately uploaded character sh
   } finally {
     await act(async () => root.unmount());
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.unstubAllGlobals();
   }
 });

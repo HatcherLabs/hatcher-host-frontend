@@ -1,4 +1,5 @@
 "use client";
+import { prepareRecording } from "@/lib/canvas-upload";
 import { useState, useRef } from "react";
 import { chatRequest } from "@/lib/direct-chat";
 import { studioKind, type StudioAsset } from "@/lib/studio";
@@ -147,26 +148,33 @@ export default function CanvasTranscription({
           </select>
         </label>
         <label>
-          Or upload audio · up to 4 MiB
+          Or upload audio or video · up to 20 MiB
           <input
             type="file"
             ref={picker}
             disabled={busy}
-            accept="audio/*"
+            accept="audio/*,video/*"
             onChange={(e) => {
               reset();
               const f = e.target.files?.[0];
               select("");
               setFile(undefined);
-              if (f && f.size > 4194304) {
-                warn("Choose audio up to 4 MiB.");
-                e.target.value = "";
-                return;
-              }
-              setFile(f);
+              e.target.value = "";
+              if (f)
+                void perform(async () => setFile(await prepareRecording(f)));
             }}
           />
         </label>
+        {file && (
+          <p role="status">
+            {file.name} · {Math.ceil(file.size / 1024)} KiB
+          </p>
+        )}
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
         <label>
           Transcription model
           <select
@@ -202,10 +210,8 @@ export default function CanvasTranscription({
           Timing is approximate. If the words differ too much or word timing is
           unavailable, you’ll get the original transcript.
         </p>
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
+        {!busy && !file && !assetId && (
+          <p className={styles.hint}>Select a recording to check the price.</p>
         )}
         {quote && (
           <p role="status">

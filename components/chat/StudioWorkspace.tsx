@@ -1,5 +1,6 @@
 "use client";
 
+import { preparePhoto, imageTypes } from "@/lib/canvas-upload";
 import { useCallback, useMemo, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -98,7 +99,33 @@ export default function StudioWorkspace({
   const [angles, setAngles] = useState<string[]>([]);
   const [extras, setExtras] = useState<string[][]>([]);
   const [scenes, setScenes] = useState<string[]>([]);
+  const [uploadError, setUploadError] = useState<{
+    field: string;
+    mode: string;
+    message: string;
+  }>();
+  function feedback(field: string, images: string[]) {
+    return (
+      <>
+        {uploadError?.field === field && uploadError.mode === tool?.id && (
+          <span role="alert" className={styles.error}>
+            {uploadError.message}
+          </span>
+        )}
+        {images.map((src, i) => (
+          // eslint-disable-next-line @next/next/no-img-element -- Local photo preview
+          <img
+            key={i}
+            alt={field + " preview " + (i + 1)}
+            src={src}
+            style={{ width: 96, height: 96, objectFit: "contain" }}
+          />
+        ))}
+      </>
+    );
+  }
   async function readGroup(
+    field: string,
     input: HTMLInputElement,
     max: number,
     save: (urls: string[]) => void,
@@ -106,34 +133,31 @@ export default function StudioWorkspace({
     const files = Array.from(input.files ?? []);
     input.value = "";
     if (!files.length) return;
-    if (
-      files.length > max ||
-      files.some(
-        (file) =>
-          file.size > 2097152 ||
-          !["image/png", "image/jpeg"].includes(file.type),
-      )
-    ) {
-      setError("Choose up to " + max + " JPEG or PNG files, each up to 2 MiB.");
-      return;
-    }
+    setUploadError(undefined);
     setReadingImage(true);
-    setError("");
     try {
-      const data = await Promise.all(
-        files.map(
-          (file) =>
-            new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result));
-              reader.onerror = () => reject(new Error());
-              reader.readAsDataURL(file);
-            }),
-        ),
-      );
+      if (files.length > max)
+        throw new Error("Choose up to " + max + " images.");
+      const data: string[] = [];
+      // Process one at a time to bound memory on phones.
+      for (const file of files)
+        data.push(
+          await preparePhoto(
+            file,
+            max > 1
+              ? 128 * 1024
+              : tool?.characterReference
+                ? 960 * 1024
+                : undefined,
+          ),
+        );
       save(data);
-    } catch {
-      setError("Could not read the reference images.");
+    } catch (e) {
+      setUploadError({
+        field,
+        mode: tool?.id ?? "",
+        message: e instanceof Error ? e.message : "Could not read the photo.",
+      });
     } finally {
       setReadingImage(false);
     }
@@ -194,7 +218,8 @@ export default function StudioWorkspace({
       ? setStyleImage
       : setStartingImage;
   function editPhoto(id = "") {
-    if (!editor) return;
+    if (!editor || readingImage) return;
+    setUploadError(undefined);
     setPhotoId(id);
     setEditImage("");
     setStyle("");
@@ -373,6 +398,25 @@ export default function StudioWorkspace({
   const finalPrompt =
     prompt.trim() +
     (kind === "image" && style ? "\nVisual style: " + style : "");
+  function generationHint() {
+    if (busy) return "Generating…";
+    if (loading) return "Loading Canvas…";
+    if (checking) return "Checking media status…";
+    if (readingImage) return "Preparing your photo…";
+    if (!tool?.configured) return "Choose an available generation model.";
+    if (!model) return "Refresh Canvas to load the chat model.";
+    if (missingImage) return "Select a valid image to continue.";
+    if (tooLarge) return "Remove one or more references.";
+    if (!prompt.trim()) return "Describe what you want to create or change.";
+    if (finalPrompt.length > maxPromptChars) return "Shorten your prompt.";
+    if (finalPrompt.length < (tool.minPromptChars ?? 1))
+      return "Add more detail to your prompt.";
+    if (custom && !price) return quoteError || "Checking the price…";
+    if (balance < requiredCredits)
+      return "Not enough AI Credits for these settings.";
+    return "";
+  }
+  const disabledReason = generationHint();
   const referenceModel = availableModels.find(
     (item) => item.configured && item.supportsReference,
   );
@@ -428,20 +472,7 @@ export default function StudioWorkspace({
   }, [guest, retry]);
 
   async function generate() {
-    if (
-      locked.current ||
-      balance < requiredCredits ||
-      missingImage ||
-      tooLarge ||
-      readingImage ||
-      !tool?.configured ||
-      !prompt.trim() ||
-      finalPrompt.length > maxPromptChars ||
-      finalPrompt.length < (tool.minPromptChars ?? 1) ||
-      !model ||
-      guest
-    )
-      return;
+    if (locked.current || disabledReason || guest || !tool) return;
     locked.current = true;
     setBusy(true);
     onBusyChange(true);
@@ -725,8 +756,8 @@ export default function StudioWorkspace({
               {editing && (
                 <>
                   <p className={styles.hint}>
-                    Upload a JPEG or PNG up to 2 MiB below, or edit a photo from
-                    your library. Your original stays unchanged.
+                    Upload a JPEG, PNG or HEIC up to 20 MiB below, or edit a
+                    photo from your library. Your original stays unchanged.
                   </p>
                   {sourceImage && (
                     // eslint-disable-next-line @next/next/no-img-element -- Local photo preview
@@ -1022,48 +1053,43 @@ export default function StudioWorkspace({
                           : "Character sheet (optional)"}
                     <input
                       type="file"
-                      accept="image/png,image/jpeg"
+                      accept={imageTypes}
                       disabled={busy || readingImage}
                       onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (role === "start") setSourceAssetId("");
-                        if (role === "character") {
+                        if (!e.currentTarget.files?.length) return;
+                        if (role === "start") {
+                          setSourceAssetId("");
+                          setSourceImage("");
+                        } else {
+                          setCharacterImage("");
                           setAngles([]);
                           setExtras([]);
                         }
-                        const setImage =
-                          role === "start" ? setSourceImage : setCharacterImage;
-                        setImage("");
-                        if (!file) return;
-                        if (
-                          file.size > 2097152 ||
-                          !["image/jpeg", "image/png"].includes(file.type)
-                        ) {
-                          setError("Choose a JPEG or PNG up to 2 MiB.");
-                          return;
-                        }
-                        setError("");
-                        setReadingImage(true);
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          if (
-                            role === "start" &&
-                            !tool?.requiresImage &&
-                            imageVideo
-                          ) {
-                            setSelectedModels((previous) => ({
-                              ...previous,
-                              video: imageVideo.id,
-                            }));
-                          }
-                          setImage(String(reader.result));
-                        };
-                        reader.onerror = () =>
-                          setError("Could not read the image.");
-                        reader.onloadend = () => setReadingImage(false);
-                        reader.readAsDataURL(file);
+                        void readGroup(role, e.currentTarget, 1, (images) => {
+                          if (role === "start") {
+                            if (!tool?.requiresImage && imageVideo)
+                              setSelectedModels((prev) => ({
+                                ...prev,
+                                video: imageVideo.id,
+                              }));
+                            setSourceImage(images[0]);
+                          } else setCharacterImage(images[0]);
+                        });
                       }}
                     />
+                    <span className={styles.hint}>
+                      JPEG, PNG or HEIC · 20 MiB per file
+                    </span>
+                    {feedback(
+                      role,
+                      role === "start"
+                        ? sourceImage && !editing
+                          ? [sourceImage]
+                          : []
+                        : characterImage
+                          ? [characterImage]
+                          : [],
+                    )}
                     {role === "start" && sourceImage && (
                       <button
                         type="button"
@@ -1110,13 +1136,19 @@ export default function StudioWorkspace({
                         Extra views of @Element1 (up to 3)
                         <input
                           type="file"
-                          accept="image/png,image/jpeg"
+                          accept={imageTypes}
                           multiple
                           disabled={busy || readingImage}
                           onChange={(e) =>
-                            void readGroup(e.currentTarget, 3, setAngles)
+                            void readGroup(
+                              "angles",
+                              e.currentTarget,
+                              3,
+                              setAngles,
+                            )
                           }
                         />
+                        {feedback("angles", angles)}
                       </label>
                       {angles.length > 0 && (
                         <button
@@ -1138,7 +1170,8 @@ export default function StudioWorkspace({
                             )
                           }
                         >
-                          Remove @Element{index + 2} ({group.length} images)
+                          {feedback("element", group)} Remove @Element
+                          {index + 2} ({group.length} images)
                         </button>
                       ))}
                       {extras.length < 3 && (
@@ -1147,15 +1180,20 @@ export default function StudioWorkspace({
                           to 3 views)
                           <input
                             type="file"
-                            accept="image/png,image/jpeg"
+                            accept={imageTypes}
                             multiple
                             disabled={busy || readingImage}
                             onChange={(e) =>
-                              void readGroup(e.currentTarget, 4, (urls) =>
-                                setExtras((items) => [...items, urls]),
+                              void readGroup(
+                                "extras",
+                                e.currentTarget,
+                                4,
+                                (urls) =>
+                                  setExtras((items) => [...items, urls]),
                               )
                             }
                           />
+                          {feedback("extras", [])}
                         </label>
                       )}
                     </>
@@ -1164,13 +1202,14 @@ export default function StudioWorkspace({
                     Scene references (up to 4)
                     <input
                       type="file"
-                      accept="image/png,image/jpeg"
+                      accept={imageTypes}
                       multiple
                       disabled={busy || readingImage}
                       onChange={(e) =>
-                        void readGroup(e.currentTarget, 4, setScenes)
+                        void readGroup("scenes", e.currentTarget, 4, setScenes)
                       }
                     />
+                    {feedback("scenes", scenes)}
                   </label>
                   {scenes.length > 0 && (
                     <button
@@ -1268,38 +1307,35 @@ export default function StudioWorkspace({
                   Sign in to create <ArrowUpRight size={16} />
                 </Link>
               ) : (
-                <button
-                  className={styles.primary}
-                  onClick={() => void generate()}
-                  disabled={
-                    loading ||
-                    busy ||
-                    Boolean(checking) ||
-                    !tool?.configured ||
-                    !prompt.trim() ||
-                    finalPrompt.length > maxPromptChars ||
-                    finalPrompt.length < (tool.minPromptChars ?? 1) ||
-                    !model ||
-                    missingImage ||
-                    tooLarge ||
-                    readingImage ||
-                    balance < requiredCredits
-                  }
-                >
-                  {busy ? (
-                    <>
-                      <Loader2 className={styles.spin} size={17} />
-                      Generating…
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={17} />
-                      {editing
-                        ? "Apply changes"
-                        : "Generate " + (kind === "audio" ? audioMode : kind)}
-                    </>
+                <>
+                  {disabledReason && (
+                    <p className={styles.hint} role="status" id="canvas-reason">
+                      {disabledReason}
+                    </p>
                   )}
-                </button>
+                  <button
+                    className={styles.primary}
+                    onClick={() => void generate()}
+                    disabled={Boolean(disabledReason)}
+                    aria-describedby={
+                      disabledReason ? "canvas-reason" : undefined
+                    }
+                  >
+                    {busy ? (
+                      <>
+                        <Loader2 className={styles.spin} size={17} />
+                        Generating…
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={17} />
+                        {editing
+                          ? "Apply changes"
+                          : "Generate " + (kind === "audio" ? audioMode : kind)}
+                      </>
+                    )}
+                  </button>
+                </>
               )}
               {!guest && !loading && tool && !tool.configured && (
                 <p className={styles.hint}>
