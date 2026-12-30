@@ -99,8 +99,8 @@
     "postcss-selector-parser@^6": "6.1.6",
     "jayson": "5.0.0",
     "glob@^13.0.0": "14.0.6",
-    "minimatch@^10": "11.0.10",
-    "minimatch@^11": "11.0.10",
+    "minimatch@^10": "11.0.25",
+    "minimatch@^11": "11.0.25",
     "semver@^6": "6.3.2",
     "semver@^7": "7.8.6",
     "@solana/buffer-layout-utils": {
