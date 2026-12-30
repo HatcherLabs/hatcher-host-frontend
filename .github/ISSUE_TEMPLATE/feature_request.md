@@ -16,4 +16,4 @@ Give a small example with invented data. Mention any behavior existing users rel
 
 ## How would someone verify the improvement?
 
-Describe a concrete result that a contributor could test.
+Describe a result that the HatcherLabs team could verify.

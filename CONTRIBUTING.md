@@ -1,6 +1,12 @@
-# Contributing to Hatcher Frontend
+# Frontend maintenance policy
 
-Read [AGENTS.md](AGENTS.md) for the product constraints and [the README](README.md) for local setup. Fork the repository and create a topic branch from main. Use synthetic data when reproducing a bug.
+HatcherLabs develops the frontend internally. We do not accept external pull requests. The public source remains available under the [MIT license](LICENSE).
+
+The team tracks bug reports, accessibility barriers and product feedback in Issues. Please omit personal data and use the [private channel](SECURITY.md) for security reports.
+
+## For HatcherLabs maintainers
+
+Read [AGENTS.md](AGENTS.md) for the product constraints and [the README](README.md) for local setup. Use synthetic data when reproducing a bug.
 
 ## Local setup
 
@@ -12,7 +18,7 @@ On Windows, preserve LF line endings for [the vendored integer helper](vendor/so
 git ls-files --eol vendor/solana-layout-integers/index.cjs
 ~~~
 
-## Before opening a pull request
+## Internal review checklist
 
 - Use the existing API layer in [lib/api](lib/api) and preserve authentication and billing behavior. Explain any API contract change.
 - For UI changes, check narrow and wide layouts, both themes, keyboard focus and the loading, empty and error states that apply. Include the affected route and sanitized screenshots where helpful.

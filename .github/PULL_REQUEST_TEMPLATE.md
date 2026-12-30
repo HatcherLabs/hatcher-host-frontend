@@ -1,3 +1,5 @@
+<!-- Internal HatcherLabs review. External pull requests are closed. -->
+
 ## What changed and why?
 
 Link the issue if there is one. Explain the effect on existing users.

@@ -1,6 +1,6 @@
 # Hatcher Frontend
 
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md)
+[Maintenance policy](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md)
 
 Web interface for [Hatcher](https://hatcher.host) — managed AI agent hosting platform.
 
@@ -211,15 +211,11 @@ Configure in `/settings` → API Keys.
 
 ---
 
-## Contributing
+## Maintenance
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feat/your-feature`
-3. Follow the existing component patterns (functional components, TypeScript strict)
-4. Use TailwindCSS classes — avoid inline styles
-5. Run lint before committing: `npm run lint`
-6. Commit using conventional commits: `git commit -m "feat(frontend): description"`
-7. Open a pull request
+HatcherLabs maintains this frontend internally. The source remains public under the [MIT license](LICENSE). Only repository collaborators can open pull requests. The team handles implementation, review and releases.
+
+For a reproducible problem, use the [bug report form](https://github.com/HatcherLabs/hatcher-host-frontend/issues/new?template=bug_report.md). Send sensitive reports through the [private reporting channel](SECURITY.md).
 
 ### Component Guidelines
 

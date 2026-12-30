@@ -6,4 +6,4 @@ The web app supports light and dark themes. Keyboard users should be able to rea
 
 [Open an accessibility report](https://github.com/HatcherLabs/hatcher-host-frontend/issues/new?template=bug_report.md) or email [contact@hatcher.host](mailto:contact@hatcher.host) with the repository name. Describe what you wanted to accomplish, where you got stuck and what would have helped. Mention assistive technology if relevant. Text alone is enough. Please omit private data.
 
-We welcome fixes that include a reproducible check. We have not verified formal conformance across all supported environments.
+The HatcherLabs team handles fixes internally. We have not verified formal conformance across all supported environments.
