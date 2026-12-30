@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
+import { DirectoryBadge } from '@/components/marketing/v3/DirectoryBadge';
 
 /** Server-rendered public context, also visible below the empty guest workspace. */
 export async function ChatIntroduction() {
@@ -15,6 +16,9 @@ export async function ChatIntroduction() {
         <Link href="/tutorials" locale={locale === 'en' ? undefined : 'en'}>{footer('itemTutorials')}</Link>
         <Link href="/pricing">{footer('links.pricing')}</Link>
       </nav>
+      <footer className="mt-4 flex">
+        <DirectoryBadge />
+      </footer>
     </section>
   );
 }

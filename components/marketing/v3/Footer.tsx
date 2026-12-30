@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import styles from './Footer.module.css';
 import { FOOTER_COLUMNS, SOCIAL_LINKS } from './links';
+import { DirectoryBadge } from './DirectoryBadge';
 
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? 'dev';
 
@@ -59,6 +60,7 @@ export function Footer() {
         <div className={styles.bottomLeft}>
           © HHX Technology SRL · v{APP_VERSION}
         </div>
+        <DirectoryBadge />
         <div className={styles.socials}>
           <a href={SOCIAL_LINKS.x} aria-label="X / Twitter" target="_blank" rel="noopener noreferrer">
             <XIcon />

@@ -20,7 +20,7 @@
 .resource > span { flex:1; min-width:0; }
 .resource strong { display:block; font-size:14px; font-weight:500; }
 .resource small { display:block; font-size:12px; line-height:1.5; color:var(--text-secondary); margin-top:5px; }
-.footer { display:flex; flex-wrap:wrap; gap:22px; margin-top:52px; padding-top:24px; border-top:1px solid var(--border-default); font-size:11px; color:var(--text-muted); }
+.footer { display:flex; align-items:center; flex-wrap:wrap; gap:22px; margin-top:52px; padding-top:24px; border-top:1px solid var(--border-default); font-size:11px; color:var(--text-muted); }
 .footer a:first-child { margin-right:auto; }
 .footer a:hover { color:var(--accent); }
 @container workspace (max-width:800px) { .page { padding:36px 28px 24px; } .sections { gap:30px; } }
