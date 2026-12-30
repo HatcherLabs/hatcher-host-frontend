@@ -1,5 +1,7 @@
 # Hatcher Frontend
 
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md)
+
 Web interface for [Hatcher](https://hatcher.host) — managed AI agent hosting platform.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -11,10 +13,10 @@ Web interface for [Hatcher](https://hatcher.host) — managed AI agent hosting p
 ## Stack
 
 - **Next.js 15** (App Router)
-- **TailwindCSS** — dark glassmorphism design system
+- **Tailwind CSS** — light and dark themes
 - **Framer Motion** — page and component animations
 - **Solana Wallet Adapter** (Phantom, Solflare) — payments only, optional
-- **@hatcher/shared** — shared TypeScript types and constants
+- **@hatcherlabs/shared** — shared TypeScript types and constants
 
 ---
 
@@ -23,7 +25,7 @@ Web interface for [Hatcher](https://hatcher.host) — managed AI agent hosting p
 ### Prerequisites
 
 - Node.js >= 20
-- Backend API running at `http://localhost:3001` (see [api-repo README](../api-repo/README.md))
+- Backend API running at `http://localhost:3001` for features that require a live API
 
 ### 1. Install
 
@@ -157,7 +159,7 @@ const { user, token, login, logout, isLoading } = useAuth()
 
 ## API Client
 
-All backend calls go through `lib/api.ts`:
+All backend calls go through `lib/api/`:
 
 ```ts
 import { api } from '@/lib/api'
@@ -223,12 +225,12 @@ Configure in `/settings` → API Keys.
 
 - All components in `components/` use TypeScript with explicit prop types
 - Use `useAuth()` hook for auth state — do not read localStorage directly
-- API calls go through `lib/api.ts` — do not call `fetch` directly
-- Dark theme only — use `bg-gray-900`, `bg-white/5`, `border-white/10` patterns
+- API calls go through `lib/api/` — do not call `fetch` directly
+- Use the existing design tokens and check contrast in both light and dark themes.
 - Animations via Framer Motion `motion.*` components
 
 ---
 
 ## License
 
-MIT © HatcherLabs
+[MIT](LICENSE) © HatcherLabs
