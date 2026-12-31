@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import s from './catalog.module.css';
 
-const repos = ['hatcher-relay', 'agent-skills', 'hatcher-ci', 'HatchAI'];
+const repos = ['hatcher-relay', 'agent-skills', 'hatcher-ci', 'HatchAI', 'hatcher-chaos'];
 const github = 'https://github.com/HatcherLabs/';
 type Stats = { stars: number; forks: number; contributors: number };
 type Issue = { repo: string; number: number; title: string; language: string; difficulty: string; quick: boolean; busy: boolean };
@@ -11,6 +11,8 @@ type Snapshot = { updated: string; projects: Record<string, Stats>; issues: Issu
 function valid(data: Snapshot) {
   const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
   return Number.isFinite(Date.parse(data.updated)) && repos.every(repo => {
+    // Older community snapshots predate the Chaos launch.
+    if (repo === 'hatcher-chaos' && !(repo in data.projects)) return true;
     const p = data.projects[repo];
     return p && count(p.stars) && count(p.forks) && count(p.contributors);
   }) && Array.isArray(data.issues) && data.issues.every(i => repos.includes(i.repo) &&

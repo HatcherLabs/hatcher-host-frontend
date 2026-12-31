@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, ArrowRightLeft, Blocks, Brain, Check, Copy, Download, GitFork, Star, Terminal } from 'lucide-react';
+import { ArrowUpRight, ArrowRightLeft, Blocks, Brain, Check, Copy, Download, GitFork, Orbit, Star, Terminal } from 'lucide-react';
 import s from './catalog.module.css';
 
 import { Community, useSnapshot } from './Community';
 
 const github='https://github.com/HatcherLabs';
+const chaosDemo='https://hatcher.host/opensource/chaos';
 const projects=[
   {id:'hatcher-relay',name:'Hatcher Relay',icon:ArrowRightLeft,tag:'Agent handoffs',headline:'Pick up where another agent left off.',
    body:'Select messages, check the summary and move the work to another coding agent. Prepare everything locally. Only the text you choose goes into the handoff.',
@@ -27,6 +28,11 @@ const projects=[
    action:'Desktop guide',link:'/blob/main/docs/desktop.md',
    command:'npm run demo:memory',
    tip:'Clone HatchAI and run this in the repository with Node 24.12 or newer. No model key required.'},
+  {id:'hatcher-chaos',name:'Hatcher Chaos',icon:Orbit,tag:'Fault simulation',headline:'What if a tool works but the reply gets lost?',
+   body:'Simulate up to 2,000 agents in your browser. Drop tool replies, inject rate limits and replay the incident to see which retries caused duplicate actions. The Blood engine runs locally via WebAssembly.',
+   action:'Run the simulator',demo:chaosDemo,
+   command:'bash scripts/engine.sh && ./dist/chaos 1 1000',
+   tip:'Clone hatcher-chaos on Linux or WSL with Blood 0.0.28, Clang and wasm-ld. Run the same timeout scenario with and without safeguards.'},
 ];
 const lines=['Keep the CSV headers on empty downloads.', 'Unit tests passed. The browser test failed.', 'Next, reproduce with an empty report.'];
 const destinations=['Codex','Claude Code','Cursor','Gemini CLI','OpenCode'];
@@ -47,6 +53,19 @@ const skills=[
   ['pr-inbox','An open pull request','Review comments and checks before following up.'],
   ['pr-reviewer','A proposed change','Compare the diff with the requested behavior.'],
 ];
+
+function TimeoutExample() {
+  const [protectedRetry,setProtectedRetry]=useState(false);
+  return <>
+    <p>A customer gets a welcome email. The reply never reaches the agent, so it retries once.</p>
+    <label className={s.line}>
+      <input type="checkbox" checked={protectedRetry} onChange={e=>setProtectedRetry(e.target.checked)}/>
+      Have the tool remember the task ID (idempotency)
+    </label>
+    <output>{protectedRetry ? '2 calls · 1 email delivered · 1 duplicate prevented' : '2 calls · 2 emails delivered · 1 duplicate'}</output>
+    <a href="https://github.com/HatcherLabs/hatcher-chaos/releases/latest/download/Hatcher-Chaos.html">Download offline HTML <Download size={16}/></a>
+  </>;
+}
 
 function Demo({index}:{index:number}) {
   const [remember,setRemember]=useState(true);
@@ -70,7 +89,7 @@ function Demo({index}:{index:number}) {
         <option value="0">New commit</option><option value="1">Same commit</option><option value="2">Test failure</option></select></label>
       <p>main · isolated Linux worker</p>
       <output>{['Fetch revision → offline tests → PASS\nPublish success if enabled.','SKIP · this revision already passed.\nNo test container needed.','FAIL · command exited with code 1.\nRetry at the next poll.'][scenario]}</output>
-    </> : <>
+    </> : projects[index].id==='hatcher-chaos' ? <TimeoutExample/> : <>
       <p>What should carry over to the next session?</p>
       <label className={s.line}><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>Remember my preference for Romanian</label>
       <label className={s.line}><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>Approve the project rule to run tests before a release</label>
@@ -99,8 +118,8 @@ export default function Catalog() {
     <header className={s.hero}>
       <div><p className={s.kicker}>Hatcher Labs / Open source</p>
       <h1>Tools for working<br/>with coding agents.</h1>
-      <p>Switch agents, save context and test changes on your own infrastructure. Explore four projects with interactive examples.</p>
-      <div className={s.links}><a href="#contribute">Find a first issue ↓</a><a href="https://hatcher.host/opensource/ci/">CI dashboard <ArrowUpRight size={17}/></a></div></div>
+      <p>Switch agents, save context and simulate failures. Explore five open-source projects with interactive examples.</p>
+      <div className={s.links}><a href={chaosDemo}>Try Hatcher Chaos <ArrowUpRight size={17}/></a><a href="#contribute">Find a first issue ↓</a><a href="https://hatcher.host/opensource/ci/">CI dashboard <ArrowUpRight size={17}/></a></div></div>
       <div className={s.art} aria-hidden="true"/>
     </header>
     <div className={s.tabs} aria-label="Choose a project" role="group">
@@ -115,7 +134,7 @@ export default function Catalog() {
           {metric&&<><span><Star size={15}/>{metric.stars} stars</span><span><GitFork size={15}/>{metric.forks} forks</span><span>{metric.contributors} contributor{metric.contributors===1?'':'s'}</span></>}
         </div>
         <h2>{project.headline}</h2><p>{project.body}</p>
-        <div className={s.actions}><a href={repo+project.link}>{index===0?<Download size={17}/>:<ArrowUpRight size={17}/>}{project.action}</a>
+        <div className={s.actions}><a href={project.demo ?? (repo+project.link)}>{index===0?<Download size={17}/>:<ArrowUpRight size={17}/>}{project.action}</a>
         <a href={repo}><Star size={16}/>Star on GitHub</a>
         <a href={repo+'/blob/main/CONTRIBUTING.md'}>Contribute <ArrowUpRight size={16}/></a>
         {index!==3&&<a href={repo+'/releases/latest'}>Latest release <ArrowUpRight size={16}/></a>}</div>

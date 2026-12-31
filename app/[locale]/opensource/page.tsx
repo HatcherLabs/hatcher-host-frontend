@@ -4,7 +4,7 @@ import Catalog from './Catalog';
 
 export const generateMetadata = localizedMetadata('/opensource', {
   title: 'Open source developer tools | Hatcher Labs',
-  description: 'Try agent handoffs, 15 coding skills, self-hosted CI and an assistant with local memory. Find a first issue by language and difficulty.',
+  description: 'Simulate agent failures with Hatcher Chaos. Explore agent handoffs, 15 skills, self-hosted CI and local memory. Find a first issue by language and difficulty.',
 });
 
 export default function OpenSource() {
