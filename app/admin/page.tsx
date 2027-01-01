@@ -1122,6 +1122,7 @@ export default function AdminPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
 
   const [stats, setStats] = useState<{
+    androidModeration?: import("@/lib/api/types").AndroidModerationCost[] | null;
     surplusMedia?: import("@/lib/api/types").SurplusMediaCost[] | null;
     veniceBilling?: import("@/lib/api/types").VeniceBillingStatus | null;
     veniceRetirements?: import("@/lib/api/types").VeniceRetirementReport | null;
@@ -1819,6 +1820,45 @@ export default function AdminPage() {
                     </tbody>
                   </table>
                   {!stats.surplusMedia.length && <p className="mt-2 text-sm">No completed Canvas jobs via Surplus yet.</p>}
+                </div>
+              </section>
+            )}
+            {stats?.androidModeration && (
+              <section className="card glass-noise p-4 sm:p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-semibold">Android moderation · 7 calendar days (UTC)</h3>
+                  <span className="font-semibold tabular-nums">
+                    ${stats.androidModeration.reduce((sum, row) => sum + row.spent, 0).toFixed(6)} confirmed
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Hatcher covers these checks. Reused decisions include shared requests and cache hits.
+                  Costs exclude calls without receipts. Tracking began January 1, 2027.
+                </p>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full whitespace-nowrap text-right text-sm tabular-nums">
+                    <thead className="text-xs text-[var(--text-muted)]">
+                      <tr>
+                        <th className="text-left">Content</th>
+                        {["Provider calls", "Blocked", "Errors", "Reused", "Missing receipts", "Cost"].map(label => (
+                          <th key={label} className="pl-4">{label}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stats.androidModeration.map(row => (
+                        <tr key={row.kind} className="border-t border-[var(--border-default)]">
+                          <th scope="row" className="py-2 text-left capitalize">{row.kind}</th>
+                          <td>{row.calls}</td>
+                          <td>{row.blocked}</td>
+                          <td>{row.errors}</td>
+                          <td>{row.reused}</td>
+                          <td>{row.missing}</td>
+                          <td className="pl-4">${row.spent.toFixed(6)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </section>
             )}

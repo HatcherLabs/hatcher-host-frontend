@@ -2192,6 +2192,16 @@ export interface VeniceBillingStatus {
   };
 }
 
+export interface AndroidModerationCost {
+  kind: "text" | "image" | "video";
+  calls: number;
+  blocked: number;
+  errors: number;
+  reused: number;
+  missing: number;
+  spent: number;
+}
+
 export interface SurplusMediaCost {
   category: 'video' | 'images' | 'audio' | 'transcription' | 'other';
   settled: number;

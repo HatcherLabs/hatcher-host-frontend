@@ -1819,6 +1819,7 @@ export const api = {
 
   adminGetStats: () =>
     req<{
+      androidModeration?: import("./types").AndroidModerationCost[] | null;
       surplusMedia?: import("./types").SurplusMediaCost[] | null;
     veniceBilling?: import("./types").VeniceBillingStatus | null;
       veniceRetirements?: import("./types").VeniceRetirementReport | null;
