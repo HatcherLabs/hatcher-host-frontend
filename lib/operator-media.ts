@@ -20,13 +20,13 @@ export const mediaPermissions = {
     label: "free status checks",
     models: null,
     description:
-      "Allow this client to refresh your existing Venice jobs without paying for another generation. Paid legacy checks still require individual approval.",
+      "Allow this client to refresh your existing hosted jobs without paying for another generation. Paid legacy checks still require individual approval.",
   },
   transcription: {
     label: "transcriptions",
     models: "Both transcription models",
     description:
-      "This client can send your Canvas audio to Venice and spend AI Credits on transcription.",
+      "This client can send your Canvas audio to the speech provider and spend AI Credits on transcription.",
   },
   conversation: {
     label: "empty conversations",

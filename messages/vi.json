@@ -256,7 +256,7 @@
         "Người lập kế hoạch du lịch",
         "Trợ lý cá nhân"
       ],
-      "body": "Chọn OpenClaw hoặc Hermes. Cấu hình. Khởi động trong 60 giây. Không cần mã, không cần quản lý cơ sở hạ tầng. Hơn 20 nền tảng, lưu trữ các mô hình Venice và BYOK.",
+      "body": "Chọn OpenClaw hoặc Hermes. Cấu hình. Khởi động trong 60 giây. Không cần mã, không cần quản lý cơ sở hạ tầng. Hơn 20 nền tảng, lưu trữ các mô hình Hatcher AI và BYOK.",
       "ctaPrimary": "Bắt đầu miễn phí",
       "ctaSecondary": "Đọc tài liệu",
       "agentPreviewOnline": "Người trợ giúp tiền điện tử — Trực tuyến"
@@ -684,7 +684,7 @@
         "storage": "Không gian làm việc 2 GB",
         "sleep": "Tự động ngủ sau 12h không hoạt động",
         "features": [
-          "Các mô hình được lưu trữ thông qua Venice",
+          "Các mô hình được lưu trữ thông qua Hatcher AI",
           "Tìm kiếm trên web sử dụng AI Credits",
           "Trình quản lý tệp + Nhật ký đầy đủ được bao gồm",
           "Tất cả các tích hợp (Telegram, Discord, Twitter, v.v.)"
@@ -699,7 +699,7 @@
         "storage": "Không gian làm việc 10 GB",
         "sleep": "Luôn hoạt động",
         "features": [
-          "Các mô hình được lưu trữ thông qua Venice",
+          "Các mô hình được lưu trữ thông qua Hatcher AI",
           "Tìm kiếm trên web sử dụng AI Credits",
           "Trình quản lý tệp + Nhật ký đầy đủ được bao gồm",
           "Tất cả tích hợp"
@@ -714,7 +714,7 @@
         "storage": "Không gian làm việc 25 GB",
         "sleep": "Luôn hoạt động",
         "features": [
-          "Các mô hình được lưu trữ thông qua Venice",
+          "Các mô hình được lưu trữ thông qua Hatcher AI",
           "Tìm kiếm trên web sử dụng AI Credits",
           "Trình quản lý tệp + Nhật ký đầy đủ được bao gồm",
           "Tất cả tích hợp"
@@ -729,7 +729,7 @@
         "storage": "Không gian làm việc 50 GB",
         "sleep": "Luôn hoạt động",
         "features": [
-          "Các mô hình được lưu trữ thông qua Venice",
+          "Các mô hình được lưu trữ thông qua Hatcher AI",
           "Tìm kiếm trên web sử dụng AI Credits",
           "Bao gồm Trình quản lý tệp",
           "Bao gồm nhật ký đầy đủ",
@@ -747,7 +747,7 @@
         "sleep": "Luôn hoạt động",
         "features": [
           "$99 một lần — truy cập trọn đời",
-          "Các mô hình được lưu trữ thông qua Venice",
+          "Các mô hình được lưu trữ thông qua Hatcher AI",
           "Tìm kiếm trên web sử dụng AI Credits",
           "Trình quản lý tệp + Nhật ký đầy đủ được bao gồm",
           "Hỗ trợ ưu tiên",

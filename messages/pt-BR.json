@@ -256,7 +256,7 @@
         "Planejador de viagens",
         "Assistente pessoal"
       ],
-      "body": "Escolha OpenClaw ou Hermes. Configurar. Lançamento em 60 segundos. Não é necessário código nem infraestrutura para gerenciar. Mais de 20 plataformas, modelos Venice hospedados e BYOK.",
+      "body": "Escolha OpenClaw ou Hermes. Configurar. Lançamento em 60 segundos. Não é necessário código nem infraestrutura para gerenciar. Mais de 20 plataformas, modelos Hatcher AI hospedados e BYOK.",
       "ctaPrimary": "Comece gratuitamente",
       "ctaSecondary": "Leia documentos",
       "agentPreviewOnline": "CryptoHelper – On-line"
@@ -684,7 +684,7 @@
         "storage": "Espaço de trabalho de 2 GB",
         "sleep": "Suspensão automática após 12h de inatividade",
         "features": [
-          "Modelos hospedados via Venice",
+          "Modelos hospedados via Hatcher AI",
           "A pesquisa na Web usa AI Credits",
           "Gerenciador de arquivos + registros completos incluídos",
           "Todas as integrações (Telegram, Discord, Twitter, etc)"
@@ -699,7 +699,7 @@
         "storage": "Espaço de trabalho de 10 GB",
         "sleep": "Sempre ativo",
         "features": [
-          "Modelos hospedados via Venice",
+          "Modelos hospedados via Hatcher AI",
           "A pesquisa na Web usa AI Credits",
           "Gerenciador de arquivos + registros completos incluídos",
           "Todas as integrações"
@@ -714,7 +714,7 @@
         "storage": "Espaço de trabalho de 25 GB",
         "sleep": "Sempre ativo",
         "features": [
-          "Modelos hospedados via Venice",
+          "Modelos hospedados via Hatcher AI",
           "A pesquisa na Web usa AI Credits",
           "Gerenciador de arquivos + registros completos incluídos",
           "Todas as integrações"
@@ -729,7 +729,7 @@
         "storage": "Espaço de trabalho de 50 GB",
         "sleep": "Sempre ativo",
         "features": [
-          "Modelos hospedados via Venice",
+          "Modelos hospedados via Hatcher AI",
           "A pesquisa na Web usa AI Credits",
           "Gerenciador de arquivos incluído",
           "Registros completos incluídos",
@@ -747,7 +747,7 @@
         "sleep": "Sempre ativo",
         "features": [
           "$99 único — acesso vitalício",
-          "Modelos hospedados via Venice",
+          "Modelos hospedados via Hatcher AI",
           "A pesquisa na Web usa AI Credits",
           "Gerenciador de arquivos + registros completos incluídos",
           "Suporte prioritário",

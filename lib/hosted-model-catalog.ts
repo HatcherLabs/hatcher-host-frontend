@@ -57,8 +57,8 @@ export const HOSTED_MODEL_PROVIDERS: HostedModelProvider[] = [
   { key: 'deepseek', name: 'DeepSeek', description: 'Fast, cost-efficient long-context models.' },
   { key: 'openai', name: 'OpenAI', description: 'General, coding, and frontier models.' },
   { key: 'anthropic', name: 'Anthropic', description: 'Claude models for reasoning and writing.' },
-  { key: 'xiaomi', name: 'Xiaomi MiMo', description: 'MiMo models routed through Venice.' },
-  { key: 'minimax', name: 'MiniMax', description: 'MiniMax M-series models routed through Venice.' },
+  { key: 'xiaomi', name: 'Xiaomi MiMo', description: 'MiMo models routed through Hatcher AI.' },
+  { key: 'minimax', name: 'MiniMax', description: 'MiniMax M-series models routed through Hatcher AI.' },
   { key: 'google', name: 'Google', description: 'Gemini models with large context windows.' },
   { key: 'qwen', name: 'Qwen', description: 'Efficient coding and agentic tool-use models.' },
   { key: 'x-ai', name: 'xAI', description: 'Grok models for fast reasoning and code.' },
@@ -243,7 +243,7 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     category: 'Coding',
     cost: 'Medium',
     context: '1M',
-    description: 'Frontier MiniMax model for coding, tool use, and agent workflows via Venice.',
+    description: 'Frontier MiniMax model for coding, tool use, and agent workflows via Hatcher AI.',
   },
   {
     id: 'minimax/minimax-m2.7',
@@ -253,7 +253,7 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     category: 'Balanced',
     cost: 'Medium',
     context: '200K',
-    description: 'Balanced MiniMax model for agent chat, writing, and tool workflows via Venice.',
+    description: 'Balanced MiniMax model for agent chat, writing, and tool workflows via Hatcher AI.',
   },
   {
     id: 'xiaomi/mimo-v2.5-pro',
@@ -263,7 +263,7 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     category: 'Partner',
     cost: 'Low',
     context: '1M',
-    description: 'Xiaomi MiMo model routed through Venice for long-context reasoning, coding, and agent workflows.',
+    description: 'Xiaomi MiMo model routed through Hatcher AI for long-context reasoning, coding, and agent workflows.',
   },
   {
     id: 'xiaomi/mimo-v2.5',
@@ -273,7 +273,7 @@ export const HOSTED_MODELS: HostedModelOption[] = [
     category: 'Balanced',
     cost: 'Low',
     context: '1M',
-    description: 'Balanced Xiaomi MiMo model routed through Venice for multi-step reasoning, writing, and longer conversations.',
+    description: 'Balanced Xiaomi MiMo model routed through Hatcher AI for multi-step reasoning, writing, and longer conversations.',
   },
   {
     id: 'anthropic/claude-sonnet-4.5',
@@ -682,7 +682,7 @@ export function getHostedModelOption(
 }
 
 export function hostedModelRoute(model: HostedModelOption): string {
-  return model.routes?.includes('venice') ? 'Venice' : 'Hatcher-hosted';
+  return model.routes?.includes('venice') ? 'Hatcher AI' : 'Hatcher-hosted';
 }
 
 export function hostedModelPrivacy(model: HostedModelOption): HostedModelPrivacy {

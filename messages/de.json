@@ -684,7 +684,7 @@
         "storage": "2 GB Arbeitsbereich",
         "sleep": "Automatischer Ruhezustand nach 12 Std. Inaktivität",
         "features": [
-          "Gehostete Modelle über Venice",
+          "Gehostete Modelle über Hatcher AI",
           "Websuche nutzt AI Credits",
           "Dateimanager + Vollständige Logs inklusive",
           "Alle Integrationen (Telegram, Discord, Twitter, usw.)"
@@ -699,7 +699,7 @@
         "storage": "10 GB Arbeitsbereich",
         "sleep": "Immer aktiv",
         "features": [
-          "Gehostete Modelle über Venice",
+          "Gehostete Modelle über Hatcher AI",
           "Websuche nutzt AI Credits",
           "Dateimanager + Vollständige Logs inklusive",
           "Alle Integrationen"
@@ -714,7 +714,7 @@
         "storage": "25 GB Arbeitsbereich",
         "sleep": "Immer aktiv",
         "features": [
-          "Gehostete Modelle über Venice",
+          "Gehostete Modelle über Hatcher AI",
           "Websuche nutzt AI Credits",
           "Dateimanager + Vollständige Logs inklusive",
           "Alle Integrationen"
@@ -729,7 +729,7 @@
         "storage": "50 GB Arbeitsbereich",
         "sleep": "Immer aktiv",
         "features": [
-          "Gehostete Modelle über Venice",
+          "Gehostete Modelle über Hatcher AI",
           "Websuche nutzt AI Credits",
           "Dateimanager inklusive",
           "Vollständige Logs inklusive",
@@ -747,7 +747,7 @@
         "sleep": "Immer aktiv",
         "features": [
           "$99 einmalig — lebenslanger Zugang",
-          "Gehostete Modelle über Venice",
+          "Gehostete Modelle über Hatcher AI",
           "Websuche nutzt AI Credits",
           "Dateimanager + Vollständige Logs inklusive",
           "Prioritäts-Support",
@@ -888,7 +888,7 @@
         },
         {
           "q": "Welches LLM erhalte ich mit dem kostenlosen Tarif?",
-          "a": "Gehostete Nutzung verwendet Venice und verbraucht Ihr AI-Credit-Guthaben. Sie können aus unterstützten gehosteten Modellen wählen; BYOK umgeht die Hatcher-AI-Credit-Messung, weil Sie direkt Ihren Anbieter bezahlen."
+          "a": "Gehostete Nutzung verwendet Hatcher AI und verbraucht Ihr AI-Credit-Guthaben. Sie können aus unterstützten gehosteten Modellen wählen; BYOK umgeht die Hatcher-AI-Credit-Messung, weil Sie direkt Ihren Anbieter bezahlen."
         },
         {
           "q": "Was ist der Gründungsmitglied-Tarif?",
@@ -2057,7 +2057,7 @@
     "configRef": "Vollständige Konfigurationsreferenz →",
     "docsSuffix": "Docs",
     "llmSupport": "LLM-Unterstützung",
-    "llmSubheading": "Beide Frameworks unterstützen BYOK (eigener Key) für provider-bezahlte Nutzung. Gehostete LLMs verwenden Venice und nutzen AI Credits.",
+    "llmSubheading": "Beide Frameworks unterstützen BYOK (eigener Key) für provider-bezahlte Nutzung. Gehostete LLMs verwenden Hatcher AI und nutzen AI Credits.",
     "byokNote": "* BYOK immer kostenlos — direkt beim Anbieter bezahlte Nutzung.",
     "byokSetupLink": "BYOK-Setup-Anleitung anzeigen →",
     "decisionGuide": "Schnelle Entscheidungshilfe",
