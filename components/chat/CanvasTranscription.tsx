@@ -85,6 +85,7 @@ export default function CanvasTranscription({
         requestId,
       }),
     });
+    setFile(undefined);
     setResult(next);
     await onComplete();
   }
@@ -148,7 +149,7 @@ export default function CanvasTranscription({
           </select>
         </label>
         <label>
-          Or upload audio or video · up to 20 MiB
+          Upload audio up to 100 MiB or video up to 250 MiB · 10 minutes max
           <input
             type="file"
             ref={picker}

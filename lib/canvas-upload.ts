@@ -1,11 +1,13 @@
-export const uploadLimit = 20 * 1024 * 1024;
+export const videoLimit = 250 * 1024 * 1024;
+export const audioLimit = 100 * 1024 * 1024;
+export const uploadLimit = 50 * 1024 * 1024;
 export const imageTypes =
   "image/png,image/jpeg,image/heic,image/heif,.heic,.heif";
 const photoLimit = 2 * 1024 * 1024;
-export function checkUpload(file: Blob) {
+export function checkUpload(file: Blob, limit = uploadLimit) {
   if (!file.size) throw new Error("This file is empty. Choose another file.");
-  if (file.size > uploadLimit)
-    throw new Error("File too large. Choose a file up to 20 MiB.");
+  if (file.size > limit)
+    throw new Error(`File too large. Choose a file up to ${limit / 1048576} MiB.`);
 }
 function dataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -70,9 +72,19 @@ export async function preparePhoto(file: File, max = photoLimit) {
 
 // Keep the existing wire format and price the exact same recording we submit.
 export async function prepareRecording(file: File): Promise<File> {
-  checkUpload(file);
+  checkUpload(file, file.type.startsWith("video/") ? videoLimit : audioLimit);
   if (file.size <= 4 * 1024 * 1024 && !file.type.startsWith("video/"))
     return file;
+  // Check container metadata before allocating a decoded track for large files.
+  if (file.size > 20 * 1024 * 1024) {
+    const {Input, BlobSource, ALL_FORMATS} = await import("mediabunny");
+    const input = new Input({source: new BlobSource(file),formats: ALL_FORMATS});
+    try {
+      const track = await input.getPrimaryAudioTrack();
+      if (!track) throw new Error("Choose a recording with an audio track.");
+      if (await track.computeDuration() > 600) throw new Error("Choose a recording up to 10 minutes.");
+    } finally { input.dispose(); }
+  }
   const context = new OfflineAudioContext(1, 1, 16000);
   const track = await context
     .decodeAudioData(await file.arrayBuffer())
@@ -167,4 +179,47 @@ export function speechWave(mono: Float32Array, compressed: boolean) {
     }
   }
   return new File([bytes], "recording.wav", { type: "audio/wav" });
+}
+
+export const clipWireLimit = 3 * 1024 * 1024;
+export async function prepareClip(file: File, progress: (percent: number) => void) {
+  checkUpload(file, videoLimit);
+  const type = file.type;
+  if (!["video/mp4","video/quicktime","video/webm"].includes(type))
+    throw new Error("Choose an MP4, MOV or WebM clip.");
+  if (type === "video/mp4" && file.size <= clipWireLimit) {
+    if (file.size < 24 || await file.slice(4,8).text() !== "ftyp")
+      throw new Error("Invalid MP4. Try another export.");
+    return dataUrl(file);
+  }
+  const {Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, BufferTarget, Conversion} = await import("mediabunny");
+  const input = new Input({source: new BlobSource(file),formats: ALL_FORMATS});
+  try {
+    const video = await input.getPrimaryVideoTrack();
+    if (!video) throw new Error("The file has no video track.");
+    const seconds = await video.computeDuration();
+    if (!(seconds > 0) || seconds > 60) throw new Error("Use a short clip up to 60 seconds for conversion. Model limits may be shorter.");
+    const [width,height] = await Promise.all([video.getDisplayWidth(),video.getDisplayHeight()]);
+    const audio = await input.getPrimaryAudioTrack();
+    for (const factor of [1,0.65]) {
+      const rate = Math.floor(Math.min(8000000, (clipWireLimit * 7 / seconds - (audio ? 128000 : 0))) * factor);
+      const scale = Math.min(1,(rate < 900000 ? 960 : 1280) / Math.max(width,height));
+      const target = new BufferTarget();
+      const output = new Output({format:new Mp4OutputFormat(),target});
+      const conversion = await Conversion.init({
+        input,output,tracks:"primary",tags:{},
+        video:{codec:"avc",forceTranscode:true,bitrate:rate,
+          width:Math.max(2,2*Math.round(width*scale/2)),height:Math.max(2,2*Math.round(height*scale/2)),fit:"contain"},
+        audio: audio && await audio.getCodec() !== "aac" ? {codec:"aac",bitrate:96000} : {},
+        showWarnings:false,
+      });
+      if (!conversion.isValid || !conversion.utilizedTracks.includes(video) || (audio && !conversion.utilizedTracks.includes(audio)))
+        throw new Error("This browser cannot convert this format. Try a recent Chrome or Safari, or upload an MP4 up to 3 MiB.");
+      conversion.onProgress = (part) => progress(Math.round(part * 100));
+      await conversion.execute();
+      if (target.buffer && target.buffer.byteLength <= clipWireLimit)
+        return dataUrl(new Blob([target.buffer],{type:"video/mp4"}));
+    }
+    throw new Error("The compressed clip is still too large. Trim the video and try again.");
+  } finally { input.dispose(); }
 }

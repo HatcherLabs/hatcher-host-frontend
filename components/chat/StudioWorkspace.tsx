@@ -1,6 +1,6 @@
 "use client";
 
-import { preparePhoto, imageTypes } from "@/lib/canvas-upload";
+import { prepareClip, preparePhoto, imageTypes } from "@/lib/canvas-upload";
 import { useCallback, useMemo, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -165,28 +165,20 @@ export default function StudioWorkspace({
   const [clip, setClip] = useState("");
   const [clipError, setClipError] = useState("");
   const [readingClip, setReadingClip] = useState(false);
+  const [clipPercent, setClipPercent] = useState(0);
   async function loadClip(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
     setClip("");
     setClipError("");
-    if (file.size > 3 * 1024 * 1024 || !file.size || file.type !== "video/mp4") {
-      setClipError("Choose an MP4 up to 3 MiB. Trim or compress larger clips first.");
-      return;
-    }
     setReadingClip(true);
+    setClipPercent(0);
+    setQuote(null);
     try {
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = reader.onabort = () => reject(new Error("Cannot read clip"));
-        reader.onload = () => resolve(String(reader.result));
-        reader.readAsDataURL(file);
-      });
-      if (atob(data.split(",")[1].slice(0, 32)).slice(4,8) !== "ftyp") throw new Error("Invalid MP4");
-      setClip(data);
-    } catch {
-      setClipError("Could not read the MP4. Try another export.");
+      setClip(await prepareClip(file, setClipPercent));
+    } catch (error) {
+      setClipError(error instanceof Error ? error.message : "Could not convert video. Try a shorter MP4.");
     } finally { setReadingClip(false); }
   }
   const [styleImage, setStyleImage] = useState("");
@@ -452,9 +444,10 @@ export default function StudioWorkspace({
     if (loading) return "Loading Canvas…";
     if (checking) return "Checking media status…";
     if (readingImage) return "Preparing your photo…";
+    if (readingClip) return "Preparing video…";
     if (!tool?.configured) return "Choose an available generation model.";
     if (!model) return "Refresh Canvas to load the chat model.";
-    if (tool.requiresVideo && !sourceVideo) return clipError || "Select an MP4 clip to continue.";
+    if (tool.requiresVideo && !sourceVideo) return clipError || "Select a video to continue.";
     if (clipTooLarge) return "Choose a smaller clip or character photo.";
     if (missingImage) return "Select a valid image to continue.";
     if (tooLarge) return "Remove one or more references.";
@@ -580,6 +573,16 @@ export default function StudioWorkspace({
               : "Generation started. You can leave Canvas and check its status later.",
         );
       }
+      // Keep references through the entire batch and on failure for a manual retry.
+      if (sourceVideo) setClip("");
+      if ((tool.requiresImage || tool.supportsReference) && sourceImage) setSourceImage("");
+      if (tool.characterReference) {
+        setCharacterImage("");
+        setAngles([]);
+        setExtras([]);
+        setScenes([]);
+      }
+      setQuote(null);
       await reloadBalance();
     } catch (e) {
       setError(
@@ -810,7 +813,7 @@ export default function StudioWorkspace({
               {editing && (
                 <>
                   <p className={styles.hint}>
-                    Upload a JPEG, PNG or HEIC up to 20 MiB below, or edit a
+                    Upload a JPEG, PNG or HEIC up to 50 MiB below, or edit a
                     photo from your library. Your original stays unchanged.
                   </p>
                   {sourceImage && (
@@ -939,14 +942,14 @@ export default function StudioWorkspace({
               {tool?.requiresVideo && (
                 <div className={styles.clipInput}>
                   <label>
-                    Source clip · MP4 up to 3 MiB
-                    <input type="file" accept="video/mp4" disabled={busy || readingClip}
+                    MP4, MOV or WebM · up to 250 MiB · compressed locally if needed
+                    <input type="file" accept="video/mp4,video/quicktime,video/webm" disabled={busy || readingClip}
                       onChange={event => void loadClip(event.currentTarget)} />
                   </label>
                   <p className={styles.hint}>{tool.requiresImage
                     ? "Use a short clip with one clearly visible subject, then add a character photo in a similar pose."
                     : "Describe the changes to your original footage."} The clip is sent for pricing before generation.</p>
-                  {readingClip && <span role="status">Reading video…</span>}
+                  {readingClip && <span role="status">Preparing video… {clipPercent}%</span>}
                   {clipError && <span role="alert">{clipError}</span>}
                   {sourceVideo && <>
                     <video controls playsInline preload="metadata" src={sourceVideo} aria-label="Source clip preview" />
@@ -1182,7 +1185,7 @@ export default function StudioWorkspace({
                       }}
                     />
                     <span className={styles.hint}>
-                      JPEG, PNG or HEIC · 20 MiB per file
+                      JPEG, PNG or HEIC · 50 MiB per file
                     </span>
                     {feedback(
                       role,
