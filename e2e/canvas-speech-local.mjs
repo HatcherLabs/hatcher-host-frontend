@@ -18,7 +18,10 @@ window.quotes=[];
 export async function chatRequest(path,opts){
 const body=JSON.parse(opts?.body||'{}');
 switch(path){
-case '/create/config?videoInputs=1&speech=1':return {tools:[],models:[{...demo,id:'venice/music',label:'Music',estimatedAiCredits:5}],speechModels:[tts]};
+case '/create/config?videoInputs=1&speech=1':return {tools:[],models:[
+{...demo,kind:'video',id:'venice/wide',label:'Wide',default:true,aspectRatios:['16:9'],estimatedAiCredits:10},
+{...demo,kind:'video',id:'venice/tall',label:'Vertical',aspectRatios:['16:9','9:16'],estimatedAiCredits:12},
+{...demo,id:'venice/music',label:'Music',estimatedAiCredits:5}],speechModels:[tts]};
 case '/account':return {walletBalance:500};
 case '/models':return {models:[{id:'chat'}]};
 case '/studio/library':return {assets};
@@ -76,7 +79,7 @@ try {
     page.setDefaultTimeout(4000);
     page.on("pageerror", (err) => console.error(err.message));
     await page.setContent(
-      '<style>*{box-sizing:border-box}body{margin:0}</style><div id="root"></div>',
+      '<style>*{box-sizing:border-box}body{margin:0}#root{display:flex;flex-direction:column;height:100dvh}</style><div id="root"></div>',
     );
     for (const f of bundle.outputFiles)
       if (f.path.endsWith(".css")) await page.addStyleTag({ content: f.text });
@@ -116,6 +119,17 @@ try {
     await button("Reuse prompt").first().click();
     assert.equal(await page.getByLabel("Voice for Mira").inputValue(), "Sarah");
     assert.equal(await page.getByLabel("Voice for Leo").inputValue(), "Roger");
+    await button("Video").click();
+    await page.getByRole("button",{name:/^9:16/}).click();
+    assert.equal(await page.locator("#generation-model").inputValue(),"venice/tall");
+    assert.equal(await page.getByLabel("Video format").inputValue(),"9:16");
+    await page.waitForFunction(()=>window.quotes.at(-1)?.aspectRatio==="9:16");
+    const area=page.getByRole("region",{name:"Canvas workspace"});
+    await area.focus();
+    await area.evaluate(e=>{e.scrollTop=0;});
+    await page.keyboard.press("PageDown");
+    await page.waitForFunction(()=>document.querySelector('[aria-label="Canvas workspace"]').scrollTop>0);
+    assert.equal(await page.evaluate(()=>window.scrollY),0);
     await page.close();
     console.log("PASS", width);
   }

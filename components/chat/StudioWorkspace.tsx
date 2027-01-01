@@ -166,6 +166,13 @@ export default function StudioWorkspace({
   const [startingImage, setStartingImage] = useState("");
 
   const [ratio, setRatio] = useState("");
+  const [portraitOnly, setPortraitOnly] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const libraryPosition = useRef(0);
+  useEffect(() => {
+    const area = viewport.current;
+    if (area) area.scrollTop = tab === "library" ? libraryPosition.current : 0;
+  }, [tab]);
   const [readingImage, setReadingImage] = useState(false);
   const [audioMode, setAudioMode] = useState<AudioMode>("music");
   const spoken = kind === "audio" && audioMode !== "music";
@@ -193,9 +200,12 @@ export default function StudioWorkspace({
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
   const locked = useRef(false);
-  const availableModels = spoken
+  const allModels = spoken
     ? speechTools
     : tools.filter((item) => item.kind === kind);
+  const portraitModels = allModels.filter((m) => m.configured && m.aspectRatios?.includes("9:16"));
+  const filtering = portraitOnly && kind !== "audio" && portraitModels.length > 0;
+  const availableModels = filtering ? portraitModels : allModels;
   const tool =
     availableModels.find(
       (item) => item.id === (spoken ? voiceModel : selectedModels[kind]),
@@ -220,6 +230,7 @@ export default function StudioWorkspace({
   function editPhoto(id = "") {
     if (!editor || readingImage) return;
     setUploadError(undefined);
+    setPortraitOnly(false);
     setPhotoId(id);
     setEditImage("");
     setStyle("");
@@ -250,7 +261,7 @@ export default function StudioWorkspace({
         item.provider === tool?.provider,
     ) ??
     availableModels.find((item) => item.configured && item.requiresImage);
-  const aspectRatio = tool?.aspectRatios?.includes(ratio) ? ratio : undefined;
+  const aspectRatio = filtering ? "9:16" : tool?.aspectRatios?.includes(ratio) ? ratio : undefined;
   const referenceData = tool?.characterReference
     ? {
         ...(characterImage && (angles.length || extras.length)
@@ -624,7 +635,8 @@ export default function StudioWorkspace({
           {guest ? "Plans & credits" : `${balance.toLocaleString()} AI Credits`}
         </button>
       </header>
-      <div className={styles.body}>
+      <div className={styles.body} ref={viewport} tabIndex={0} role="region" aria-label="Canvas workspace"
+        onScroll={(e) => { if (tab === "library") libraryPosition.current = e.currentTarget.scrollTop; }}>
         <div className={styles.title}>
           <span>HATCHER CANVAS</span>
           <h1>Your ideas, in every format.</h1>
@@ -697,6 +709,7 @@ export default function StudioWorkspace({
                     disabled={busy}
                     aria-pressed={kind === id}
                     onClick={() => {
+                      setPortraitOnly(false);
                       setKind(id);
                       setNotice("");
                     }}
@@ -809,6 +822,21 @@ export default function StudioWorkspace({
                 </span>
               </div>
               <div className={styles.settings}>
+                {kind !== "audio" && portraitModels.length > 0 && !editing && (
+                  <button type="button" className={styles.portrait} aria-pressed={filtering}
+                    disabled={busy || readingImage || !!checking}
+                    onClick={() => {
+                      if (!filtering && tool && !portraitModels.includes(tool)) {
+                        const compatible = portraitModels.find(m => !!m.requiresImage === !!tool.requiresImage);
+                        if (!compatible) return;
+                        setSelectedModels(previous => ({ ...previous, [kind]: compatible.id }));
+                      }
+                      setPortraitOnly(!filtering);
+                      setRatio(filtering ? "" : "9:16");
+                    }}>
+                    9:16 · Portrait {filtering ? "✓ · Show all formats" : "· " + portraitModels.length + " models"}
+                  </button>
+                )}
                 <label htmlFor="generation-model">Generation model</label>
                 {guest ? (
                   <span>Sign in to choose a model</span>
@@ -858,20 +886,21 @@ export default function StudioWorkspace({
                     Video format follows the starting image.
                   </p>
                 )}
+              {tool?.aspectRatios?.length === 1 && <p className={styles.hint}>Fixed format · {tool.aspectRatios[0]}</p>}
               {Boolean(tool?.aspectRatios && tool.aspectRatios.length > 1) && (
                 <label>
                   {kind === "video" ? "Video format" : "Aspect ratio"}
                   <select
                     disabled={busy}
                     value={aspectRatio ?? ""}
-                    onChange={(e) => setRatio(e.target.value)}
+                    onChange={(e) => { setPortraitOnly(false); setRatio(e.target.value); }}
                   >
                     <option value="">Model default</option>
                     {tool?.aspectRatios?.map((value) => (
                       <option key={value} value={value}>
-                        {kind === "video" && value === "9:16"
+                        {value === "9:16"
                           ? "9:16 · Portrait"
-                          : kind === "video" && value === "16:9"
+                          : value === "16:9"
                             ? "16:9 · Landscape"
                             : value}
                       </option>
@@ -1575,6 +1604,7 @@ export default function StudioWorkspace({
                           disabled={busy}
                           onClick={() => {
                             const video =
+                              tools.find(t => t.kind === "video" && t.requiresImage && t.configured && t.aspectRatios?.includes("9:16")) ??
                               tools.find(
                                 (t) =>
                                   t.requiresImage &&
@@ -1587,6 +1617,7 @@ export default function StudioWorkspace({
                                   t.requiresImage &&
                                   t.configured,
                               )!;
+                            setPortraitOnly(false);
                             setStartingImage("");
                             setFrameId(asset.id);
                             setKind("video");
@@ -1606,6 +1637,7 @@ export default function StudioWorkspace({
                       disabled={busy}
                       onClick={() => {
                         if (assetKind) {
+                          setPortraitOnly(false);
                           setKind(assetKind);
                           if (statusTool && !statusTool.voices)
                             setSelectedModels((previous) => ({

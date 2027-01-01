@@ -1,4 +1,5 @@
 .studio {
+  overflow: hidden;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -8,6 +9,7 @@
   color: var(--text-primary);
 }
 .header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -39,6 +41,12 @@
   display: none;
 }
 .body {
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 16px;
   overflow-y: auto;
   flex: 1;
   padding: 38px 40px 64px;
@@ -446,7 +454,7 @@
     display: none;
   }
   .body {
-    padding: 25px 20px;
+    padding: 25px 20px calc(88px + env(safe-area-inset-bottom));
   }
   .header {
     padding: 16px 20px;
@@ -524,3 +532,15 @@
 .options select { max-width:100%;width:100% }
 
 .speaker { overflow-wrap: anywhere; }
+
+.body:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.portrait {
+  justify-self: start;
+  border-radius: 9px;
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  padding: 9px 12px;
+  background: var(--bg-elevated);
+  font-size: 13px;
+}
+.portrait[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
