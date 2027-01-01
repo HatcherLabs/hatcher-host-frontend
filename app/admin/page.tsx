@@ -1122,6 +1122,7 @@ export default function AdminPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
 
   const [stats, setStats] = useState<{
+    surplusMedia?: import("@/lib/api/types").SurplusMediaCost[] | null;
     veniceBilling?: import("@/lib/api/types").VeniceBillingStatus | null;
     veniceRetirements?: import("@/lib/api/types").VeniceRetirementReport | null;
     totalUsers: number;
@@ -1792,6 +1793,34 @@ export default function AdminPage() {
                     : current
                 )}
               />
+            )}
+            {stats?.surplusMedia && (
+              <section className="card glass-noise p-4 sm:p-5">
+                <h3 className="font-semibold">Surplus · Canvas costs · last 7 days</h3>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Completed Hatcher jobs with receipts. The Venice comparison excludes credit markup and jobs without a receipt.
+                </p>
+                <div className="overflow-x-auto mt-3">
+                  <table className="w-full text-right text-sm tabular-nums whitespace-nowrap">
+                    <thead className="text-xs text-[var(--text-muted)]">
+                      <tr><th className="text-left">Media</th><th>Receipts</th><th>Surplus</th><th>Venice</th><th>Difference</th><th>Missing receipts</th></tr>
+                    </thead>
+                    <tbody>
+                      {stats.surplusMedia.map(row => (
+                        <tr key={row.category} className="border-t border-[var(--border-default)]">
+                          <th className="py-2 text-left capitalize">{row.category}</th>
+                          <td>{row.settled}</td>
+                          <td className="pl-4">${row.spent.toFixed(6)}</td>
+                          <td className="pl-4">${row.tariff.toFixed(6)}</td>
+                          <td className="pl-4">{row.tariff > 0 ? ((row.spent / row.tariff - 1) * 100).toFixed(1) + '%' : '—'}</td>
+                          <td>{row.missing}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!stats.surplusMedia.length && <p className="mt-2 text-sm">No completed Canvas jobs via Surplus yet.</p>}
+                </div>
+              </section>
             )}
             {stats && <VeniceRetirements report={stats.veniceRetirements} />}
             {/* ── Live Activity (real-time, refreshes every 30s) ──── */}

@@ -189,7 +189,7 @@ export default function CanvasTranscription({
               Scribe v2 · recommended for timing
             </option>
             <option value="venice/openai/whisper-large-v3">
-              Whisper Large v3 · lower cost
+              Whisper Large v3 · estimated captions
             </option>
           </select>
         </label>
@@ -249,6 +249,12 @@ export default function CanvasTranscription({
             {result.status === "unmatched" && (
               <p role="status">
                 Couldn’t match the script. Showing the original transcript.
+              </p>
+            )}
+            {result.status.startsWith("estimated") && (
+              <p role="status">
+                Caption times are estimated from speech and pauses. Review them before export.
+                {result.status === "estimated_unmatched" && " The script did not match, so the original transcript is shown."}
               </p>
             )}
             {result.status === "approximate" && (

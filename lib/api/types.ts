@@ -2191,3 +2191,11 @@ export interface VeniceBillingStatus {
     bundled: number; usd: number; diem: number;
   };
 }
+
+export interface SurplusMediaCost {
+  category: 'video' | 'images' | 'audio' | 'transcription' | 'other';
+  settled: number;
+  missing: number;
+  spent: number;
+  tariff: number;
+}
