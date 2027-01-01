@@ -190,11 +190,9 @@ export function Snapshot({
       <Metrics
         items={[
           [
-            "Revenue today · UTC",
-            s.revenueToday == null ? "—" : usd(s.revenueToday),
-            s.revenueWeek == null
-              ? "UTC"
-              : usd(s.revenueWeek) + " since last week",
+            "Accounts",
+            number(s.totalUsers),
+            number(s.totalMessages) + " messages",
           ],
           [
             "Signups today · UTC",
@@ -257,16 +255,6 @@ export function Snapshot({
                 </div>
               ),
             )}
-          </div>
-          <div
-            className={
-              "flex flex-wrap gap-x-4 gap-y-2 border-t border-[var(--border-default)] pt-4 " +
-              small
-            }
-          >
-            <span>{number(s.totalUsers)} accounts</span>
-            <span>{number(s.totalMessages)} messages</span>
-            <span>{usd(s.totalRevenueUsd)} lifetime</span>
           </div>
         </section>
         <section className={panel + " px-5 py-4"}>

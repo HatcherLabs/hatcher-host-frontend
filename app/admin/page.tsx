@@ -50,6 +50,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip as ReTooltip, BarChart, Bar, XAxis, YAxis } from 'recharts';
+import { Sales } from '@/components/admin/Sales';
 import { Strip, Find, matches, Receipts } from '@/components/admin/Insights';
 import { Navigation, Snapshot, Inference, type Section } from '@/components/admin/Operations';
 
@@ -1140,6 +1141,7 @@ export default function AdminPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
 
   const [stats, setStats] = useState<{
+    sales?: import("@/lib/api/types").SalesCounts;
     reconciliation?: import("@/lib/api/types").ReconciliationStatus | null;
     inference?: import("@/lib/api/types").InferenceDay[] | null;
     androidModeration?: import("@/lib/api/types").AndroidModerationCost[] | null;
@@ -1197,6 +1199,7 @@ export default function AdminPage() {
     if (t === 'costs' || t === 'overview' || t === 'agents' || t === 'users' || t === 'tickets' || t === 'purchases' || t === 'health' || t === 'analytics' || t === 'egress' || t === 'audit') return t;
     return 'overview';
   });
+  const [recentSales,setRecentSales]=useState<AdminPayment[] | null>();
   const [payments, setPayments] = useState<AdminPayment[]>([]);
   const [paymentsLoading, setPaymentsLoading] = useState(false);
   const [annualOnly, setAnnualOnly] = useState(false);
@@ -1286,7 +1289,7 @@ export default function AdminPage() {
 
   // ── Overview extras (revenue by rail, founding slots, etc.) — auto-refresh 60s ──
   useEffect(() => {
-    if (!isAuthenticated || !isAdmin || !['health','purchases'].includes(activeTab)) return;
+    if (!isAuthenticated || !isAdmin || !['overview','health','purchases'].includes(activeTab)) return;
     let cancelled = false;
     async function load() {
       try {
@@ -1297,6 +1300,12 @@ export default function AdminPage() {
       }
     }
     load();
+    if(activeTab==='overview'){
+      void api.adminGetPayments({status:'confirmed',limit:50}).then(res=>{
+        if(!cancelled) setRecentSales(res.success?res.data.payments:null);
+      }).catch(()=>{if(!cancelled)setRecentSales(null)});
+      return ()=>{cancelled=true};
+    }
     const t = setInterval(load, 60_000);
     return () => { cancelled = true; clearInterval(t); };
   }, [isAuthenticated, isAdmin, activeTab, refreshVersion]);
@@ -1774,8 +1783,12 @@ export default function AdminPage() {
         <Navigation current={activeTab} jump={jump} open={openTickets} />
         <div className="min-w-0 space-y-5">
         {activeTab === 'overview' && stats && (
+          <>
+          <Sales stats={stats} extras={extras} recent={recentSales} customer={loadUserDetail}
+            billing={()=>{setPaymentStatusFilter('all');setAnnualOnly(false);setBillingSearch('');jump('purchases')}}/>
           <Snapshot stats={stats} live={liveStats} jump={jump} open={openTickets}
             progress={tickets.filter(t=>t.status==='in_progress').length} />
+          </>
         )}
         {activeTab === 'costs' && <div className="space-y-5">
           <div className="card p-4 sm:p-5"><Inference rows={stats?.inference}/></div>

@@ -2165,6 +2165,14 @@ export type AdminOverviewExtras = import('@hatcher/shared').AdminOverviewExtras 
   revenueByCurrency?: Array<{ currency: string; amount: number; payments: number }>;
 };
 
+export interface SalesCounts {
+  today: number;
+  week: number;
+  month: number;
+  monthUsd: number;
+  lifetime: number;
+}
+
 export interface ReconciliationStatus {
   checkedAt: string;
   pending: number;

@@ -1813,6 +1813,7 @@ export const api = {
 
   adminGetStats: () =>
     req<{
+      sales?: import("./types").SalesCounts;
       reconciliation?: import("./types").ReconciliationStatus | null;
       inference?: import("./types").InferenceDay[] | null;
       androidModeration?: import("./types").AndroidModerationCost[] | null;
