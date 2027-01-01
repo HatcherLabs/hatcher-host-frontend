@@ -573,16 +573,13 @@ export default function StudioWorkspace({
               : "Generation started. You can leave Canvas and check its status later.",
         );
       }
-      // Keep references through the entire batch and on failure for a manual retry.
-      if (sourceVideo) setClip("");
-      if ((tool.requiresImage || tool.supportsReference) && sourceImage) setSourceImage("");
-      if (tool.characterReference) {
-        setCharacterImage("");
-        setAngles([]);
-        setExtras([]);
-        setScenes([]);
+      // Release one-off clip uploads only after the entire batch is accepted.
+      // Keep reusable character sheets and library selections in the editor.
+      if (sourceVideo) {
+        setClip("");
+        if (tool.requiresImage && sourceImage) setSourceImage("");
+        setQuote(null);
       }
-      setQuote(null);
       await reloadBalance();
     } catch (e) {
       setError(

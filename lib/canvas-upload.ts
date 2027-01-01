@@ -188,9 +188,11 @@ export async function prepareClip(file: File, progress: (percent: number) => voi
   if (!["video/mp4","video/quicktime","video/webm"].includes(type))
     throw new Error("Choose an MP4, MOV or WebM clip.");
   if (type === "video/mp4" && file.size <= clipWireLimit) {
-    if (file.size < 24 || await file.slice(4,8).text() !== "ftyp")
+    if (file.size < 24) throw new Error("Invalid MP4. Try another export.");
+    const data = await dataUrl(file);
+    if (atob(data.split(",")[1].slice(0,32)).slice(4,8) !== "ftyp")
       throw new Error("Invalid MP4. Try another export.");
-    return dataUrl(file);
+    return data;
   }
   const {Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, BufferTarget, Conversion} = await import("mediabunny");
   const input = new Input({source: new BlobSource(file),formats: ALL_FORMATS});

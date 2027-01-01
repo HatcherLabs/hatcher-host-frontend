@@ -363,7 +363,7 @@ it("quotes an MP4 only with the selected clip mode and requires a character for 
     await click("Motion transfer");
     await click("Try an example");
     const file = node.querySelector<HTMLInputElement>(
-      'input[accept="video/mp4"]',
+      'input[accept*="video/mp4"]',
     )!;
     const select = async (data: string) => {
       Object.defineProperty(file, "files", {
@@ -376,7 +376,7 @@ it("quotes an MP4 only with the selected clip mode and requires a character for 
       });
     };
     await select("wrong");
-    expect(node.textContent).toContain("Could not read the MP4");
+    expect(node.textContent).toContain("Invalid MP4");
     const mp4 = "0000ftypisom00000000000000";
     await select(mp4);
     expect(node.textContent).toContain("Character photo");
@@ -395,7 +395,9 @@ it("quotes an MP4 only with the selected clip mode and requires a character for 
       expect(body.sourceImage).toBeUndefined();
       if (path === "/create") expect(body.maxCredits).toBe(790);
     }
+    expect(node.querySelector("video")).toBeNull();
     await click("Motion transfer");
+    await select(mp4);
     await click("Remove clip");
     expect(node.querySelector("video")).toBeNull();
   } finally {
