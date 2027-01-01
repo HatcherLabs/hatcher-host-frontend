@@ -1811,18 +1811,11 @@ export const api = {
       body: JSON.stringify({ markupPercent }),
     }),
 
-  adminReviewVeniceBilling: (reportId: string) =>
-    req<import("./types").VeniceBillingStatus>("/admin/venice-billing/review", {
-      method: "POST",
-      body: JSON.stringify({ reportId }),
-    }),
-
   adminGetStats: () =>
     req<{
+      inference?: import("./types").InferenceDay[] | null;
       androidModeration?: import("./types").AndroidModerationCost[] | null;
       surplusMedia?: import("./types").SurplusMediaCost[] | null;
-    veniceBilling?: import("./types").VeniceBillingStatus | null;
-      veniceRetirements?: import("./types").VeniceRetirementReport | null;
       totalUsers: number;
       totalAgents: number;
       activeAgents: number;

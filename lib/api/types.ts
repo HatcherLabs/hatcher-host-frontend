@@ -2165,31 +2165,17 @@ export type AdminOverviewExtras = import('@hatcher/shared').AdminOverviewExtras 
   revenueByCurrency?: Array<{ currency: string; amount: number; payments: number }>;
 };
 
-export interface VeniceRetirementReport {
-  checkedAt: string;
-  failed: boolean;
-  items: Array<{
-    model: string;
-    kind: string;
-    removal: string;
-    replacement: string | null;
-    automatic: boolean;
-  }>;
-}
-
-export interface VeniceBillingStatus {
-  reportId?: string | null;
-  reviewedAt?: string | null;
-  failed: boolean;
-  report: null | {
-    day: string; checkedAt: string; alert: boolean;
-    venice: number; hatcher: number; delta: number;
-    inferredImages?: number; inferredImageUsd?: number;
-    matched: number; mismatched: number; matchedDelta: number;
-    providerOnly: number; providerOnlyUsd: number; localOnly: number; localOnlyUsd: number;
-    missingIdRows: number; missingIdUsd: number;
-    bundled: number; usd: number; diem: number;
-  };
+export interface InferenceDay {
+  day: string;
+  category: string;
+  calls: number;
+  paid: number;
+  missing: number;
+  credits: number;
+  tariff: number;
+  comparablePaid: number;
+  checked: number;
+  shortfalls: number;
 }
 
 export interface AndroidModerationCost {

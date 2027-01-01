@@ -26,7 +26,6 @@ import {
   Layers,
   AlertTriangle,
   RefreshCw,
-  MessageSquare,
   UserPlus,
   Wallet,
   Ticket,
@@ -41,22 +40,18 @@ import {
   BarChart3,
   TrendingUp,
   PieChart,
-  Sunrise,
-  Eye,
   Globe,
-  Radio,
   Flame,
   PiggyBank,
   ChevronDown,
   ChevronRight,
-  ScrollText,
   CreditCard,
   Network,
   type LucideIcon,
 } from 'lucide-react';
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip as ReTooltip, BarChart, Bar, XAxis, YAxis } from 'recharts';
-import VeniceBilling from '@/components/admin/VeniceBilling';
-import VeniceRetirements from '@/components/admin/VeniceRetirements';
+import { Navigation, Snapshot, Inference, type Section } from '@/components/admin/Operations';
+
 import type { AdminOverviewExtras } from '@/lib/api/types';
 import { paymentAmount } from '@/lib/payment-display';
 import MailAudit from '@/components/admin/MailAudit';
@@ -1122,10 +1117,8 @@ export default function AdminPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
 
   const [stats, setStats] = useState<{
+    inference?: import("@/lib/api/types").InferenceDay[] | null;
     androidModeration?: import("@/lib/api/types").AndroidModerationCost[] | null;
-    surplusMedia?: import("@/lib/api/types").SurplusMediaCost[] | null;
-    veniceBilling?: import("@/lib/api/types").VeniceBillingStatus | null;
-    veniceRetirements?: import("@/lib/api/types").VeniceRetirementReport | null;
     totalUsers: number;
     totalAgents: number;
     activeAgents: number;
@@ -1164,16 +1157,17 @@ export default function AdminPage() {
     timestamp: string;
   } | null>(null);
   const [extras, setExtras] = useState<AdminOverviewExtras | null>(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [loading, setLoading] = useState(false);
   const [loadingMoreAgents, setLoadingMoreAgents] = useState(false);
   const [agentsPagination, setAgentsPagination] = useState<{ total: number; hasMore: boolean }>({ total: 0, hasMore: false });
   const [error, setError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'agents' | 'users' | 'tickets' | 'purchases' | 'health' | 'analytics' | 'egress' | 'audit'>(() => {
+  const [activeTab, setActiveTab] = useState<Section>(() => {
     if (typeof window === 'undefined') return 'overview';
     const params = new URLSearchParams(window.location.search);
     const t = params.get('tab');
-    if (t === 'overview' || t === 'agents' || t === 'users' || t === 'tickets' || t === 'purchases' || t === 'health' || t === 'analytics' || t === 'egress' || t === 'audit') return t;
+    if (t === 'costs' || t === 'overview' || t === 'agents' || t === 'users' || t === 'tickets' || t === 'purchases' || t === 'health' || t === 'analytics' || t === 'egress' || t === 'audit') return t;
     return 'overview';
   });
   const [payments, setPayments] = useState<AdminPayment[]>([]);
@@ -1250,7 +1244,7 @@ export default function AdminPage() {
 
   // ── Live stats (online users, page views) — auto-refresh 30s ──
   useEffect(() => {
-    if (!isAuthenticated || !isAdmin) return;
+    if (!isAuthenticated || !isAdmin || activeTab !== 'overview') return;
     let cancelled = false;
     async function fetchLive() {
       try {
@@ -1261,11 +1255,11 @@ export default function AdminPage() {
     fetchLive();
     const interval = setInterval(fetchLive, 30_000);
     return () => { cancelled = true; clearInterval(interval); };
-  }, [isAuthenticated, isAdmin]);
+  }, [isAuthenticated, isAdmin, activeTab, refreshVersion]);
 
   // ── Overview extras (revenue by rail, founding slots, etc.) — auto-refresh 60s ──
   useEffect(() => {
-    if (!isAuthenticated || !isAdmin) return;
+    if (!isAuthenticated || !isAdmin || !['health','purchases'].includes(activeTab)) return;
     let cancelled = false;
     async function load() {
       try {
@@ -1278,7 +1272,7 @@ export default function AdminPage() {
     load();
     const t = setInterval(load, 60_000);
     return () => { cancelled = true; clearInterval(t); };
-  }, [isAuthenticated, isAdmin]);
+  }, [isAuthenticated, isAdmin, activeTab, refreshVersion]);
 
   // ── Fetch health data when Health tab is active ────────────
   useEffect(() => {
@@ -1294,7 +1288,7 @@ export default function AdminPage() {
     fetchHealth();
     const interval = setInterval(fetchHealth, 30000);
     return () => clearInterval(interval);
-  }, [isAuthenticated, isAdmin, activeTab]);
+  }, [isAuthenticated, isAdmin, activeTab, refreshVersion]);
 
   // ── Lazy-load payments when the Purchases tab is opened or filter changes ──
   useEffect(() => {
@@ -1314,7 +1308,7 @@ export default function AdminPage() {
     }
     load();
     return () => { cancelled = true; };
-  }, [isAuthenticated, isAdmin, activeTab, paymentStatusFilter, annualOnly]);
+  }, [isAuthenticated, isAdmin, activeTab, paymentStatusFilter, annualOnly, refreshVersion]);
 
   // ── Load more agents ───────────────────────────────────────
   async function handleLoadMoreAgents() {
@@ -1405,8 +1399,8 @@ export default function AdminPage() {
     ];
   }, [users, stats]);
 
-  const recentAgents = useMemo(() => agents.slice(0, 10), [agents]);
-  const recentUsers = useMemo(() => users.slice(0, 10), [users]);
+  const recentAgents = useMemo(() => agents.slice(0, 5), [agents]);
+  const recentUsers = useMemo(() => users.slice(0, 5), [users]);
 
   // ── Filtered + sorted users ────────────────────────────────
   const filteredUsers = useMemo(() => {
@@ -1497,14 +1491,20 @@ export default function AdminPage() {
   }
 
   async function handleRefresh() {
+    setRefreshVersion(n=>n+1);
+    try {
     setLoading(true);
     setError(null);
-    const [statsRes, agentsRes, usersRes, ticketsRes] = await Promise.all([api.adminGetStats(), api.adminGetAgents(), api.adminGetUsers(), api.adminGetTickets()]);
+    const [statsRes, agentsRes, usersRes, ticketsRes] = await Promise.all([api.adminGetStats(), api.adminGetAgents(50), api.adminGetUsers(), api.adminGetTickets()]);
+    if (agentsRes.success && agentsRes.data.pagination) setAgentsPagination(agentsRes.data.pagination);
+    if (!statsRes.success) setError(statsRes.error);
     setLoading(false);
     if (statsRes.success) setStats(statsRes.data);
     if (agentsRes.success) setAgents(Array.isArray(agentsRes.data) ? agentsRes.data : agentsRes.data.agents ?? []);
     if (usersRes.success) setUsers(Array.isArray(usersRes.data) ? usersRes.data : usersRes.data.users ?? []);
     if (ticketsRes.success) setTickets(ticketsRes.data.tickets ?? []);
+    } catch { setError('Refresh failed. Please try again.'); }
+    finally { setLoading(false); }
   }
 
   async function handleBanUser(userId: string) {
@@ -1711,6 +1711,15 @@ export default function AdminPage() {
     );
   }
 
+  const openTickets = tickets.filter(t=>t.status==='open').length;
+  function jump(tab: Section) {
+    setActiveTab(tab);
+    if (tab === 'tickets') setTicketFilter('all');
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab',tab);
+    window.history.replaceState(window.history.state, '', window.location.pathname+'?'+params.toString());
+  }
+
   // ── Main admin dashboard ───────────────────────────────────
   return (
     <motion.div
@@ -1720,109 +1729,25 @@ export default function AdminPage() {
       animate="visible"
     >
       <div className="mx-auto w-full max-w-7xl space-y-6">
-        {/* ── Header ────────────────────────────────────────── */}
-        <motion.div
-          className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4"
-          variants={cardVariants}
-        >
-          <div>
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">Internal</p>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display), system-ui, sans-serif' }}>
-              Admin console
+
+        <header className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">Hatcher / Admin</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+              {({overview:'Overview',tickets:'Support tickets',users:'Users',agents:'Agents',purchases:'Billing',costs:'AI costs',analytics:'Analytics',health:'System health',egress:'Network activity',audit:'Audit log'})[activeTab]}
             </h1>
-            <p className="text-sm mt-2 text-[var(--text-secondary)]">
-              Operations, billing, agents, health, and audit controls.
-            </p>
           </div>
-
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <button
-              onClick={handleRefresh}
-              disabled={loading}
-              className="btn-secondary justify-center text-sm"
-            >
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-              Refresh
-            </button>
-          </div>
-        </motion.div>
-
-        <motion.div className="card glass-noise min-w-0 p-2 sm:p-3" variants={cardVariants}>
-          <div
-            className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7"
-            aria-label="Admin sections"
-          >
-            {(['overview', 'agents', 'users', 'tickets', 'purchases', 'health', 'analytics', 'egress', 'audit'] as const).map((tab) => {
-              const tabIcons: Record<string, LucideIcon> = { overview: BarChart3, agents: Bot, users: Users, tickets: Ticket, purchases: DollarSign, health: HeartPulse, analytics: TrendingUp, egress: Network, audit: ScrollText };
-              const TabIcon = tabIcons[tab] ?? BarChart3;
-              const tabLabels: Record<string, string> = { overview: 'Overview', agents: `Agents (${agentsPagination.total || agents.length})`, users: `Users (${users.length})`, tickets: `Tickets${tickets.length ? ` (${tickets.length})` : ''}`, purchases: 'Purchases', health: 'Health', analytics: 'Analytics', egress: 'Egress', audit: 'Audit Log' };
-              return (
-                <button
-                  key={tab}
-                  onClick={() => {
-                    setActiveTab(tab);
-                    if (typeof window !== 'undefined') {
-                      const params = new URLSearchParams(window.location.search);
-                      params.set('tab', tab);
-                      // Reset sub-tab param when switching top-level tab.
-                      window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
-                    }
-                  }}
-                  className={`flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-150 sm:text-sm ${
-                    activeTab === tab
-                      ? 'bg-[var(--color-accent)]/18 text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--border-default)]'
-                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <TabIcon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-                  <span className="truncate">{tabLabels[tab]}</span>
-                </button>
-              );
-            })}
-          </div>
-        </motion.div>
-
-        {activeTab === 'overview' && (
-          <>
-            {stats && (
-              <VeniceBilling
-                key={stats.veniceBilling?.reportId}
-                status={stats.veniceBilling}
-                onReviewed={(billing) => setStats((current) =>
-                  current && current.veniceBilling?.reportId === stats.veniceBilling?.reportId
-                    ? { ...current, veniceBilling: billing }
-                    : current
-                )}
-              />
-            )}
-            {stats?.surplusMedia && (
-              <section className="card glass-noise p-4 sm:p-5">
-                <h3 className="font-semibold">Surplus · Canvas costs · last 7 days</h3>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Completed Hatcher jobs with receipts. The Venice comparison excludes credit markup and jobs without a receipt.
-                </p>
-                <div className="overflow-x-auto mt-3">
-                  <table className="w-full text-right text-sm tabular-nums whitespace-nowrap">
-                    <thead className="text-xs text-[var(--text-muted)]">
-                      <tr><th className="text-left">Media</th><th>Receipts</th><th>Surplus</th><th>Venice</th><th>Difference</th><th>Missing receipts</th></tr>
-                    </thead>
-                    <tbody>
-                      {stats.surplusMedia.map(row => (
-                        <tr key={row.category} className="border-t border-[var(--border-default)]">
-                          <th className="py-2 text-left capitalize">{row.category}</th>
-                          <td>{row.settled}</td>
-                          <td className="pl-4">${row.spent.toFixed(6)}</td>
-                          <td className="pl-4">${row.tariff.toFixed(6)}</td>
-                          <td className="pl-4">{row.tariff > 0 ? ((row.spent / row.tariff - 1) * 100).toFixed(1) + '%' : '—'}</td>
-                          <td>{row.missing}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!stats.surplusMedia.length && <p className="mt-2 text-sm">No completed Canvas jobs via Surplus yet.</p>}
-                </div>
-              </section>
-            )}
+          <button onClick={handleRefresh} disabled={loading} className="btn-secondary justify-center text-sm">
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh
+          </button>
+        </header>
+        <Navigation current={activeTab} jump={jump} open={openTickets} />
+        {activeTab === 'overview' && stats && (
+          <Snapshot stats={stats} live={liveStats} jump={jump} open={openTickets}
+            progress={tickets.filter(t=>t.status==='in_progress').length} />
+        )}
+        {activeTab === 'costs' && <div className="space-y-5">
+          <div className="card p-4 sm:p-5"><Inference rows={stats?.inference}/></div>
             {stats?.androidModeration && (
               <section className="card glass-noise p-4 sm:p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -1862,295 +1787,15 @@ export default function AdminPage() {
                 </div>
               </section>
             )}
-            {stats && <VeniceRetirements report={stats.veniceRetirements} />}
-            {/* ── Live Activity (real-time, refreshes every 30s) ──── */}
-            {liveStats && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <motion.div className="card glass-noise p-4 sm:p-5 border-emerald-500/20" variants={cardVariants}>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
-                        <span className="relative flex h-2 w-2">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-                        </span>
-                        Online Now
-                      </span>
-                      <span className="text-2xl sm:text-3xl font-bold text-emerald-400 block mt-1">{liveStats.onlineUsers}</span>
-                    </div>
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center">
-                      <Radio className="w-5 h-5 text-emerald-400" />
-                    </div>
-                  </div>
-                </motion.div>
-                <motion.div className="card glass-noise p-4 sm:p-5" variants={cardVariants}>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Page Views Today</span>
-                      <span className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] block mt-1">{liveStats.pageViewsToday.toLocaleString()}</span>
-                    </div>
-                    <div className="w-10 h-10 rounded-xl bg-cyan-500/15 flex items-center justify-center">
-                      <Eye className="w-5 h-5 text-cyan-400" />
-                    </div>
-                  </div>
-                </motion.div>
-                <motion.div className="card glass-noise p-4 sm:p-5" variants={cardVariants}>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Unique Visitors</span>
-                      <span className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] block mt-1">{liveStats.uniqueVisitors.toLocaleString()}</span>
-                    </div>
-                    <div className="w-10 h-10 rounded-xl bg-violet-500/15 flex items-center justify-center">
-                      <Globe className="w-5 h-5 text-violet-400" />
-                    </div>
-                  </div>
-                </motion.div>
-              </div>
-            )}
 
-            {/* ── Overview Extras Cards ───────────────────────────── */}
-            {extras && (
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mt-4"
-              >
-                <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-                  <div className="flex items-center gap-2 mb-2">
-                    <PieChart size={14} className="text-[#FBBF24]" />
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Revenue by Rail</span>
-                  </div>
-                  <ResponsiveContainer width="100%" height={120}>
-                    <RePieChart>
-                      <Pie
-                        data={Object.entries(extras.revenueByRail)
-                          .filter(([, v]) => v.usd > 0)
-                          .map(([name, v]) => ({ name, value: v.usd, txs: v.txs }))}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={28}
-                        outerRadius={50}
-                      >
-                        {Object.entries(extras.revenueByRail).filter(([, v]) => v.usd > 0).map(([rail], i) => (
-                          <Cell key={rail} fill={['#9945FF', '#2775CA', '#FBBF24', '#635BFF', '#4ADE80', '#38BDF8', '#FB7185', '#C084FC', '#F97316', '#A3E635', '#2DD4BF'][i % 11]} />
-                        ))}
-                      </Pie>
-                      <ReTooltip
-                        formatter={((v: unknown, _n: unknown, p: { payload: { name: string; txs: number } }) =>
-                          [`$${(v as number).toFixed(2)} (${p.payload.txs} txs)`, p.payload.name]) as (v: unknown, n: unknown, p: object) => [string, string]}
-                      />
-                    </RePieChart>
-                  </ResponsiveContainer>
-                  {(extras.revenueByCurrency?.length ?? 0) > 0 && <div className="mt-2 border-t border-[var(--border-primary)] pt-2 text-xs">
-                    <div className="font-medium">Google Play · customer payments</div>
-                    {extras.revenueByCurrency!.map(row => <div key={row.currency} className="mt-1">{new Intl.NumberFormat('en-US', { style: 'currency', currency: row.currency }).format(row.amount)} · {row.payments} payments</div>)}
-                    <p className="mt-1 text-[var(--text-muted)]">Before Google fees and taxes. Non-USD payments are shown separately and excluded from USD totals.</p>
-                  </div>}
-                </div>
-
-                <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Flame size={14} className="text-[#A78BFA]" />
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Founding Lifetime · Available</span>
-                  </div>
-                  <div className="text-2xl font-bold text-[var(--text-primary)]">
-                    {extras.foundingSlots.remaining} <span className="text-base text-[var(--text-muted)]">/ {extras.foundingSlots.max}</span>
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)] mt-1">{extras.foundingSlots.taken} taken</div>
-                  <div className="mt-2 h-1.5 rounded-full bg-[var(--bg-tertiary)] overflow-hidden">
-                    <div
-                      className="h-full bg-[#A78BFA]"
-                      style={{ width: `${(extras.foundingSlots.taken / extras.foundingSlots.max) * 100}%` }}
-                    />
-                  </div>
-                </div>
-
-                {extras.foundersAnnual && (
-                  <button type="button" onClick={() => { setAnnualOnly(true); setPaymentStatusFilter('all'); setActiveTab('purchases'); }}
-                    className="text-left p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:border-cyan-400">
-                    <div className="text-[10px] uppercase tracking-wider font-semibold text-cyan-500">Founders Annual</div>
-                    <div className="text-2xl font-bold mt-2">{extras.foundersAnnual.remaining} <span className="text-sm text-[var(--text-muted)]">/ {extras.foundersAnnual.maxSlots} available</span></div>
-                    <div className="text-xs mt-1 text-[var(--text-muted)]">{extras.foundersAnnual.claimed} claimed · {extras.foundersAnnual.reserved} reserved</div>
-                    <div className="text-xs mt-3 text-[var(--color-accent)]">View payments →</div>
-                  </button>
-                )}
-                <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-                  <div className="flex items-center gap-2 mb-2">
-                    <PiggyBank size={14} className="text-[#34D399]" />
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Active Paying Users</span>
-                  </div>
-                  <div className="text-2xl font-bold text-[var(--text-primary)]">{extras.activePayingUsers.toLocaleString()}</div>
-                  <div className="text-[11px] text-[var(--text-muted)] mt-1">active features</div>
-                </div>
-
-                <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-                  <div className="flex items-center gap-2 mb-2">
-                    <TrendingUp size={14} className="text-[#FBBF24]" />
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Revenue 30d</span>
-                  </div>
-                  <div className="text-base font-bold text-[var(--text-primary)]">
-                    <span className="text-[#34D399]">${extras.revenueNewVsRenewal30d.newUsd.toFixed(0)}</span>
-                    <span className="text-[var(--text-muted)] text-xs"> new</span>
-                  </div>
-                  <div className="text-base font-bold text-[var(--text-primary)]">
-                    <span className="text-[#60A5FA]">${extras.revenueNewVsRenewal30d.renewalUsd.toFixed(0)}</span>
-                    <span className="text-[var(--text-muted)] text-xs"> renewal</span>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Clock size={14} className="text-[#F472B6]" />
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Expiring 7d</span>
-                  </div>
-                  <div className="text-2xl font-bold text-[var(--text-primary)]">{extras.expiringSoon.length}</div>
-                  <div className="text-[11px] text-[var(--text-muted)] mt-1">
-                    {extras.expiringSoon.length > 0
-                      ? `next: ${new Date(extras.expiringSoon[0].expiresAt).toLocaleDateString()}`
-                      : 'no upcoming expirations'}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {extras && extras.containerTopN.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-4 p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]"
-              >
-                <div className="flex items-center gap-2 mb-3">
-                  <Server size={14} className="text-[var(--color-accent)]" />
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Container Resource Top 10</span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-primary)]">
-                        <th className="py-2 pr-4">Agent</th>
-                        <th className="py-2 pr-4">Framework</th>
-                        <th className="py-2 pr-4 text-right">CPU %</th>
-                        <th className="py-2 pr-0 text-right">Memory</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {extras.containerTopN.map((c) => (
-                        <tr key={c.agentId} className="border-b border-[var(--border-primary)]/40 hover:bg-[var(--bg-tertiary)]/50">
-                          <td className="py-2 pr-4">
-                            <Link href={`/admin/agent/${c.agentId}`} className="text-[var(--color-accent)] hover:underline">
-                              {c.agentName}
-                            </Link>
-                          </td>
-                          <td className="py-2 pr-4 text-[var(--text-muted)]">{c.framework}</td>
-                          <td className="py-2 pr-4 text-right font-mono tabular-nums">{c.cpuPercent.toFixed(1)}%</td>
-                          <td className="py-2 pr-0 text-right font-mono tabular-nums">
-                            {c.memoryUsageMb.toFixed(0)} / {c.memoryLimitMb.toFixed(0)} MB
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </motion.div>
-            )}
-
-            {stats && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
-                <StatCard label="Users" value={stats.totalUsers} icon={Users} iconColor="var(--color-accent)" />
-                <StatCard label="Agents" value={stats.totalAgents} icon={Bot} iconColor="#60A5FA" />
-                <StatCard label="Active" value={stats.activeAgents} icon={Activity} iconColor="#4ADE80" />
-                <StatCard label="Revenue" value={`$${stats.totalRevenueUsd.toFixed(2)}`} icon={DollarSign} iconColor="#FBBF24" />
-                <StatCard label="Messages" value={stats.totalMessages} icon={MessageSquare} iconColor="#60A5FA" />
-                <StatCard label="Today" value={`+${stats.newUsersToday ?? 0}u / +${stats.newAgentsToday ?? 0}a`} icon={Sunrise} iconColor="#34D399" />
-                <StatCard label="Rev 7d" value={`$${(stats.revenueWeek ?? 0).toFixed(2)}`} icon={TrendingUp} iconColor="#FBBF24" />
-              </div>
-            )}
-          </>
-        )}
-
+          {stats && !stats.androidModeration && <p role="status">Android moderation data unavailable.</p>}
+          <CreditPricing />
+        </div>}
         {/* ── Tab Switcher + Table Area ─────────────────────── */}
-        <motion.div className="card glass-noise min-w-0 p-3 sm:p-5" variants={cardVariants}>
+        <motion.div className={activeTab==='costs'?'hidden':'card min-w-0 p-3 sm:p-5'} variants={cardVariants}>
           {/* ── Overview Tab ─────────────────────────────────── */}
           {activeTab === 'overview' && stats && (
             <div className="space-y-5">
-              {/* Framework + Tier Distribution */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Framework Distribution */}
-                <div className="rounded-xl border border-[var(--border-default)] p-5 bg-[var(--bg-elevated)]">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--color-accent)]/12 flex items-center justify-center flex-shrink-0">
-                      <BarChart3 size={16} className="text-[var(--color-accent)]" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">Framework Distribution</h3>
-                      <p className="text-[10px] text-[var(--text-muted)]">{stats.totalAgents} total agents</p>
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    {frameworkDistribution.map((fw) => (
-                      <div key={fw.key}>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: fw.color }} />
-                            <span className="text-xs font-medium text-[var(--text-primary)]">{fw.label}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono text-[var(--text-secondary)]">{fw.count}</span>
-                            <span className="text-[10px] text-[var(--text-muted)] w-8 text-right">{fw.percent}%</span>
-                          </div>
-                        </div>
-                        <div className="w-full h-2 rounded-full bg-[rgba(46,43,74,0.4)] overflow-hidden">
-                          <div className="h-full rounded-full transition-all duration-700 ease-out" style={{ width: `${fw.percent}%`, backgroundColor: fw.color, minWidth: fw.count > 0 ? '4px' : '0' }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Tier Distribution */}
-                <div className="rounded-xl border border-[var(--border-default)] p-5 bg-[var(--bg-elevated)]">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="w-8 h-8 rounded-lg bg-[#FBBF24]/12 flex items-center justify-center flex-shrink-0">
-                      <PieChart size={16} className="text-[#FBBF24]" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">Stored base tiers</h3>
-                      <p className="text-[10px] text-[var(--text-muted)]">Store subscriptions appear in effective plans under Users.</p>
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    {tierDistribution.map((tier) => (
-                      <div key={tier.key}>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: tier.color }} />
-                            <span className="text-xs font-medium text-[var(--text-primary)]">{tier.label}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono text-[var(--text-secondary)]">{tier.count}</span>
-                            <span className="text-[10px] text-[var(--text-muted)] w-8 text-right">{tier.percent}%</span>
-                          </div>
-                        </div>
-                        <div className="w-full h-2 rounded-full bg-[rgba(46,43,74,0.4)] overflow-hidden">
-                          <div className="h-full rounded-full transition-all duration-700 ease-out" style={{ width: `${tier.percent}%`, backgroundColor: tier.color, minWidth: tier.count > 0 ? '4px' : '0' }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {/* Stacked overview bar */}
-                  <div className="mt-4 pt-3 border-t border-[var(--border-default)]">
-                    <p className="text-[10px] text-[var(--text-muted)] mb-2 uppercase tracking-wider font-semibold">Overview</p>
-                    <div className="w-full h-4 rounded-full bg-[rgba(46,43,74,0.4)] overflow-hidden flex">
-                      {tierDistribution.map((tier) => (
-                        tier.count > 0 && (
-                          <div key={tier.key} className="h-full transition-all duration-700 ease-out first:rounded-l-full last:rounded-r-full" style={{ width: `${tier.percent}%`, backgroundColor: tier.color, minWidth: '4px' }} title={`${tier.label}: ${tier.count} (${tier.percent}%)`} />
-                        )
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               {/* Recent Activity */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Recent Agent Creates */}
@@ -2161,7 +1806,7 @@ export default function AdminPage() {
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-[var(--text-primary)]">Recent Agents</h3>
-                      <p className="text-[10px] text-[var(--text-muted)]">Last 10 created</p>
+                      <p className="text-[10px] text-[var(--text-muted)]">Last 5 created</p>
                     </div>
                   </div>
                   {recentAgents.length === 0 ? (
@@ -2202,7 +1847,7 @@ export default function AdminPage() {
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-[var(--text-primary)]">Recent Signups</h3>
-                      <p className="text-[10px] text-[var(--text-muted)]">Last 10 users</p>
+                      <p className="text-[10px] text-[var(--text-muted)]">Last 5 users</p>
                     </div>
                   </div>
                   {recentUsers.length === 0 ? (
@@ -2570,7 +2215,6 @@ export default function AdminPage() {
           {/* ── Users Tab ───────────────────────────────────── */}
           {activeTab === 'users' && (
             <>
-              <CreditPricing />
               <div className="flex flex-col gap-3 mb-5">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <h2 className="text-lg font-semibold text-[var(--text-primary)]">
@@ -2915,6 +2559,114 @@ export default function AdminPage() {
           {/* ── Purchases Tab ────────────────────────────────── */}
           {activeTab === 'purchases' && (
             <div className="space-y-4">
+              <details className="rounded-xl border border-[var(--border-default)] p-4">
+                <summary className="cursor-pointer font-semibold">Revenue, plans and renewals</summary>
+            {/* ── Overview Extras Cards ───────────────────────────── */}
+            {extras && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-3 mt-4"
+              >
+                <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                  <div className="flex items-center gap-2 mb-2">
+                    <PieChart size={14} className="text-[#FBBF24]" />
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Revenue by Rail</span>
+                  </div>
+                  <ResponsiveContainer width="100%" height={120}>
+                    <RePieChart>
+                      <Pie
+                        data={Object.entries(extras.revenueByRail)
+                          .filter(([, v]) => v.usd > 0)
+                          .map(([name, v]) => ({ name, value: v.usd, txs: v.txs }))}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={28}
+                        outerRadius={50}
+                      >
+                        {Object.entries(extras.revenueByRail).filter(([, v]) => v.usd > 0).map(([rail], i) => (
+                          <Cell key={rail} fill={['#9945FF', '#2775CA', '#FBBF24', '#635BFF', '#4ADE80', '#38BDF8', '#FB7185', '#C084FC', '#F97316', '#A3E635', '#2DD4BF'][i % 11]} />
+                        ))}
+                      </Pie>
+                      <ReTooltip
+                        formatter={((v: unknown, _n: unknown, p: { payload: { name: string; txs: number } }) =>
+                          [`$${(v as number).toFixed(2)} (${p.payload.txs} txs)`, p.payload.name]) as (v: unknown, n: unknown, p: object) => [string, string]}
+                      />
+                    </RePieChart>
+                  </ResponsiveContainer>
+                  {(extras.revenueByCurrency?.length ?? 0) > 0 && <div className="mt-2 border-t border-[var(--border-default)] pt-2 text-xs">
+                    <div className="font-medium">Google Play · customer payments</div>
+                    {extras.revenueByCurrency!.map(row => <div key={row.currency} className="mt-1">{new Intl.NumberFormat('en-US', { style: 'currency', currency: row.currency }).format(row.amount)} · {row.payments} payments</div>)}
+                    <p className="mt-1 text-[var(--text-muted)]">Before Google fees and taxes. Non-USD payments are shown separately and excluded from USD totals.</p>
+                  </div>}
+                </div>
+
+                <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Flame size={14} className="text-[#A78BFA]" />
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Founding Lifetime · Available</span>
+                  </div>
+                  <div className="text-2xl font-bold text-[var(--text-primary)]">
+                    {extras.foundingSlots.remaining} <span className="text-base text-[var(--text-muted)]">/ {extras.foundingSlots.max}</span>
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-1">{extras.foundingSlots.taken} taken</div>
+                  <div className="mt-2 h-1.5 rounded-full bg-[var(--bg-hover)] overflow-hidden">
+                    <div
+                      className="h-full bg-[#A78BFA]"
+                      style={{ width: `${(extras.foundingSlots.taken / extras.foundingSlots.max) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                {extras.foundersAnnual && (
+                  <button type="button" onClick={() => { setAnnualOnly(true); setPaymentStatusFilter('all'); jump('purchases'); }}
+                    className="text-left p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-cyan-400">
+                    <div className="text-[10px] uppercase tracking-wider font-semibold text-cyan-500">Founders Annual</div>
+                    <div className="text-2xl font-bold mt-2">{extras.foundersAnnual.remaining} <span className="text-sm text-[var(--text-muted)]">/ {extras.foundersAnnual.maxSlots} available</span></div>
+                    <div className="text-xs mt-1 text-[var(--text-muted)]">{extras.foundersAnnual.claimed} claimed · {extras.foundersAnnual.reserved} reserved</div>
+                    <div className="text-xs mt-3 text-[var(--color-accent)]">View payments →</div>
+                  </button>
+                )}
+                <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                  <div className="flex items-center gap-2 mb-2">
+                    <PiggyBank size={14} className="text-[#34D399]" />
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Active Paying Users</span>
+                  </div>
+                  <div className="text-2xl font-bold text-[var(--text-primary)]">{extras.activePayingUsers.toLocaleString()}</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-1">active features</div>
+                </div>
+
+                <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                  <div className="flex items-center gap-2 mb-2">
+                    <TrendingUp size={14} className="text-[#FBBF24]" />
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Revenue 30d</span>
+                  </div>
+                  <div className="text-base font-bold text-[var(--text-primary)]">
+                    <span className="text-[#34D399]">${extras.revenueNewVsRenewal30d.newUsd.toFixed(0)}</span>
+                    <span className="text-[var(--text-muted)] text-xs"> new</span>
+                  </div>
+                  <div className="text-base font-bold text-[var(--text-primary)]">
+                    <span className="text-[#60A5FA]">${extras.revenueNewVsRenewal30d.renewalUsd.toFixed(0)}</span>
+                    <span className="text-[var(--text-muted)] text-xs"> renewal</span>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Clock size={14} className="text-[#F472B6]" />
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Expiring 7d</span>
+                  </div>
+                  <div className="text-2xl font-bold text-[var(--text-primary)]">{extras.expiringSoon.length}</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-1">
+                    {extras.expiringSoon.length > 0
+                      ? `next: ${new Date(extras.expiringSoon[0].expiresAt).toLocaleDateString()}`
+                      : 'no upcoming expirations'}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+              </details>
               <div className="flex flex-wrap gap-2 mb-3">
                 <label className="flex items-center gap-2 px-2 text-xs">
                   <input type="checkbox" checked={annualOnly} onChange={event => setAnnualOnly(event.target.checked)} />
@@ -3056,6 +2808,47 @@ export default function AdminPage() {
 
             return (
               <div className="space-y-6">
+            {extras && extras.containerTopN.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-4 p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]"
+              >
+                <div className="flex items-center gap-2 mb-3">
+                  <Server size={14} className="text-[var(--color-accent)]" />
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">Container Resource Top 10</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-default)]">
+                        <th className="py-2 pr-4">Agent</th>
+                        <th className="py-2 pr-4">Framework</th>
+                        <th className="py-2 pr-4 text-right">CPU %</th>
+                        <th className="py-2 pr-0 text-right">Memory</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {extras.containerTopN.map((c) => (
+                        <tr key={c.agentId} className="border-b border-[var(--border-default)]/40 hover:bg-[var(--bg-tertiary)]/50">
+                          <td className="py-2 pr-4">
+                            <Link href={`/admin/agent/${c.agentId}`} className="text-[var(--color-accent)] hover:underline">
+                              {c.agentName}
+                            </Link>
+                          </td>
+                          <td className="py-2 pr-4 text-[var(--text-muted)]">{c.framework}</td>
+                          <td className="py-2 pr-4 text-right font-mono tabular-nums">{c.cpuPercent.toFixed(1)}%</td>
+                          <td className="py-2 pr-0 text-right font-mono tabular-nums">
+                            {c.memoryUsageMb.toFixed(0)} / {c.memoryLimitMb.toFixed(0)} MB
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </motion.div>
+            )}
+
                 {/* Auto-refresh indicator */}
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-semibold text-[var(--text-primary)]">System Health</h2>
@@ -3286,12 +3079,91 @@ export default function AdminPage() {
             );
           })()}
 
-          {activeTab === 'analytics' && <AnalyticsTab />}
+          {activeTab === 'analytics' && <div className="space-y-6"><AnalyticsTab key={refreshVersion} />
+            {stats && (<>              {/* Framework + Tier Distribution */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Framework Distribution */}
+                <div className="rounded-xl border border-[var(--border-default)] p-5 bg-[var(--bg-elevated)]">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--color-accent)]/12 flex items-center justify-center flex-shrink-0">
+                      <BarChart3 size={16} className="text-[var(--color-accent)]" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">Framework Distribution</h3>
+                      <p className="text-[10px] text-[var(--text-muted)]">{stats.totalAgents} total agents</p>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    {frameworkDistribution.map((fw) => (
+                      <div key={fw.key}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: fw.color }} />
+                            <span className="text-xs font-medium text-[var(--text-primary)]">{fw.label}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-mono text-[var(--text-secondary)]">{fw.count}</span>
+                            <span className="text-[10px] text-[var(--text-muted)] w-8 text-right">{fw.percent}%</span>
+                          </div>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-[rgba(46,43,74,0.4)] overflow-hidden">
+                          <div className="h-full rounded-full transition-all duration-700 ease-out" style={{ width: `${fw.percent}%`, backgroundColor: fw.color, minWidth: fw.count > 0 ? '4px' : '0' }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-          {activeTab === 'egress' && <EgressTab />}
+                {/* Tier Distribution */}
+                <div className="rounded-xl border border-[var(--border-default)] p-5 bg-[var(--bg-elevated)]">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-8 h-8 rounded-lg bg-[#FBBF24]/12 flex items-center justify-center flex-shrink-0">
+                      <PieChart size={16} className="text-[#FBBF24]" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">Stored base tiers</h3>
+                      <p className="text-[10px] text-[var(--text-muted)]">Store subscriptions appear in effective plans under Users.</p>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    {tierDistribution.map((tier) => (
+                      <div key={tier.key}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: tier.color }} />
+                            <span className="text-xs font-medium text-[var(--text-primary)]">{tier.label}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-mono text-[var(--text-secondary)]">{tier.count}</span>
+                            <span className="text-[10px] text-[var(--text-muted)] w-8 text-right">{tier.percent}%</span>
+                          </div>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-[rgba(46,43,74,0.4)] overflow-hidden">
+                          <div className="h-full rounded-full transition-all duration-700 ease-out" style={{ width: `${tier.percent}%`, backgroundColor: tier.color, minWidth: tier.count > 0 ? '4px' : '0' }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Stacked overview bar */}
+                  <div className="mt-4 pt-3 border-t border-[var(--border-default)]">
+                    <p className="text-[10px] text-[var(--text-muted)] mb-2 uppercase tracking-wider font-semibold">Overview</p>
+                    <div className="w-full h-4 rounded-full bg-[rgba(46,43,74,0.4)] overflow-hidden flex">
+                      {tierDistribution.map((tier) => (
+                        tier.count > 0 && (
+                          <div key={tier.key} className="h-full transition-all duration-700 ease-out first:rounded-l-full last:rounded-r-full" style={{ width: `${tier.percent}%`, backgroundColor: tier.color, minWidth: '4px' }} title={`${tier.label}: ${tier.count} (${tier.percent}%)`} />
+                        )
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+</>)}</div>}
+
+          {activeTab === 'egress' && <EgressTab key={refreshVersion} />}
 
 
-          {activeTab === 'audit' && <AuditLogTab />}
+          {activeTab === 'audit' && <AuditLogTab key={refreshVersion} />}
 
         </motion.div>
 
