@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { matches, Receipts } from "./Insights";
+import { costCsv, matches, Receipts } from "./Insights";
 import { Inference, Navigation, rollup } from "./Operations";
 
 const rows = [
@@ -82,4 +82,18 @@ it("filters loaded rows with literal, case-insensitive queries", () => {
   expect(matches(" Host. ", null, "HOST.example")).toBe(true);
   expect(matches(".*", undefined, "host.example")).toBe(false);
   expect(matches(" ", null)).toBe(true);
+});
+
+it("exports only aggregate fields without replacing unknown spend with zero", () => {
+  const csv = costCsv([
+    {
+      ...rows[0],
+      category: "=Video",
+      calls: 1,
+      missing: 1,
+      paid: 0,
+      tariff: 0,
+    },
+  ]);
+  expect(csv.split("\r\n")[1]).toBe("2027-01-01,Video,1,0,1,,,,,20,,2,1");
 });

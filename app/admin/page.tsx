@@ -151,7 +151,7 @@ function FrameworkTag({ framework = 'openclaw' }: { framework?: string }) {
 
 // ── Tier badge ──────────────────────────────────────────────
 const TIER_STYLES: Record<string, string> = {
-  free: 'text-[var(--text-muted)] bg-[rgba(46,43,74,0.3)] border-[var(--border-default)]',
+  free: 'text-[var(--text-muted)] bg-[var(--bg-elevated)] border-[var(--border-default)]',
   starter: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
   pro: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
   business: 'text-pink-400 bg-pink-500/10 border-pink-500/20',
@@ -288,7 +288,7 @@ function cohortPctClass(pct: number): string {
   if (pct >= 40) return 'text-emerald-400 bg-emerald-500/10';
   if (pct >= 20) return 'text-amber-400 bg-amber-500/10';
   if (pct > 0) return 'text-orange-400 bg-orange-500/10';
-  return 'text-[var(--text-muted)] bg-[rgba(46,43,74,0.3)]';
+  return 'text-[var(--text-muted)] bg-[var(--bg-elevated)]';
 }
 
 // Card skeleton — kept deliberately short. Matches the p-4 rounded-xl
@@ -1932,7 +1932,7 @@ export default function AdminPage() {
                 <div className="flex flex-col gap-3 w-full">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                     {/* Status filters */}
-                    <div className="flex w-full flex-wrap items-center gap-1 rounded-xl bg-[rgba(46,43,74,0.3)] p-1 sm:w-auto">
+                    <div className="flex w-full flex-wrap items-center gap-1 rounded-xl bg-[var(--bg-elevated)] p-1 sm:w-auto">
                       {STATUS_FILTERS.map((f) => (
                         <button
                           key={f.key}
@@ -1949,7 +1949,7 @@ export default function AdminPage() {
                     </div>
 
                     {/* Framework filter */}
-                    <div className="flex w-full flex-wrap items-center gap-1 rounded-xl bg-[rgba(46,43,74,0.3)] p-1 sm:w-auto">
+                    <div className="flex w-full flex-wrap items-center gap-1 rounded-xl bg-[var(--bg-elevated)] p-1 sm:w-auto">
                       {[{ key: 'all', label: 'All FW' }, ...Object.entries(FRAMEWORK_META).map(([k, v]) => ({ key: k, label: v.label }))].map((f) => (
                         <button
                           key={f.key}
@@ -2262,7 +2262,7 @@ export default function AdminPage() {
                   </h2>
 
                   {/* Tier filter */}
-                  <div className="flex items-center gap-1 p-1 rounded-xl bg-[rgba(46,43,74,0.3)] overflow-x-auto">
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] min-w-0 max-w-full flex-wrap overflow-x-auto">
                     {[{ key: 'all', label: 'All' }, { key: 'free', label: 'Free' }, { key: 'starter', label: 'Starter' }, { key: 'founders_annual', label: 'Founders Annual' }, { key: 'founding_member', label: 'Founding Lifetime' }, { key: 'pro', label: 'Pro' }, { key: 'business', label: 'Business' }, { key: 'banned', label: 'Banned' }].map((f) => (
                       <button
                         key={f.key}
@@ -2507,7 +2507,7 @@ export default function AdminPage() {
                     Support Tickets
                     <span className="text-sm font-normal ml-2 text-[var(--text-muted)]">({filteredTickets.length})</span>
                   </h2>
-                  <div className="flex items-center gap-1 p-1 rounded-xl bg-[rgba(46,43,74,0.3)] overflow-x-auto">
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] min-w-0 max-w-full flex-wrap overflow-x-auto">
                     {TICKET_FILTERS.map((f) => (
                       <button
                         key={f}

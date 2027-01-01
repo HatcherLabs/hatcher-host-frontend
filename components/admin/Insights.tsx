@@ -95,6 +95,31 @@ export function Strip({
   );
 }
 
+export function costCsv(rows: InferenceDay[]) {
+  // Export only daily totals. Leave unknown amounts blank.
+  const table = rows.map((r) =>
+    [
+      r.day.replace(/[^0-9-]/g, ""),
+      r.category.replace(/[^A-Za-z ]/g, "").trim(),
+      r.calls,
+      r.calls - r.missing,
+      r.missing,
+      r.reconciled ?? "",
+      r.calls > r.missing ? r.paid.toFixed(6) : "",
+      r.tariff > 0 ? r.tariff.toFixed(6) : "",
+      r.tariff > 0 ? (r.tariff - r.comparablePaid).toFixed(6) : "",
+      r.credits,
+      r.staking ?? "",
+      r.checked,
+      r.shortfalls,
+    ].join(","),
+  );
+  return [
+    "day_utc,category,calls,confirmed,missing,recovered,confirmed_usd,matched_tariff_usd,matched_savings_usd,credits,single_source_staking_credits,checked,below_cost",
+    ...table,
+  ].join("\r\n");
+}
+
 export function Receipts({
   rows,
   status,
@@ -157,6 +182,12 @@ export function Receipts({
                 timeZone: "UTC",
               })}{" "}
               UTC
+              {status.state !== "error" && (
+                <div className="mt-1">
+                  Last scan · {status.matched} recovered · {status.pending}{" "}
+                  pending in batch
+                </div>
+              )}
             </>
           ) : (
             "Last check unavailable"
@@ -181,7 +212,20 @@ export function Receipts({
           ],
         ]}
       />
-      <h3 className="text-sm font-medium">Confirmed spend by day</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">Confirmed spend by day</h3>
+        {rows.length > 0 && (
+          <a
+            download={"surplus-7d-" + day + ".csv"}
+            href={
+              "data:text/csv;charset=utf-8," + encodeURIComponent(costCsv(rows))
+            }
+            className="rounded-lg border border-[var(--border-default)] px-3 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+          >
+            Export 7 days · CSV
+          </a>
+        )}
+      </div>
       {points.map((p) => (
         <div
           key={p.date}
