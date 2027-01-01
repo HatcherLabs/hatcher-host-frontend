@@ -128,7 +128,7 @@ const FEATURES: Feature[] = [
     title: 'Model and provider control',
     short: 'Use hosted models, BYOK, and presets.',
     detail:
-      'The model selector gives users a clearer view of providers, costs, privacy posture, context windows, strengths, and active presets. Hatcher can route through Venice or your own provider with BYOK.',
+      'The model selector gives users a clearer view of providers, costs, privacy posture, context windows, strengths, and active presets. Choose Hatcher AI or use your own provider with BYOK.',
     bullets: ['Provider table', 'Model presets', 'BYOK', 'AI Credit metering'],
     icon: Layers,
     tone: 'amber',
@@ -485,7 +485,7 @@ function ModelsVisual() {
     <div className={styles.previewPanel}>
       <div className={styles.modelRows}>
         {[
-          ['Venice', 'hosted', 'active'],
+          ['Hatcher AI', 'hosted', 'active'],
           ['BYOK', 'private key', 'owner'],
         ].map(([provider, cost, status]) => (
           <div key={provider}>

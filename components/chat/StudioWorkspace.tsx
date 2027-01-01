@@ -841,7 +841,7 @@ export default function StudioWorkspace({
                         disabled={!item.configured}
                       >
                         {item.label}
-                        {" · Venice "}
+                        {" · Hatcher AI "}
                         {spoken
                           ? "· MP3"
                           : "· ~" + item.estimatedAiCredits + " credits"}

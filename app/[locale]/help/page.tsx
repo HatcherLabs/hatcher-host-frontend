@@ -101,7 +101,7 @@ const FAQ_SECTIONS: FAQSection[] = [
       },
       {
         q: 'How do I change the AI model?',
-        a: 'Open your agent\'s Config tab and look for the model settings section. For Hatcher-hosted usage, select a model from the list. Hosted requests use Venice and spend AI Credits. If you have BYOK configured, select any model supported by your own provider key. Save the configuration and restart the agent so the runtime loads the new model.',
+        a: 'Open your agent\'s Config tab and look for the model settings section. For Hatcher-hosted usage, select a model from the list. Hatcher AI routes hosted requests to supported inference providers and uses AI Credits. If you have BYOK configured, select any model supported by your own provider key. Save the configuration and restart the agent so the runtime loads the new model.',
       },
       {
         q: 'How do I start, stop, or restart my agent?',

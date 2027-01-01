@@ -118,7 +118,7 @@ export default function CanvasTranscription({
       <section className={styles.composer} aria-label="Transcribe audio">
         <h2>Transcribe audio</h2>
         <p className={styles.hint}>
-          Choose a recording up to 10 minutes. Only its audio is sent to Venice
+          Choose a recording up to 10 minutes. Only its audio is sent to the speech provider
           for transcription.
         </p>
         <label>

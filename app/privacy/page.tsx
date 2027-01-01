@@ -174,7 +174,7 @@ export default function PrivacyPolicyPage() {
               When you use AI-powered features, we may send your chat messages, voice transcripts, agent creation
               descriptions, prompts, agent configuration, relevant session context, files or tool-call content you
               provide, and generated agent outputs to Hatcher&apos;s backend and selected AI model providers for
-              inference. These providers may include OpenRouter, UsePod, Xiaomi MiMo, or the underlying
+              inference. These providers may include Surplus Intelligence, Venice, OpenRouter, UsePod, Xiaomi MiMo, or the underlying
               model provider selected for your agent. If you use Bring Your Own Key, requests route through Hatcher
               to the provider you configure, and that provider&apos;s privacy policy applies.
             </p>
@@ -212,7 +212,7 @@ export default function PrivacyPolicyPage() {
               For AI features, the content sent for processing can include your prompts, chat messages, agent
               instructions, selected model/provider, uploaded or generated context files, voice transcripts, tool
               inputs/outputs, and routing or usage metadata needed to return the response and meter AI Credits.
-              Hatcher routes this data through Hatcher&apos;s backend and may share it with UsePod, OpenRouter, Xiaomi
+              Hatcher routes this data through Hatcher&apos;s backend and may share it with Surplus Intelligence, Venice, UsePod, OpenRouter, Xiaomi
               MiMo, or the model provider you select. When you use BYOK, requests are routed
               to the provider attached to your own key. The iOS app asks for permission before sending personal data
               for third-party AI processing.
@@ -236,6 +236,7 @@ export default function PrivacyPolicyPage() {
                 <tbody className="divide-y divide-[var(--border-default)]">
                   <tr><td className="px-3 py-2">Hetzner</td><td className="px-3 py-2">Hosting + compute</td><td className="px-3 py-2">All account + agent data</td><td className="px-3 py-2">Germany</td></tr>
                   <tr><td className="px-3 py-2">Cloudflare</td><td className="px-3 py-2">CDN, DDoS, DNS</td><td className="px-3 py-2">Request metadata</td><td className="px-3 py-2">Global</td></tr>
+                  <tr><td className="px-3 py-2">Surplus Intelligence and its selected inference providers, including Venice</td><td className="px-3 py-2">Hosted AI routing, inference and media generation</td><td className="px-3 py-2">Prompts, conversation context, tool data, relevant images, audio and generated results for the feature you use. The provider can vary by request.</td><td className="px-3 py-2">Global</td></tr>
                   <tr><td className="px-3 py-2">UsePod</td><td className="px-3 py-2">LLM inference (hosted key)</td><td className="px-3 py-2">AI prompts, chat messages, voice transcripts, agent configs, session context, and generated outputs when routed to hosted models</td><td className="px-3 py-2">USA / Global</td></tr>
                   <tr><td className="px-3 py-2">OpenRouter</td><td className="px-3 py-2">LLM inference (hosted key)</td><td className="px-3 py-2">AI prompts, chat messages, voice transcripts, agent configs, session context, and generated outputs when routed to hosted models</td><td className="px-3 py-2">USA</td></tr>
                   <tr><td className="px-3 py-2">Xiaomi MiMo</td><td className="px-3 py-2">LLM inference via UsePod/OpenRouter route</td><td className="px-3 py-2">AI prompts, chat messages, voice transcripts, agent configs, session context, and generated outputs when selected</td><td className="px-3 py-2">UsePod/OpenRouter infrastructure</td></tr>
