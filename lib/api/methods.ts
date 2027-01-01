@@ -1813,6 +1813,7 @@ export const api = {
 
   adminGetStats: () =>
     req<{
+      reconciliation?: import("./types").ReconciliationStatus | null;
       inference?: import("./types").InferenceDay[] | null;
       androidModeration?: import("./types").AndroidModerationCost[] | null;
       surplusMedia?: import("./types").SurplusMediaCost[] | null;
@@ -1949,7 +1950,7 @@ export const api = {
     }>(`/admin/referrals/${referralId}/unflag`, { method: "POST" }),
 
   /** Admin: list all support tickets */
-  adminGetTickets: () =>
+  adminGetTickets: (ticketId?: string) =>
     req<{
       tickets: Array<{
         id: string;
@@ -1965,7 +1966,7 @@ export const api = {
         createdAt: string;
         updatedAt: string;
       }>;
-    }>("/admin/tickets?limit=100&offset=0"),
+    }>(`/admin/tickets?limit=100&offset=0${ticketId ? "&ticketId=" + encodeURIComponent(ticketId) : ""}`),
 
   /** Admin: payments list — optionally filtered by status and/or limited in count */
   adminGetPayments: (

@@ -41,7 +41,7 @@ export function Navigation({
   return (
     <nav
       aria-label="Admin sections"
-      className="border-y border-[var(--border-default)] py-2"
+      className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-2 xl:sticky xl:top-5"
     >
       <select
         aria-label="Admin section"
@@ -56,14 +56,14 @@ export function Navigation({
           </option>
         ))}
       </select>
-      <div className="hidden sm:grid sm:grid-cols-5 gap-1 xl:flex xl:flex-wrap">
+      <div className="hidden sm:grid sm:grid-cols-5 gap-1 xl:flex xl:flex-col">
         {sections.map(([key, label, Icon]) => (
           <button
             type="button"
             key={key}
             aria-current={current === key ? "page" : undefined}
             onClick={() => jump(key)}
-            className={`relative flex grow items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 ${current === key ? "bg-[var(--text-primary)] text-[var(--bg-base)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"}`}
+            className={`relative flex grow items-center justify-center xl:justify-start gap-2 rounded-lg px-2 xl:px-3 py-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 ${current === key ? "bg-[var(--text-primary)] text-[var(--bg-base)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"}`}
           >
             <Icon size={15} />
             {label}

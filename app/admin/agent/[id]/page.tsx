@@ -1,5 +1,6 @@
 'use client';
 
+import { Find, matches } from '@/components/admin/Insights';
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -38,6 +39,9 @@ export default function AdminAgentDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
+  const [query,setQuery]=useState('');
+  const [issues,setIssues]=useState(false);
+  const visible=logs.filter(line=>matches(query,line)&&(!issues||/error|warn|fail|fatal|exception|timeout/i.test(line)));
   const [logsLoading, setLogsLoading] = useState(false);
   const [logsError, setLogsError] = useState<string | null>(null);
   const [lastLogFetch, setLastLogFetch] = useState<number>(0);
@@ -108,11 +112,11 @@ export default function AdminAgentDetailPage() {
     <div className="min-h-screen p-4 sm:p-6 lg:p-10">
       <div className="max-w-5xl mx-auto space-y-4">
         <Link
-          href="/admin"
+          href="/admin?tab=agents"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
         >
           <ArrowLeft size={12} />
-          Back to admin
+          All agents
         </Link>
 
         {loading ? (
@@ -183,25 +187,26 @@ export default function AdminAgentDetailPage() {
                   </button>
                 </div>
               </div>
+              <Find label="Filter log lines" count={visible.length} total={logs.length} value={query} change={setQuery} checked={issues} toggle={setIssues} option="Errors & warnings"/>
               {logsError && (
                 <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mb-2">{logsError}</p>
               )}
               {!agent.containerId ? (
                 <p className="text-xs text-[var(--text-muted)]">No container attached — agent has never been started.</p>
-              ) : logs.length === 0 && !logsLoading ? (
-                <p className="text-xs text-[var(--text-muted)]">No log lines returned.</p>
+              ) : visible.length === 0 && !logsLoading ? (
+                <p className="text-xs text-[var(--text-muted)]">{logs.length?'No matching lines.':'No log lines returned.'}</p>
               ) : (
                 <pre className="bg-black/60 border border-[var(--border-default)] rounded-lg p-3 text-[11px] text-emerald-300 font-mono overflow-x-auto whitespace-pre-wrap max-h-[500px] overflow-y-auto leading-relaxed">
-                  {logs.join('\n')}
+                  {visible.join('\n')}
                 </pre>
               )}
             </div>
 
             {/* Config (redacted) */}
-            <div className="card glass-noise p-5">
-              <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-3">
+            <details className="card glass-noise p-5">
+              <summary className="text-sm font-semibold text-[var(--text-primary)] mb-3">
                 Config <span className="text-[10px] text-[var(--text-muted)] font-normal ml-1">secrets redacted</span>
-              </h2>
+              </summary>
               {agent.configJson ? (
                 <pre className="bg-black/40 border border-[var(--border-default)] rounded-lg p-3 text-[11px] text-[var(--text-secondary)] font-mono overflow-x-auto whitespace-pre max-h-[400px] overflow-y-auto leading-relaxed">
                   {JSON.stringify(agent.configJson, null, 2)}
@@ -209,7 +214,7 @@ export default function AdminAgentDetailPage() {
               ) : (
                 <p className="text-xs text-[var(--text-muted)]">No config set.</p>
               )}
-            </div>
+            </details>
 
             {/* Features */}
             {agent.features && agent.features.length > 0 && (

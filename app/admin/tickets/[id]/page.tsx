@@ -1,5 +1,6 @@
 'use client';
 
+import { Find, matches } from '@/components/admin/Insights';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -46,6 +47,9 @@ export default function AdminTicketDetailPage() {
   const isAdmin = user?.isAdmin ?? false;
 
   const [ticket, setTicket] = useState<AdminTicket | null>(null);
+  const [query,setQuery]=useState('');
+  const [statusError,setStatusError]=useState('');
+  const [changing,setChanging]=useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
@@ -53,8 +57,12 @@ export default function AdminTicketDetailPage() {
 
   useEffect(() => {
     if (!isAuthenticated || !isAdmin || !ticketId) return;
+    let cancelled=false;
     setLoading(true);
-    api.adminGetTickets().then((res) => {
+    setError(null);
+    setTicket(null);
+    api.adminGetTickets(ticketId).then((res) => {
+      if(cancelled)return;
       setLoading(false);
       if (res.success) {
         const t = (res.data.tickets ?? []).find((t: AdminTicket) => t.id === ticketId);
@@ -64,6 +72,7 @@ export default function AdminTicketDetailPage() {
         setError(res.error);
       }
     });
+    return ()=>{cancelled=true};
   }, [isAuthenticated, isAdmin, ticketId]);
 
   async function handleReply() {
@@ -74,7 +83,7 @@ export default function AdminTicketDetailPage() {
     if (res.success) {
       setReplyText('');
       // Refresh
-      const refresh = await api.adminGetTickets();
+      const refresh = await api.adminGetTickets(ticketId);
       if (refresh.success) {
         const t = (refresh.data.tickets ?? []).find((t: AdminTicket) => t.id === ticketId);
         if (t) setTicket(t);
@@ -86,13 +95,17 @@ export default function AdminTicketDetailPage() {
 
   async function handleStatusChange(status: string) {
     if (!ticketId) return;
+    setStatusError('');
+    setChanging(true);
     const res = await api.adminUpdateTicketStatus(ticketId, status);
-    if (res.success && ticket) {
-      setTicket({ ...ticket, status });
+    setChanging(false);
+    if (!res.success) setStatusError(res.error);
+    else if (ticket) {
+      setTicket(current=>current?{...current,status}:current);
     }
   }
 
-  if (authLoading || loading) {
+  if (authLoading || (isAuthenticated && isAdmin && loading)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="w-10 h-10 rounded-full border-2 border-[var(--color-accent)] border-t-transparent animate-spin" />
@@ -116,9 +129,9 @@ export default function AdminTicketDetailPage() {
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center max-w-md">
           <AlertCircle size={40} className="mx-auto text-red-400 mb-4" />
-          <h1 className="text-xl font-bold text-[var(--text-primary)] mb-2">Ticket Not Found</h1>
+          <h1 className="break-words text-xl font-bold text-[var(--text-primary)] mb-2">Ticket Not Found</h1>
           <p className="text-sm text-[var(--text-secondary)] mb-6">{error ?? 'Could not load this ticket.'}</p>
-          <Link href="/admin" className="btn-primary px-6 py-2.5 text-sm">Back to Admin</Link>
+          <Link href="/admin?tab=tickets" className="btn-primary px-6 py-2.5 text-sm">All tickets</Link>
         </div>
       </div>
     );
@@ -132,16 +145,16 @@ export default function AdminTicketDetailPage() {
       transition={{ duration: 0.3 }}
     >
       <div className="max-w-3xl mx-auto space-y-6">
-        <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
+        <Link href="/admin?tab=tickets" className="inline-flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
           <ArrowLeft size={16} />
-          Back to Admin
+          All tickets
         </Link>
 
         {/* Header */}
         <div className="card glass-noise p-6">
-          <div className="flex items-start justify-between gap-4 mb-4">
+          <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-4">
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold text-[var(--text-primary)] mb-2">{ticket.subject}</h1>
+              <h1 className="break-words text-xl font-bold text-[var(--text-primary)] mb-2">{ticket.subject}</h1>
               <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] flex-wrap">
                 <span className="font-medium">{ticket.userUsername}</span>
                 <span className="text-[var(--text-muted)] ml-1">({ticket.userEmail})</span>
@@ -160,6 +173,8 @@ export default function AdminTicketDetailPage() {
               </div>
             </div>
             <select
+              aria-label="Ticket status"
+              disabled={changing}
               value={ticket.status}
               onChange={(e) => handleStatusChange(e.target.value)}
               className={`text-xs font-semibold px-3 py-1.5 rounded-full border capitalize cursor-pointer ${statusColors[ticket.status] ?? statusColors.open}`}
@@ -172,11 +187,15 @@ export default function AdminTicketDetailPage() {
           </div>
         </div>
 
-        {/* Messages */}
+        {statusError&&<p role="alert" className="text-sm text-red-400">{statusError}</p>}
+        <div>
+        <h2 className="text-sm font-semibold">Conversation · {ticket.status==='resolved'?'Resolved':ticket.messages.at(-1)?.role==='user'?'Awaiting reply':'Last update from support'}</h2>
+        <Find label="Find a message" value={query} change={setQuery} count={ticket.messages.filter(m=>matches(query,m.content,m.role)).length} total={ticket.messages.length}/>
+        </div>
         <div className="space-y-3">
-          {ticket.messages.map((msg, i) => (
+          {ticket.messages.filter(m=>matches(query,m.content,m.role)).map((msg, i) => (
             <motion.div
-              key={i}
+              key={msg.timestamp+i}
               className={`card glass-noise p-5 ${msg.role === 'admin' ? 'border-l-2 border-l-[var(--color-accent)]' : ''}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}

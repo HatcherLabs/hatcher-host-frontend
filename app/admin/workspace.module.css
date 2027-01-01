@@ -1,0 +1,112 @@
+.workspace {
+  --bg-secondary: var(--bg-elevated);
+  --border-primary: var(--border-default);
+  --wash: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.workspace :global(.card) {
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 4%);
+}
+.workspace :global(.glass-noise)::before {
+  display: none;
+}
+.workspace nav button[aria-current] {
+  background: var(--wash);
+  color: var(--color-accent);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+.workspace nav svg {
+  flex-shrink: 0;
+}
+.workspace summary {
+  cursor: pointer;
+  padding-block: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.workspace summary::marker {
+  color: var(--color-accent);
+}
+.workspace details[open] > summary {
+  margin-bottom: 16px;
+}
+.workspace table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.workspace thead th {
+  background: var(--bg-elevated);
+  padding-block: 12px;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.workspace tr > :first-child {
+  padding-left: 12px;
+}
+.workspace tr > :last-child {
+  padding-right: 12px;
+}
+.workspace td {
+  border-bottom: 1px solid var(--border-default);
+}
+.workspace tr:last-child td {
+  border-bottom: 0;
+}
+.workspace tbody tr:hover {
+  background: var(--wash);
+}
+.workspace :is(input, textarea, select) {
+  accent-color: var(--color-accent);
+  max-width: 100%;
+}
+.workspace :is(button, input, textarea, select, a, summary):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.workspace :is(input, textarea)::placeholder {
+  color: var(--text-muted);
+}
+.workspace h1,
+.workspace h2 {
+  letter-spacing: -0.025em;
+}
+.workspace :global(.adminShell) > header {
+  padding: 6px 4px;
+}
+@media (min-width: 1280px) {
+  .workspace nav button:nth-child(2),
+  .workspace nav button:nth-child(5),
+  .workspace nav button:nth-child(8) {
+    margin-top: 21px;
+  }
+  .workspace
+    nav
+    button:is(:nth-child(2), :nth-child(5), :nth-child(8))::before {
+    content: "";
+    position: absolute;
+    inset: -13px 10px auto;
+    height: 1px;
+    background: var(--border-default);
+  }
+  .workspace nav {
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 639px) {
+  .workspace input[type="search"],
+  .workspace textarea {
+    font-size: 16px;
+  }
+  .workspace :global(.card) {
+    border-radius: 12px;
+  }
+}

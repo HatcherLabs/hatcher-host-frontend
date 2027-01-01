@@ -1,6 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { matches, Receipts } from "./Insights";
 import { Inference, Navigation, rollup } from "./Operations";
 
 const rows = [
@@ -58,4 +59,27 @@ it("exposes all sections and a mobile selector", () => {
   expect(html).toContain('aria-current="page"');
   expect(html).toContain('value="costs"');
   expect(html.match(/<button/g)).toHaveLength(10);
+});
+
+it("keeps missing receipts distinct from paid calls and respects UTC day boundaries", () => {
+  const html = renderToStaticMarkup(
+    <Receipts
+      day="2027-01-01"
+      rows={[
+        { ...rows[0], paid: 7.3602, calls: 9, reconciled: 9, staking: 26 },
+        { ...rows[0], day: "2026-12-31", calls: 1, missing: 1, paid: 0 },
+      ]}
+    />,
+  );
+  expect(html).toContain("$7.360200");
+  expect(html).toContain("0/1 calls");
+  expect(html).toContain("9/9 calls");
+  expect(html).not.toContain("$0.000000");
+  expect(html).toContain("Last check unavailable");
+});
+
+it("filters loaded rows with literal, case-insensitive queries", () => {
+  expect(matches(" Host. ", null, "HOST.example")).toBe(true);
+  expect(matches(".*", undefined, "host.example")).toBe(false);
+  expect(matches(" ", null)).toBe(true);
 });

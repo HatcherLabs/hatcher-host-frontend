@@ -50,6 +50,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip as ReTooltip, BarChart, Bar, XAxis, YAxis } from 'recharts';
+import { Strip, Find, matches, Receipts } from '@/components/admin/Insights';
 import { Navigation, Snapshot, Inference, type Section } from '@/components/admin/Operations';
 
 import type { AdminOverviewExtras } from '@/lib/api/types';
@@ -371,8 +372,10 @@ function AnalyticsTab() {
     return best;
   }, [cohorts]);
 
+  const [topic,setTopic]=useState('Growth');
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap gap-2">{['Growth','Retention','Operations','All'].map(t=><button type="button" className="rounded-lg px-4 py-2 text-sm aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-[var(--color-accent)]" key={t} aria-pressed={topic===t} onClick={()=>setTopic(t)}>{t}</button>)}</div>
       {/* Top KPI row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
@@ -407,6 +410,7 @@ function AnalyticsTab() {
         </div>
       </div>
 
+      {(topic==='All'||topic==='Growth')&&(<>
       {/* Funnel */}
       {funnel && (
         <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
@@ -432,6 +436,8 @@ function AnalyticsTab() {
         </div>
       )}
 
+      </>)}
+      {(topic==='All'||topic==='Retention')&&(<>
       {/* Churn + Referrals side by side */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {churn && (
@@ -476,6 +482,8 @@ function AnalyticsTab() {
         )}
       </div>
 
+      </>)}
+      {(topic==='All'||topic==='Operations')&&(<>
       {/* LLM proxy stats */}
       {llmStats && (
         <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
@@ -502,6 +510,8 @@ function AnalyticsTab() {
         </div>
       )}
 
+      </>)}
+      {(topic==='All'||topic==='Growth')&&(<>
       {/* Heatmap */}
       {heatmap && (
         <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
@@ -564,6 +574,8 @@ function AnalyticsTab() {
         <AnalyticsCardSkeleton label="Landing Traffic (today, UTC)" />
       )}
 
+      </>)}
+      {(topic==='All'||topic==='Retention')&&(<>
       {/* Retention Cohort grid */}
       {cohorts ? (
         <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
@@ -623,6 +635,8 @@ function AnalyticsTab() {
         <AnalyticsCardSkeleton label="Retention Cohort (last 8 weeks)" />
       )}
 
+      </>)}
+      {(topic==='All'||topic==='Operations')&&(<>
       {/* Integration Health + Stripe Disputes side by side */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {integrationHealth ? (
@@ -728,6 +742,7 @@ function AnalyticsTab() {
           <AnalyticsCardSkeleton label="Stripe Disputes (recent 10)" />
         )}
       </div>
+      </>)}
     </div>
   );
 }
@@ -755,7 +770,10 @@ function EgressTab() {
     void load('');
   }, [load]);
 
-  const events = data?.events ?? [];
+  const [host,setHost]=useState('');
+  const [blocked,setBlocked]=useState(false);
+  const allEvents=data?.events??[];
+  const events=allEvents.filter(e=>(!blocked||!e.allowed)&&matches(host,e.host,e.reason,e.address,e.agentId));
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -814,6 +832,7 @@ function EgressTab() {
         </div>
       ) : null}
 
+      <Find label="Search host, address, reason or agent" count={events.length} total={allEvents.length} value={host} change={setHost} option="Blocked only" checked={blocked} toggle={setBlocked}/>
       <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]">
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead>
@@ -910,6 +929,8 @@ function AuditLogTab() {
   const [meta, setMeta] = useState<{ total: number; limit: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionFilter, setActionFilter] = useState('');
+  const [auditQuery,setAuditQuery]=useState('');
+  const visibleEntries=entries?.filter(e=>matches(auditQuery,e.action,e.adminEmail,e.adminId,JSON.stringify(e.details)))??[];
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -919,6 +940,7 @@ function AuditLogTab() {
     const res = await api.adminGetAuditLog({ limit: 100, action: action?.trim() || undefined });
     setLoading(false);
     if (res.success) {
+      setExpandedIdx(null);
       setEntries(res.data.entries);
       setMeta({ total: res.data.total, limit: res.data.limit });
     } else {
@@ -1025,6 +1047,7 @@ function AuditLogTab() {
         </div>
       )}
 
+      <Find label="Search actor, action or details" count={visibleEntries.length} total={entries?.length??0} value={auditQuery} change={v=>{setExpandedIdx(null);setAuditQuery(v)}}/>
       <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-hidden">
         {entries == null ? (
           <div className="p-4 space-y-2">
@@ -1032,11 +1055,11 @@ function AuditLogTab() {
             <div className="h-5 rounded w-5/6 shimmer" />
             <div className="h-5 rounded w-3/4 shimmer" />
           </div>
-        ) : entries.length === 0 ? (
+        ) : visibleEntries.length === 0 ? (
           <div className="p-6 text-xs text-[var(--text-muted)] text-center">No audit entries match this filter.</div>
         ) : (
           <div className="divide-y divide-[var(--border-primary)]/40">
-            {entries.map((entry, i) => {
+            {visibleEntries.map((entry, i) => {
               const isExpanded = expandedIdx === i;
               const detailPairs = Object.entries(entry.details ?? {});
               const visibleDetails = isExpanded ? detailPairs : detailPairs.slice(0, 4);
@@ -1106,7 +1129,7 @@ function AuditLogTab() {
 
       {entries && entries.length > 0 && (
         <div className="text-[10px] text-[var(--text-muted)] text-center">
-          Showing {entries.length}{meta ? ` of ${meta.total}` : ''} entries · filter: {actionFilter || 'none'} · Redis list <code className="font-mono">admin:audit:log</code>
+          Showing {visibleEntries.length}{meta ? ` of ${meta.total}` : ''} entries · filter: {actionFilter || 'none'}
         </div>
       )}
     </div>
@@ -1117,6 +1140,7 @@ export default function AdminPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
 
   const [stats, setStats] = useState<{
+    reconciliation?: import("@/lib/api/types").ReconciliationStatus | null;
     inference?: import("@/lib/api/types").InferenceDay[] | null;
     androidModeration?: import("@/lib/api/types").AndroidModerationCost[] | null;
     totalUsers: number;
@@ -1157,6 +1181,9 @@ export default function AdminPage() {
     timestamp: string;
   } | null>(null);
   const [extras, setExtras] = useState<AdminOverviewExtras | null>(null);
+  const [ticketSearch,setTicketSearch]=useState('');
+  const [waiting,setWaiting]=useState(false);
+  const [billingSearch,setBillingSearch]=useState('');
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [loading, setLoading] = useState(false);
   const [loadingMoreAgents, setLoadingMoreAgents] = useState(false);
@@ -1711,9 +1738,11 @@ export default function AdminPage() {
     );
   }
 
+  const visiblePayments=payments.filter(p=>matches(billingSearch,p.id,p.userEmail,p.userUsername,p.featureKey,p.txSignature,p.userId,p.agentName));
   const openTickets = tickets.filter(t=>t.status==='open').length;
   function jump(tab: Section) {
     setActiveTab(tab);
+    window.scrollTo({top:0});
     if (tab === 'tickets') setTicketFilter('all');
     const params = new URLSearchParams(window.location.search);
     params.set('tab',tab);
@@ -1723,12 +1752,12 @@ export default function AdminPage() {
   // ── Main admin dashboard ───────────────────────────────────
   return (
     <motion.div
-      className="min-h-screen w-full max-w-full overflow-x-hidden p-4 sm:p-6 lg:p-10"
+      className="min-h-screen w-full max-w-full p-3 sm:p-6 lg:p-8"
       variants={pageVariants}
       initial="hidden"
       animate="visible"
     >
-      <div className="mx-auto w-full max-w-7xl space-y-6">
+      <div className="adminShell mx-auto w-full max-w-[1480px] space-y-5">
 
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -1741,13 +1770,16 @@ export default function AdminPage() {
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh
           </button>
         </header>
+        <div className="grid items-start gap-5 xl:grid-cols-[174px_minmax(0,1fr)]">
         <Navigation current={activeTab} jump={jump} open={openTickets} />
+        <div className="min-w-0 space-y-5">
         {activeTab === 'overview' && stats && (
           <Snapshot stats={stats} live={liveStats} jump={jump} open={openTickets}
             progress={tickets.filter(t=>t.status==='in_progress').length} />
         )}
         {activeTab === 'costs' && <div className="space-y-5">
           <div className="card p-4 sm:p-5"><Inference rows={stats?.inference}/></div>
+          {stats?.inference && <Receipts rows={stats.inference} status={stats.reconciliation} day={new Date().toISOString().slice(0,10)} />}
             {stats?.androidModeration && (
               <section className="card glass-noise p-4 sm:p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -1789,13 +1821,16 @@ export default function AdminPage() {
             )}
 
           {stats && !stats.androidModeration && <p role="status">Android moderation data unavailable.</p>}
-          <CreditPricing />
+          <details className="card p-5"><summary>Credit pricing settings</summary><CreditPricing /></details>
         </div>}
         {/* ── Tab Switcher + Table Area ─────────────────────── */}
         <motion.div className={activeTab==='costs'?'hidden':'card min-w-0 p-3 sm:p-5'} variants={cardVariants}>
           {/* ── Overview Tab ─────────────────────────────────── */}
           {activeTab === 'overview' && stats && (
             <div className="space-y-5">
+              {stats.inference && <button className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-default)] p-4 text-sm hover:bg-[var(--bg-hover)]" onClick={()=>jump('costs')}>
+              <span>Surplus · 7 days · {stats.inference.reduce((s,r)=>s+r.missing,0)} missing receipts · {stats.inference.reduce((s,r)=>s+(r.reconciled??0),0)} recovered</span>
+              <span className="text-[var(--color-accent)]">Review costs →</span></button>}
               {/* Recent Activity */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Recent Agent Creates */}
@@ -1885,6 +1920,7 @@ export default function AdminPage() {
           {/* ── Agents Tab ──────────────────────────────────── */}
           {activeTab === 'agents' && (
             <>
+              <Strip items={[['Matching agents',frameworkFilteredAgents.length],['Active',frameworkFilteredAgents.filter(a=>a.status==='active').length],['Sleeping',frameworkFilteredAgents.filter(a=>a.status==='sleeping').length],['Messages',frameworkFilteredAgents.reduce((s,a)=>s+(a.messageCount??0),0)]]} />
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5">
                 <h2 className="text-lg font-semibold text-[var(--text-primary)]">
                   All Agents
@@ -2215,6 +2251,7 @@ export default function AdminPage() {
           {/* ── Users Tab ───────────────────────────────────── */}
           {activeTab === 'users' && (
             <>
+              <Strip items={[['Matching users',filteredUsers.length],['With agents',filteredUsers.filter(u=>u.agentCount>0).length],['With payments',filteredUsers.filter(u=>u.paymentCount>0).length],['iOS guests',filteredUsers.filter(u=>u.accountKind==='ios_guest').length]]} />
               <div className="flex flex-col gap-3 mb-5">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <h2 className="text-lg font-semibold text-[var(--text-primary)]">
@@ -2450,7 +2487,8 @@ export default function AdminPage() {
           {/* ── Tickets Tab ──────────────────────────────────── */}
           {activeTab === 'tickets' && (() => {
             const TICKET_FILTERS = ['all', 'open', 'in_progress', 'resolved'] as const;
-            const filteredTickets = ticketFilter === 'all' ? tickets : tickets.filter(t => t.status === ticketFilter);
+            const needsReply=(t:typeof tickets[number])=>t.status!=='resolved' && t.messages.at(-1)?.role==='user';
+            const filteredTickets=tickets.filter(t=>(ticketFilter==='all'||t.status===ticketFilter)&&(!waiting||needsReply(t))&&matches(ticketSearch,t.id,t.subject,t.userUsername,t.category));
             const statusColors: Record<string, string> = {
               open: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
               in_progress: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
@@ -2486,6 +2524,8 @@ export default function AdminPage() {
                   </div>
                 </div>
 
+                <Strip items={[[ 'Loaded',tickets.length],['Open',openTickets],['Awaiting reply',tickets.filter(needsReply).length],['High or urgent',tickets.filter(t=>t.status!=='resolved'&&['high','urgent'].includes(t.priority)).length]]}/>
+                <Find label="Search subject, user, category or ticket ID" count={filteredTickets.length} total={tickets.length} value={ticketSearch} change={setTicketSearch} option="Awaiting reply" checked={waiting} toggle={setWaiting}/>
                 {filteredTickets.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16">
                     <Ticket size={40} className="text-[var(--text-muted)] mb-3 opacity-40" />
@@ -2686,16 +2726,18 @@ export default function AdminPage() {
                   </button>
                 ))}
               </div>
+              <Find label="Search user, product, payment or transaction" count={visiblePayments.length} total={payments.length} value={billingSearch} change={setBillingSearch}/>
+              <Strip items={[[ 'Matching payments',visiblePayments.length],['Confirmed',visiblePayments.filter(p=>p.status==='confirmed').length],['Pending',visiblePayments.filter(p=>p.status==='pending').length],['Failed',visiblePayments.filter(p=>p.status==='failed').length]]}/>
               {paymentsLoading && payments.length === 0 ? (
                 <div className="space-y-2">
                   {[1, 2, 3, 4, 5].map((i) => (
                     <div key={i} className="h-14 rounded-xl shimmer" />
                   ))}
                 </div>
-              ) : payments.length === 0 ? (
+              ) : visiblePayments.length === 0 ? (
                 <div className="text-center py-14">
                   <DollarSign size={28} className="mx-auto text-[var(--text-muted)] mb-3" />
-                  <p className="text-sm text-[var(--text-muted)]">No payments yet.</p>
+                  <p className="text-sm text-[var(--text-muted)]">No payments match this view.</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -2713,7 +2755,7 @@ export default function AdminPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {payments.map((p) => (
+                      {visiblePayments.map((p) => (
                         <tr key={p.id} className="border-b border-[var(--border-default)]/40 hover:bg-white/[0.02] transition-colors">
                           <td className="py-3 pr-3 text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
                             {new Date(p.createdAt).toLocaleString([], { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
@@ -2808,6 +2850,7 @@ export default function AdminPage() {
 
             return (
               <div className="space-y-6">
+                <Strip items={[[ 'Online services',health.services.filter(s=>['online','healthy'].includes(s.status)).length+' / '+health.services.length],['Disk used',health.disk.percent+'%',health.disk.percent>85],['RAM used',health.ram?health.ram.percent+'%':'—',(health.ram?.percent??0)>85],['CPU',health.cpu?health.cpu.percent+'%':'—',(health.cpu?.percent??0)>85]]}/>
             {extras && extras.containerTopN.length > 0 && (
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
@@ -3184,6 +3227,7 @@ export default function AdminPage() {
         )}
       </div>
 
+      </div></div>
       {/* User Detail Slide-over */}
       {selectedUserId && (
         <div className="fixed inset-0 z-50 flex justify-end">

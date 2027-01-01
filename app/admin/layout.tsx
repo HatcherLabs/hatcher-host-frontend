@@ -1,3 +1,4 @@
+import styles from './workspace.module.css';
 import AdminVerification from './AdminVerification';
 import type { Metadata } from 'next';
 
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <AdminVerification>{children}</AdminVerification>;
+  return <AdminVerification><div className={styles.workspace}>{children}</div></AdminVerification>;
 }
