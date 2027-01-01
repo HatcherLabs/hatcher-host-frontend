@@ -146,7 +146,7 @@ export default function StudioWorkspace({
             file,
             max > 1
               ? 128 * 1024
-              : tool?.characterReference
+              : tool?.characterReference || tool?.requiresVideo
                 ? 960 * 1024
                 : undefined,
           ),
@@ -161,6 +161,33 @@ export default function StudioWorkspace({
     } finally {
       setReadingImage(false);
     }
+  }
+  const [clip, setClip] = useState("");
+  const [clipError, setClipError] = useState("");
+  const [readingClip, setReadingClip] = useState(false);
+  async function loadClip(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    setClip("");
+    setClipError("");
+    if (file.size > 3 * 1024 * 1024 || !file.size || file.type !== "video/mp4") {
+      setClipError("Choose an MP4 up to 3 MiB. Trim or compress larger clips first.");
+      return;
+    }
+    setReadingClip(true);
+    try {
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reader.onabort = () => reject(new Error("Cannot read clip"));
+        reader.onload = () => resolve(String(reader.result));
+        reader.readAsDataURL(file);
+      });
+      if (atob(data.split(",")[1].slice(0, 32)).slice(4,8) !== "ftyp") throw new Error("Invalid MP4");
+      setClip(data);
+    } catch {
+      setClipError("Could not read the MP4. Try another export.");
+    } finally { setReadingClip(false); }
   }
   const [styleImage, setStyleImage] = useState("");
   const [startingImage, setStartingImage] = useState("");
@@ -216,6 +243,10 @@ export default function StudioWorkspace({
   const editor = tools.find(
     (t) => t.kind === "image" && t.requiresImage && t.configured,
   );
+  const sourceVideo = tool?.requiresVideo ? clip : undefined;
+  const motion = allModels.find(m => m.configured && m.requiresVideo && m.requiresImage && m.id.includes("standard")) ??
+    allModels.find(m => m.configured && m.requiresVideo && m.requiresImage);
+  const editVideo = allModels.find(m => m.configured && m.requiresVideo && !m.requiresImage);
   const editing = kind === "image" && !!tool?.requiresImage;
   const sourceImage = editing
     ? editImage
@@ -245,22 +276,22 @@ export default function StudioWorkspace({
     availableModels.find(
       (item) =>
         item.configured &&
-        item.requiresImage &&
+        !item.requiresVideo && item.requiresImage &&
         item.id === tool?.id + "-image-to-video",
     ) ??
     availableModels.find(
       (item) =>
         item.configured &&
-        item.requiresImage &&
+        !item.requiresVideo && item.requiresImage &&
         item.id === tool?.id.replace("-text-to-video", "-image-to-video"),
     ) ??
     availableModels.find(
       (item) =>
         item.configured &&
-        item.requiresImage &&
+        !item.requiresVideo && item.requiresImage &&
         item.provider === tool?.provider,
     ) ??
-    availableModels.find((item) => item.configured && item.requiresImage);
+    availableModels.find((item) => item.configured && !item.requiresVideo && item.requiresImage);
   const aspectRatio = filtering ? "9:16" : tool?.aspectRatios?.includes(ratio) ? ratio : undefined;
   const referenceData = tool?.characterReference
     ? {
@@ -283,7 +314,8 @@ export default function StudioWorkspace({
     !sourceAssetId &&
     !(tool.characterReference && (characterImage || scenes.length)),
   );
-  const tooLarge =
+  const clipTooLarge = !!sourceVideo && sourceVideo.length + (tool?.requiresImage ? sourceImage.length : 0) > 6 * 1024 * 1024 - 50000;
+  const tooLarge = clipTooLarge ||
     !!tool?.characterReference &&
     JSON.stringify([referenceData, sourceImage]).length >
       6 * 1024 * 1024 - 50000;
@@ -337,7 +369,11 @@ export default function StudioWorkspace({
           : { voice: chosenVoice }),
       }
     : undefined;
-  const example = editing
+  const example = tool?.requiresVideo
+    ? tool.requiresImage
+      ? "Make the character mirror the dancer’s movements and timing. Keep the face and costume consistent."
+      : "Turn the scene into a playful clay animation. Preserve the camera movement and timing."
+    : editing
     ? "Turn this photo into a cartoon. Keep the pose and the background."
     : spoken
       ? audioMode === "dialogue"
@@ -346,6 +382,7 @@ export default function StudioWorkspace({
       : MODES.find((item) => item.id === kind)!.prompt;
   const quoteBody =
     custom &&
+    (!tool?.requiresVideo || sourceVideo) &&
     !missingImage &&
     !tooLarge &&
     !guest &&
@@ -358,6 +395,7 @@ export default function StudioWorkspace({
           settings,
           aspectRatio,
           ...referenceData,
+          sourceVideo,
           sourceImage: tool.requiresImage
             ? sourceImage || undefined
             : undefined,
@@ -389,7 +427,7 @@ export default function StudioWorkspace({
           .catch(() => {
             if (active) {
               setQuote(null);
-              setQuoteError("Could not confirm the price for these settings.");
+              setQuoteError(tool?.requiresVideo ? "Could not price this clip. Check its duration and format." : "Could not confirm the price for these settings.");
             }
           });
       },
@@ -399,7 +437,7 @@ export default function StudioWorkspace({
       active = false;
       clearTimeout(timer);
     };
-  }, [quoteBody, quoteRetry, spoken]);
+  }, [quoteBody, quoteRetry, spoken, tool?.requiresVideo]);
   const price = quote?.key === quoteBody ? quote : null;
   const hold = custom
     ? price?.required
@@ -416,6 +454,8 @@ export default function StudioWorkspace({
     if (readingImage) return "Preparing your photo…";
     if (!tool?.configured) return "Choose an available generation model.";
     if (!model) return "Refresh Canvas to load the chat model.";
+    if (tool.requiresVideo && !sourceVideo) return clipError || "Select an MP4 clip to continue.";
+    if (clipTooLarge) return "Choose a smaller clip or character photo.";
     if (missingImage) return "Select a valid image to continue.";
     if (tooLarge) return "Remove one or more references.";
     if (!prompt.trim()) return "Describe what you want to create or change.";
@@ -453,7 +493,7 @@ export default function StudioWorkspace({
         tools: ChatCreateTool[];
         models?: GenerationModel[];
         speechModels?: GenerationModel[];
-      }>("/create/config?videoInputs=1&speech=1"),
+      }>("/create/config?videoInputs=1&speech=1&clips=1"),
       chatRequest<ChatAccount>("/account"),
       chatRequest<{ models: ChatModel[] }>("/models"),
       chatRequest<Library>("/studio/library"),
@@ -515,6 +555,7 @@ export default function StudioWorkspace({
               sourceAssetId:
                 tool.requiresImage && sourceAssetId ? sourceAssetId : undefined,
               ...referenceData,
+              sourceVideo,
               prompt: finalPrompt,
             }),
           },
@@ -821,6 +862,22 @@ export default function StudioWorkspace({
                   {maxPromptChars.toLocaleString()}
                 </span>
               </div>
+              {kind === "video" && (motion || editVideo) && (
+                <div className={styles.clipModes}>
+                  {[motion, editVideo].map(m => m && (
+                    <button key={m.id} type="button" className={styles.portrait}
+                      aria-pressed={!!tool?.requiresVideo && !!tool.requiresImage === !!m.requiresImage}
+                      disabled={busy || readingImage || readingClip || !!checking}
+                      onClick={() => {
+                        setPortraitOnly(false);
+                        setRatio("");
+                        setSelectedModels(prev => ({ ...prev, video: m.id }));
+                      }}>
+                      {m.requiresImage ? "Motion transfer" : "Edit video"}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className={styles.settings}>
                 {kind !== "audio" && portraitModels.length > 0 && !editing && (
                   <button type="button" className={styles.portrait} aria-pressed={filtering}
@@ -872,14 +929,32 @@ export default function StudioWorkspace({
                         {" · Hatcher AI "}
                         {spoken
                           ? "· MP3"
-                          : "· ~" + item.estimatedAiCredits + " credits"}
+                          : item.requiresVideo ? "· priced by clip" : "· ~" + item.estimatedAiCredits + " credits"}
                         {!item.configured ? " (unavailable)" : ""}
                       </option>
                     ))}
                   </select>
                 )}
               </div>
-              {kind === "video" &&
+              {tool?.requiresVideo && (
+                <div className={styles.clipInput}>
+                  <label>
+                    Source clip · MP4 up to 3 MiB
+                    <input type="file" accept="video/mp4" disabled={busy || readingClip}
+                      onChange={event => void loadClip(event.currentTarget)} />
+                  </label>
+                  <p className={styles.hint}>{tool.requiresImage
+                    ? "Use a short clip with one clearly visible subject, then add a character photo in a similar pose."
+                    : "Describe the changes to your original footage."} The clip is sent for pricing before generation.</p>
+                  {readingClip && <span role="status">Reading video…</span>}
+                  {clipError && <span role="alert">{clipError}</span>}
+                  {sourceVideo && <>
+                    <video controls playsInline preload="metadata" src={sourceVideo} aria-label="Source clip preview" />
+                    <button type="button" disabled={busy} onClick={() => setClip("")}>Remove clip</button>
+                  </>}
+                </div>
+              )}
+              {kind === "video" && !tool?.requiresVideo &&
                 tool?.requiresImage &&
                 !tool.aspectRatios?.length && (
                   <p className={styles.hint}>
@@ -1059,7 +1134,7 @@ export default function StudioWorkspace({
                 )}
               {(tool?.supportsReference ||
                 tool?.requiresImage ||
-                (kind === "video" && imageVideo)) &&
+                (kind === "video" && !tool?.requiresVideo && imageVideo)) &&
                 (tool?.characterReference
                   ? ["start", "character"]
                   : ["start"]
@@ -1077,7 +1152,7 @@ export default function StudioWorkspace({
                             : tool?.requiresImage
                               ? tool.characterReference
                                 ? "Starting image (optional)"
-                                : "Starting image"
+                                : tool.requiresVideo ? "Character photo" : "Starting image"
                               : `Upload a starting image with ${imageVideo?.label}`
                           : "Character sheet (optional)"}
                     <input
@@ -1598,13 +1673,13 @@ export default function StudioWorkspace({
                       asset.status === "completed" &&
                       tools.some(
                         (t) =>
-                          t.kind === "video" && t.requiresImage && t.configured,
+                          t.kind === "video" && !t.requiresVideo && t.requiresImage && t.configured,
                       ) && (
                         <button
                           disabled={busy}
                           onClick={() => {
                             const video =
-                              tools.find(t => t.kind === "video" && t.requiresImage && t.configured && t.aspectRatios?.includes("9:16")) ??
+                              tools.find(t => t.kind === "video" && !t.requiresVideo && t.requiresImage && t.configured && t.aspectRatios?.includes("9:16")) ??
                               tools.find(
                                 (t) =>
                                   t.requiresImage &&
@@ -1613,7 +1688,7 @@ export default function StudioWorkspace({
                               ) ??
                               tools.find(
                                 (t) =>
-                                  t.kind === "video" &&
+                                  t.kind === "video" && !t.requiresVideo &&
                                   t.requiresImage &&
                                   t.configured,
                               )!;

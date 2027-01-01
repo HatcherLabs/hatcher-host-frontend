@@ -50,6 +50,7 @@ export interface GenerationModel extends ChatCreateTool {
   aspectRatios?: string[];
   characterReference?: boolean;
   requiresImage?: boolean;
+  requiresVideo?: boolean;
   supportsReference?: boolean;
   durations?: number[];
   resolutions?: string[];

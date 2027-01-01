@@ -286,3 +286,122 @@ it("quotes and edits the original library image, keeping its ID out of the video
     vi.unstubAllGlobals();
   }
 });
+
+it("quotes an MP4 only with the selected clip mode and requires a character for motion transfer", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const node = document.createElement("div"),
+    root = createRoot(node);
+  params.set("kind", "video");
+  params.delete("view");
+  request.mockReset();
+  request.mockImplementation(async (path) => {
+    if (path.startsWith("/create/config"))
+      return {
+        models: [
+          {
+            id: "venice/normal",
+            label: "Normal",
+            kind: "video",
+            provider: "venice",
+            configured: true,
+            default: true,
+          },
+          {
+            id: "venice/motion",
+            label: "Motion",
+            kind: "video",
+            provider: "venice",
+            configured: true,
+            requiresVideo: true,
+            requiresImage: true,
+          },
+          {
+            id: "venice/edit",
+            label: "Edit",
+            kind: "video",
+            provider: "venice",
+            configured: true,
+            requiresVideo: true,
+          },
+        ],
+      };
+    if (path === "/studio/library") return { assets: [] };
+    if (path === "/account") return { walletBalance: 1000 };
+    if (path === "/models") return { models: [{ id: "chat" }] };
+    if (path === "/conversations") return { id: "conversation" };
+    if (path === "/create/quote") return { estimated: 790, required: 790 };
+    if (path === "/create")
+      return {
+        done: false,
+        turn: {
+          id: "job",
+          status: "generating",
+          model: "media/video/venice/edit",
+          response: "",
+        },
+      };
+    throw Error(path);
+  });
+  const click = (label: string) =>
+    act(async () =>
+      Array.from(node.querySelectorAll("button"))
+        .find((b) => b.textContent === label)!
+        .click(),
+    );
+  try {
+    await act(async () =>
+      root.render(
+        <StudioWorkspace
+          guest={false}
+          onMenu={vi.fn()}
+          onPlans={vi.fn()}
+          onBusyChange={vi.fn()}
+          onAccountChange={vi.fn()}
+        />,
+      ),
+    );
+    await click("Motion transfer");
+    await click("Try an example");
+    const file = node.querySelector<HTMLInputElement>(
+      'input[accept="video/mp4"]',
+    )!;
+    const select = async (data: string) => {
+      Object.defineProperty(file, "files", {
+        configurable: true,
+        value: [new File([data], "clip.mp4", { type: "video/mp4" })],
+      });
+      await act(async () => {
+        file.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 60));
+      });
+    };
+    await select("wrong");
+    expect(node.textContent).toContain("Could not read the MP4");
+    const mp4 = "0000ftypisom00000000000000";
+    await select(mp4);
+    expect(node.textContent).toContain("Character photo");
+    expect(request.mock.calls.some((c) => c[0] === "/create")).toBe(false);
+    await click("Edit video");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 460));
+    });
+    await click("Generate video");
+    for (const path of ["/create/quote", "/create"]) {
+      const body = JSON.parse(
+        request.mock.calls.filter((c) => c[0] === path).at(-1)![1].body,
+      );
+      expect(body.sourceVideo).toBe("data:video/mp4;base64," + btoa(mp4));
+      expect(body.model).toBe("venice/edit");
+      expect(body.sourceImage).toBeUndefined();
+      if (path === "/create") expect(body.maxCredits).toBe(790);
+    }
+    await click("Motion transfer");
+    await click("Remove clip");
+    expect(node.querySelector("video")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+    params.delete("kind");
+    params.set("view", "library");
+  }
+});
