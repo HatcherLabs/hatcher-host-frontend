@@ -443,7 +443,7 @@ export default function StudioWorkspace({
       active = false;
       clearTimeout(timer);
     };
-  }, [quoteBody, quoteRetry, spoken, lip, tool?.requiresVideo]);
+  }, [quoteBody, quoteRetry, spoken, lip, dub, tool?.requiresVideo]);
   const price = quote?.key === quoteBody ? quote : null;
   const hold = custom
     ? price?.required
