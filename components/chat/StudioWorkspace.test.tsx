@@ -408,7 +408,7 @@ it("quotes an MP4 only with the selected clip mode and requires a character for 
   }
 });
 
-it("quotes a script and switches to an owned recording without reusing the voice price", async () => {
+it.each([false,true])("quotes a script and switches to owned audio without reusing the voice price (dub=%s)", async (dub) => {
   request.mockReset(); params.set("view","library"); params.delete("kind");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const rootNode = document.createElement("div");
@@ -422,7 +422,7 @@ it("quotes a script and switches to an owned recording without reusing the voice
   };
   const config = {
     speechModels:[{id:"venice/elevenlabs-tts-v4-turbo",voices:["Roger"]}],
-    models: [{id:"venice/lip-sync",label:"Lip Sync Avatar",kind:"video",provider:"venice",configured:true,requiresImage:true},
+    models: [{id:"venice/video-dub",label:"Video Dub Model",kind:"video",provider:"venice",configured:true,requiresVideo:true},{id:"venice/lip-sync",label:"Lip Sync Avatar",kind:"video",provider:"venice",configured:true,requiresImage:true},
       {
         id: "venice/kling",
         label: "Kling",
@@ -468,11 +468,17 @@ it("quotes a script and switches to an owned recording without reusing the voice
     );
     await act(async () => button("Animate image").click());
 
-    await act(async()=>button("Lip Sync").click());
+    await act(async()=>button(dub ? "Video Dub" : "Lip Sync").click());
+    const mp4 = "0000ftypisom00000000000000";
+    if (dub) {
+      const file=rootNode.querySelector<HTMLInputElement>('input[accept*="video/mp4"]')!;
+      Object.defineProperty(file,"files",{value:[new File([mp4],"dub.mp4",{type:"video/mp4"})]});
+      await act(async()=>{file.dispatchEvent(new Event("change",{bubbles:true}));await new Promise(r=>setTimeout(r,90))});
+    }
     await act(async()=>button("Try an example").click());
     await act(async()=>{await new Promise(r=>setTimeout(r,450))});
     const last=(url:string)=>JSON.parse(request.mock.calls.filter(([p])=>p===url).at(-1)![1].body);
-    expect(last("/create/quote")).toMatchObject({lipVoice:"Roger",sourceAssetId:"saved-image"});
+    expect(last("/create/quote")).toMatchObject({lipVoice:"Roger",...(dub?{sourceVideo:"data:video/mp4;base64,"+btoa(mp4)}:{sourceAssetId:"saved-image"})});
     for(const [name,value] of [["Audio source","library"],["Saved audio","track"]]){
       const select=Array.from(rootNode.querySelectorAll("label")).find(l=>l.textContent?.startsWith(name))!.querySelector("select")!;
       await act(async()=>{select.value=value;select.dispatchEvent(new Event("change",{bubbles:true}))});
@@ -480,7 +486,7 @@ it("quotes a script and switches to an owned recording without reusing the voice
     expect(button("Generate video").disabled).toBe(true);
     await act(async()=>{await new Promise(r=>setTimeout(r,450))});
     await act(async()=>button("Generate video").click());
-    expect(last("/create")).toMatchObject({audioAssetId:"track",maxCredits:80,model:"venice/lip-sync"});
+    expect(last("/create")).toMatchObject({audioAssetId:"track",maxCredits:80,model:dub?"venice/video-dub":"venice/lip-sync"});
     expect(last("/create").lipVoice).toBeUndefined();
   }finally{await act(async()=>root.unmount());vi.unstubAllGlobals()}
 });

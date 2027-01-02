@@ -237,7 +237,9 @@ export default function StudioWorkspace({
   );
   const sourceVideo = tool?.requiresVideo ? clip : undefined;
   const lipModel = allModels.find(m => m.id === "venice/lip-sync" && m.configured);
-  const lip = !!lipModel && tool?.id === lipModel.id;
+  const dubModel = allModels.find(m => m.id === "venice/video-dub" && m.configured);
+  const dub = !!dubModel && tool?.id === dubModel.id;
+  const lip = dub || (!!lipModel && tool?.id === lipModel.id);
   const [lipMode,setLipMode] = useState("voice");
   const [lipVoice,setLipVoice] = useState("");
   const [lipTrack,setLipTrack] = useState("");
@@ -249,7 +251,7 @@ export default function StudioWorkspace({
   const lipArgs = !lip ? {} : lipMode==="voice" ? {lipVoice:lipInput} : lipMode==="library" ? {audioAssetId:lipInput} : {sourceAudio:lipInput};
   const motion = allModels.find(m => m.configured && m.requiresVideo && m.requiresImage && m.id.includes("standard")) ??
     allModels.find(m => m.configured && m.requiresVideo && m.requiresImage);
-  const editVideo = allModels.find(m => m.configured && m.requiresVideo && !m.requiresImage);
+  const editVideo = allModels.find(m => m !== dubModel && m.configured && m.requiresVideo && !m.requiresImage);
   const editing = kind === "image" && !!tool?.requiresImage;
   const sourceImage = editing
     ? editImage
@@ -317,7 +319,7 @@ export default function StudioWorkspace({
     !sourceAssetId &&
     !(tool.characterReference && (characterImage || scenes.length)),
   );
-  const clipTooLarge = !!sourceVideo && sourceVideo.length + (tool?.requiresImage ? sourceImage.length : 0) > 6 * 1024 * 1024 - 50000;
+  const clipTooLarge = !!sourceVideo && sourceVideo.length + (dub ? lipArgs.sourceAudio?.length ?? 0 : 0) + (tool?.requiresImage ? sourceImage.length : 0) > 6 * 1024 * 1024 - 50000;
   const tooLarge = clipTooLarge ||
     !!tool?.characterReference &&
     JSON.stringify([referenceData, sourceImage]).length >
@@ -431,7 +433,7 @@ export default function StudioWorkspace({
           .catch(() => {
             if (active) {
               setQuote(null);
-              setQuoteError(lip ? "Check your portrait and voice. Use 2–30 seconds of speech." : tool?.requiresVideo ? "Could not price this clip. Check its duration and format." : "Could not confirm the price for these settings.");
+              setQuoteError(dub ? "Check your video and speaker audio." : lip ? "Check your portrait and voice. Use 2–30 seconds of speech." : tool?.requiresVideo ? "Could not price this clip. Check its duration and format." : "Could not confirm the price for these settings.");
             }
           });
       },
@@ -499,7 +501,7 @@ export default function StudioWorkspace({
         tools: ChatCreateTool[];
         models?: GenerationModel[];
         speechModels?: GenerationModel[];
-      }>("/create/config?videoInputs=1&speech=1&clips=1&lip=1"),
+      }>("/create/config?videoInputs=1&speech=1&clips=1&lip=2"),
       chatRequest<ChatAccount>("/account"),
       chatRequest<{ models: ChatModel[] }>("/models"),
       chatRequest<Library>("/studio/library"),
@@ -866,7 +868,7 @@ export default function StudioWorkspace({
                   try{setLipFile(await prepareLipAudio(f))}catch(err){setError((err as Error).message)}finally{setLipReading(false)}
                 }}/></label>}
                 {lipMode==="upload" && lipFile && <audio controls src={lipFile}/>}
-                <p>Use a clear front-facing portrait. {lipMode==="voice" ? "Keep the script under 15 seconds. The quote covers voice and up to 15 seconds of video. Generated speech is saved and billed even if video fails." : "Choose 2–30 seconds of speech."}</p>
+                <p>{dub ? "Use a clip with one visible speaker. The video is trimmed or the last frame held to fit the voice." : "Use a clear front-facing portrait."} {lipMode==="voice" ? "Keep the script under 15 seconds. The quote covers voice and up to 15 seconds of video. Generated speech is saved and billed even if video fails." : "Choose 2–30 seconds of speech."}</p>
               </div>}
               {(!lip || lipMode==="voice") && <><label className={styles.label} htmlFor="studio-prompt">
                 {lip ? "Text to speak" : editing
@@ -895,18 +897,18 @@ export default function StudioWorkspace({
                 </span>
               </div>
               </>}
-              {kind === "video" && (motion || editVideo || lipModel) && (
+              {kind === "video" && (motion || editVideo || lipModel || dubModel) && (
                 <div className={styles.clipModes}>
-                  {[lipModel,motion, editVideo].map(m => m && (
+                  {[lipModel,dubModel,motion, editVideo].map(m => m && (
                     <button key={m.id} type="button" className={styles.portrait}
-                      aria-pressed={m===lipModel ? lip : !!tool?.requiresVideo && !!tool.requiresImage === !!m.requiresImage}
+                      aria-pressed={m===dubModel ? dub : m===lipModel ? lip && !dub : !dub && !!tool?.requiresVideo && !!tool.requiresImage === !!m.requiresImage}
                       disabled={busy || readingImage || readingClip || !!checking}
                       onClick={() => {
                         setPortraitOnly(false);
                         setRatio("");
                         setSelectedModels(prev => ({ ...prev, video: m.id }));
                       }}>
-                      {m===lipModel ? "Lip Sync" : m.requiresImage ? "Motion transfer" : "Edit video"}
+                      {m===dubModel ? "Video Dub" : m===lipModel ? "Lip Sync" : m.requiresImage ? "Motion transfer" : "Edit video"}
                     </button>
                   ))}
                 </div>
