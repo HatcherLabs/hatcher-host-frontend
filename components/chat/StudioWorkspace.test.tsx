@@ -407,3 +407,80 @@ it("quotes an MP4 only with the selected clip mode and requires a character for 
     params.set("view", "library");
   }
 });
+
+it("quotes a script and switches to an owned recording without reusing the voice price", async () => {
+  request.mockReset(); params.set("view","library"); params.delete("kind");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const rootNode = document.createElement("div");
+  const root = createRoot(rootNode);
+  const source = {
+    id: "saved-image",
+    prompt: "Portrait",
+    status: "completed",
+    model: "media/seedream_image",
+    response: "",
+  };
+  const config = {
+    speechModels:[{id:"venice/elevenlabs-tts-v4-turbo",voices:["Roger"]}],
+    models: [{id:"venice/lip-sync",label:"Lip Sync Avatar",kind:"video",provider:"venice",configured:true,requiresImage:true},
+      {
+        id: "venice/kling",
+        label: "Kling",
+        kind: "video",
+        estimatedAiCredits: 100,
+        configured: true,
+        requiresImage: true,
+        characterReference: true,
+        aspectRatios: ["16:9", "9:16"],
+      },
+    ],
+  };
+  request.mockImplementation(async (path) => {
+    if (path.startsWith("/create/config")) return config;
+    if (path === "/studio/library")
+      return { assets: [source,{...source,id:"track",model:"media/audio/venice/tts",prompt:"Saved voice"}], nextCursor: null };
+    if(path==="/create/quote")return {estimated:80,required:80};
+    if (path === "/account") return { walletBalance: 150 };
+    if (path === "/models") return { models: [{ id: "chat" }] };
+    if (path === "/conversations") return { id: "conversation" };
+    if (path === "/create")
+      return {
+        turn: { ...source, id: "video", model: "media/video/venice/kling" },
+        done: false,
+      };
+    throw Error(path);
+  });
+  const button = (label: string) =>
+    Array.from(rootNode.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === label,
+    )!;
+  try {
+    await act(async () =>
+      root.render(
+        <StudioWorkspace
+          guest={false}
+          onMenu={vi.fn()}
+          onPlans={vi.fn()}
+          onBusyChange={vi.fn()}
+          onAccountChange={vi.fn()}
+        />,
+      ),
+    );
+    await act(async () => button("Animate image").click());
+
+    await act(async()=>button("Lip Sync").click());
+    await act(async()=>button("Try an example").click());
+    await act(async()=>{await new Promise(r=>setTimeout(r,450))});
+    const last=(url:string)=>JSON.parse(request.mock.calls.filter(([p])=>p===url).at(-1)![1].body);
+    expect(last("/create/quote")).toMatchObject({lipVoice:"Roger",sourceAssetId:"saved-image"});
+    for(const [name,value] of [["Audio source","library"],["Saved audio","track"]]){
+      const select=Array.from(rootNode.querySelectorAll("label")).find(l=>l.textContent?.startsWith(name))!.querySelector("select")!;
+      await act(async()=>{select.value=value;select.dispatchEvent(new Event("change",{bubbles:true}))});
+    }
+    expect(button("Generate video").disabled).toBe(true);
+    await act(async()=>{await new Promise(r=>setTimeout(r,450))});
+    await act(async()=>button("Generate video").click());
+    expect(last("/create")).toMatchObject({audioAssetId:"track",maxCredits:80,model:"venice/lip-sync"});
+    expect(last("/create").lipVoice).toBeUndefined();
+  }finally{await act(async()=>root.unmount());vi.unstubAllGlobals()}
+});

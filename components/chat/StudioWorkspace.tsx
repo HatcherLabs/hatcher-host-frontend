@@ -1,6 +1,6 @@
 "use client";
 
-import { prepareClip, preparePhoto, imageTypes } from "@/lib/canvas-upload";
+import { prepareLipAudio, prepareClip, preparePhoto, imageTypes } from "@/lib/canvas-upload";
 import { useCallback, useMemo, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -236,6 +236,17 @@ export default function StudioWorkspace({
     (t) => t.kind === "image" && t.requiresImage && t.configured,
   );
   const sourceVideo = tool?.requiresVideo ? clip : undefined;
+  const lipModel = allModels.find(m => m.id === "venice/lip-sync" && m.configured);
+  const lip = !!lipModel && tool?.id === lipModel.id;
+  const [lipMode,setLipMode] = useState("voice");
+  const [lipVoice,setLipVoice] = useState("");
+  const [lipTrack,setLipTrack] = useState("");
+  const [lipFile,setLipFile] = useState("");
+  const [lipReading,setLipReading] = useState(false);
+  const lipVoices = speechTools.find(m=>m.id==="venice/elevenlabs-tts-v4-turbo")?.voices ?? [];
+  const lipTracks = assets.filter(a=>studioKind(a.model)==="audio" && a.status==="completed");
+  const lipInput = lipMode==="voice" ? (lipVoices.includes(lipVoice)?lipVoice:lipVoices[0]) : lipMode==="library" ? lipTracks.find(a=>a.id===lipTrack)?.id : lipFile;
+  const lipArgs = !lip ? {} : lipMode==="voice" ? {lipVoice:lipInput} : lipMode==="library" ? {audioAssetId:lipInput} : {sourceAudio:lipInput};
   const motion = allModels.find(m => m.configured && m.requiresVideo && m.requiresImage && m.id.includes("standard")) ??
     allModels.find(m => m.configured && m.requiresVideo && m.requiresImage);
   const editVideo = allModels.find(m => m.configured && m.requiresVideo && !m.requiresImage);
@@ -361,7 +372,7 @@ export default function StudioWorkspace({
           : { voice: chosenVoice }),
       }
     : undefined;
-  const example = tool?.requiresVideo
+  const example = lip ? "Hello from Hatcher Canvas. Look at me speak!" : tool?.requiresVideo
     ? tool.requiresImage
       ? "Make the character mirror the dancer’s movements and timing. Keep the face and costume consistent."
       : "Turn the scene into a playful clay animation. Preserve the camera movement and timing."
@@ -373,7 +384,7 @@ export default function StudioWorkspace({
         : "Welcome aboard. Our next stop is Porto, just in time for sunset."
       : MODES.find((item) => item.id === kind)!.prompt;
   const quoteBody =
-    custom &&
+    custom && (!lip || (lipInput && (lipMode!=="voice" || prompt.trim()))) &&
     (!tool?.requiresVideo || sourceVideo) &&
     !missingImage &&
     !tooLarge &&
@@ -383,6 +394,7 @@ export default function StudioWorkspace({
       (prompt.trim() && !scriptError && prompt.trim().length <= maxPromptChars))
       ? JSON.stringify({
           model: tool.id,
+          ...lipArgs, ...(lip && lipMode==="voice" ? {prompt:prompt.trim()} : {}),
           ...(speechArgs ? { ...speechArgs, prompt: prompt.trim() } : {}),
           settings,
           aspectRatio,
@@ -419,7 +431,7 @@ export default function StudioWorkspace({
           .catch(() => {
             if (active) {
               setQuote(null);
-              setQuoteError(tool?.requiresVideo ? "Could not price this clip. Check its duration and format." : "Could not confirm the price for these settings.");
+              setQuoteError(lip ? "Check your portrait and voice. Use 2–30 seconds of speech." : tool?.requiresVideo ? "Could not price this clip. Check its duration and format." : "Could not confirm the price for these settings.");
             }
           });
       },
@@ -429,7 +441,7 @@ export default function StudioWorkspace({
       active = false;
       clearTimeout(timer);
     };
-  }, [quoteBody, quoteRetry, spoken, tool?.requiresVideo]);
+  }, [quoteBody, quoteRetry, spoken, lip, tool?.requiresVideo]);
   const price = quote?.key === quoteBody ? quote : null;
   const hold = custom
     ? price?.required
@@ -437,7 +449,7 @@ export default function StudioWorkspace({
   const requiredCredits = (hold ?? Infinity) * count;
   const estimated = custom ? price?.estimated : tool?.estimatedAiCredits;
   const finalPrompt =
-    prompt.trim() +
+    (lip && lipMode!=="voice" ? "Lip sync to recording" : prompt.trim()) +
     (kind === "image" && style ? "\nVisual style: " + style : "");
   function generationHint() {
     if (busy) return "Generating…";
@@ -451,7 +463,8 @@ export default function StudioWorkspace({
     if (clipTooLarge) return "Choose a smaller clip or character photo.";
     if (missingImage) return "Select a valid image to continue.";
     if (tooLarge) return "Remove one or more references.";
-    if (!prompt.trim()) return "Describe what you want to create or change.";
+    if (lip && (lipReading || !lipInput)) return lipReading ? "Preparing audio…" : "Choose a voice or recording.";
+    if (!finalPrompt) return "Describe what you want to create or change.";
     if (finalPrompt.length > maxPromptChars) return "Shorten your prompt.";
     if (finalPrompt.length < (tool.minPromptChars ?? 1))
       return "Add more detail to your prompt.";
@@ -486,7 +499,7 @@ export default function StudioWorkspace({
         tools: ChatCreateTool[];
         models?: GenerationModel[];
         speechModels?: GenerationModel[];
-      }>("/create/config?videoInputs=1&speech=1&clips=1"),
+      }>("/create/config?videoInputs=1&speech=1&clips=1&lip=1"),
       chatRequest<ChatAccount>("/account"),
       chatRequest<{ models: ChatModel[] }>("/models"),
       chatRequest<Library>("/studio/library"),
@@ -536,7 +549,7 @@ export default function StudioWorkspace({
               requestId: crypto.randomUUID(),
               conversationId: conversation.id,
               kind,
-              ...speechArgs,
+              ...speechArgs, ...lipArgs,
               // Historical image capability IDs are omitted for older API compatibility.
               ...(tool.id === "seedream_image" ? {} : { model: tool.id }),
               aspectRatio,
@@ -836,8 +849,27 @@ export default function StudioWorkspace({
                   )}
                 </>
               )}
-              <label className={styles.label} htmlFor="studio-prompt">
-                {editing
+              {lip && <div className={styles.settings}>
+                <label>Audio source<select disabled={busy || lipReading} value={lipMode} onChange={e=>setLipMode(e.target.value)}>
+                  <option value="voice">Generate with voice</option>
+                  <option value="library">Use Canvas audio</option>
+                  <option value="upload">Upload recording</option>
+                </select></label>
+                {lipMode==="voice" ? <label>Voice<select disabled={busy} value={lipInput??""} onChange={e=>setLipVoice(e.target.value)}>
+                  {lipVoices.map(v=><option key={v}>{v}</option>)}
+                </select></label> : lipMode==="library" ? <label>Saved audio<select disabled={busy} value={lipInput??""} onChange={e=>setLipTrack(e.target.value)}>
+                  <option value="">Select recording</option>
+                  {lipTracks.map(a=><option key={a.id} value={a.id}>{a.prompt.slice(0,55)} · {new Date(a.createdAt).toLocaleString()}</option>)}
+                </select></label> : <label>MP3 or WAV<input type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" disabled={busy||lipReading} onChange={async e=>{
+                  const f=e.target.files?.[0]; if(!f)return;
+                  setLipReading(true);setLipFile("");setError("");
+                  try{setLipFile(await prepareLipAudio(f))}catch(err){setError((err as Error).message)}finally{setLipReading(false)}
+                }}/></label>}
+                {lipMode==="upload" && lipFile && <audio controls src={lipFile}/>}
+                <p>Use a clear front-facing portrait. {lipMode==="voice" ? "Keep the script under 15 seconds. The quote covers voice and up to 15 seconds of video. Generated speech is saved and billed even if video fails." : "Choose 2–30 seconds of speech."}</p>
+              </div>}
+              {(!lip || lipMode==="voice") && <><label className={styles.label} htmlFor="studio-prompt">
+                {lip ? "Text to speak" : editing
                   ? "Describe your changes"
                   : spoken
                     ? audioMode === "speech"
@@ -851,7 +883,7 @@ export default function StudioWorkspace({
                 value={prompt}
                 disabled={busy}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder={example}
+                placeholder={lip ? "Enter the exact words to speak" : example}
               />
               <div className={styles.promptMeta}>
                 <button disabled={busy} onClick={() => setPrompt(example)}>
@@ -862,18 +894,19 @@ export default function StudioWorkspace({
                   {maxPromptChars.toLocaleString()}
                 </span>
               </div>
-              {kind === "video" && (motion || editVideo) && (
+              </>}
+              {kind === "video" && (motion || editVideo || lipModel) && (
                 <div className={styles.clipModes}>
-                  {[motion, editVideo].map(m => m && (
+                  {[lipModel,motion, editVideo].map(m => m && (
                     <button key={m.id} type="button" className={styles.portrait}
-                      aria-pressed={!!tool?.requiresVideo && !!tool.requiresImage === !!m.requiresImage}
+                      aria-pressed={m===lipModel ? lip : !!tool?.requiresVideo && !!tool.requiresImage === !!m.requiresImage}
                       disabled={busy || readingImage || readingClip || !!checking}
                       onClick={() => {
                         setPortraitOnly(false);
                         setRatio("");
                         setSelectedModels(prev => ({ ...prev, video: m.id }));
                       }}>
-                      {m.requiresImage ? "Motion transfer" : "Edit video"}
+                      {m===lipModel ? "Lip Sync" : m.requiresImage ? "Motion transfer" : "Edit video"}
                     </button>
                   ))}
                 </div>

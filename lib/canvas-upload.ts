@@ -71,9 +71,9 @@ export async function preparePhoto(file: File, max = photoLimit) {
 }
 
 // Keep the existing wire format and price the exact same recording we submit.
-export async function prepareRecording(file: File): Promise<File> {
+export async function prepareRecording(file: File, lip = false): Promise<File> {
   checkUpload(file, file.type.startsWith("video/") ? videoLimit : audioLimit);
-  if (file.size <= 4 * 1024 * 1024 && !file.type.startsWith("video/"))
+  if (!lip && file.size <= 4 * 1024 * 1024 && !file.type.startsWith("video/"))
     return file;
   // Check container metadata before allocating a decoded track for large files.
   if (file.size > 20 * 1024 * 1024) {
@@ -91,6 +91,7 @@ export async function prepareRecording(file: File): Promise<File> {
     .catch(() => {
       throw new Error("Couldn’t read this audio track. Try MP3, M4A or WAV.");
     });
+  if (lip && (track.duration > 30 || track.duration < 2)) throw new Error("Choose 2–30 seconds of speech.");
   if (track.duration > 600 || !track.length)
     throw new Error("Choose a recording up to 10 minutes.");
   // PCM for short clips. For longer speech use 25 IMA blocks per
@@ -224,4 +225,8 @@ export async function prepareClip(file: File, progress: (percent: number) => voi
     }
     throw new Error("The compressed clip is still too large. Trim the video and try again.");
   } finally { input.dispose(); }
+}
+
+export async function prepareLipAudio(file: File) {
+  return dataUrl(await prepareRecording(file,true));
 }
