@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { costCsv, matches, Receipts } from "./Insights";
-import { Inference, Navigation, rollup } from "./Operations";
+import { Growth, Inference, Navigation, rollup } from "./Operations";
 
 const rows = [
   {
@@ -96,4 +96,11 @@ it("exports only aggregate fields without replacing unknown spend with zero", ()
     },
   ]);
   expect(csv.split("\r\n")[1]).toBe("2027-01-01,Video,1,0,1,,,,,20,,2,1");
+});
+
+it("shows rolling user and agent counts separately and distinguishes zero from unavailable", () => {
+  const html = renderToStaticMarkup(<Growth users={17} agents={0} />);
+  expect(html).toMatch(/New users.*>17<.*New agents.*>0</);
+  expect(html.match(/Last 24 hours/g)).toHaveLength(2);
+  expect(renderToStaticMarkup(<Growth />)).toContain("Unavailable");
 });

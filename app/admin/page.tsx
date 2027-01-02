@@ -52,7 +52,7 @@ import {
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip as ReTooltip, BarChart, Bar, XAxis, YAxis } from 'recharts';
 import { Sales } from '@/components/admin/Sales';
 import { Strip, Find, matches, Receipts } from '@/components/admin/Insights';
-import { Navigation, Snapshot, Inference, type Section } from '@/components/admin/Operations';
+import { Growth, Navigation, Snapshot, Inference, type Section } from '@/components/admin/Operations';
 
 import type { AdminOverviewExtras } from '@/lib/api/types';
 import { paymentAmount } from '@/lib/payment-display';
@@ -1153,6 +1153,8 @@ export default function AdminPage() {
     totalRevenueUsd: number;
     totalMessages: number;
     newUsersLast7d: number;
+    newUsersLast24h?: number;
+    newAgentsLast24h?: number;
     newUsersToday?: number;
     newAgentsToday?: number;
     revenueToday?: number;
@@ -1784,6 +1786,7 @@ export default function AdminPage() {
         <div className="min-w-0 space-y-5">
         {activeTab === 'overview' && stats && (
           <>
+          <Growth users={stats.newUsersLast24h} agents={stats.newAgentsLast24h} />
           <Sales stats={stats} extras={extras} recent={recentSales} customer={loadUserDetail}
             billing={()=>{setPaymentStatusFilter('all');setAnnualOnly(false);setBillingSearch('');jump('purchases')}}/>
           <Snapshot stats={stats} live={liveStats} jump={jump} open={openTickets}

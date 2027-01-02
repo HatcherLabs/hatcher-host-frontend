@@ -1826,6 +1826,8 @@ export const api = {
       totalRevenueUsd: number;
       totalMessages: number;
       newUsersLast7d: number;
+      newUsersLast24h?: number;
+      newAgentsLast24h?: number;
     }>("/admin/stats"),
 
   /**

@@ -143,6 +143,46 @@ type Stats = {
   revenueWeek?: number;
   inference?: InferenceDay[] | null;
 };
+export function Growth({ users, agents }: { users?: number; agents?: number }) {
+  return (
+    <dl
+      aria-label="New users and agents in the last 24 hours"
+      className="grid grid-cols-2 gap-3"
+    >
+      {(
+        [
+          ["New users", users, Users],
+          ["New agents", agents, Bot],
+        ] as const
+      ).map(([label, count, Icon]) => (
+        <div
+          key={label}
+          className="card flex min-w-0 flex-wrap items-center justify-between gap-2 p-3 sm:px-5 sm:py-4"
+        >
+          <dt className="flex items-center gap-3 text-sm font-medium">
+            <Icon
+              aria-hidden="true"
+              size={20}
+              className="hidden text-[var(--color-accent)] sm:block"
+            />
+            <span>
+              {label}
+              <span className={"block " + small}>Last 24 hours</span>
+            </span>
+          </dt>
+          <dd className="text-2xl font-semibold tabular-nums tracking-tight">
+            {count == null ? (
+              <span aria-label="Unavailable">—</span>
+            ) : (
+              number(count)
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function Snapshot({
   stats: s,
   jump,
